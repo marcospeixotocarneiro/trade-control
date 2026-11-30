@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Controle de Operações | Mercado Americano (US$)</title>
-  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=iGQhBN0LdAqMqvwUY5I9GmceZIcRmrQNHAK_LRNzONN058LZEt7A4TPfohBb2hR8KBlH_12nleVPi6106Uqkt9DIxmrIPSkSX1bOJsu7rQJBLBNcTyW7qWWabVvQgc7RecyP8BWylw0ZZYYv9LBgAtp6gqJeToM7uFeOBY9Le1WIQbXyInc8iecRkZWiKah1DqCmuj8F49Vt9Yoc02nS-nPzTv1hFAO5BriQCumOSBDfiK84Tgzy5vxzBM-ZxRSFzcjr1q9fcq39hU2nWmtU-TwSNDyJZHaFwAaxcNsn2WPNTpEjhBW8ZaYxca6QVS6q" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pCallqVXdaV1ZsTnpKbVptUmpOakl6TURBd05qWXhPREV4TkRNNU1EVm1aakE0T0RRNU1XWXpPV1F6WVRaaU9UWVNDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4LXYyLmh0bWwmb3BpPTEwMzEzNTA1MA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=aJFxxoAcu8Wbd3Qk9ka7ZzSu7f-RAnw69y1loRp78qW7VcecDP5jBxsaUy_ltnNYkcWW2LwXkr_A-MLSVyGHvxbSpELIDyr7Zw27tbW_osYFW9qhglwummeSXjx85j3S7gEXkkjPJ29RwDvgqg9w0qn6KT_Uk4BaTJLrexgdpgSOI8kpe8M7dJ6ltO6GHqdlIgdiqo4h-L8i4IPHjf0iw47A7DYgIgzXqsKknUM1u-aI6G6xpgPfTsd1mS23dD886UiOKiYwwSu6vlG3n6d9eKlVb3rtQaQiN8YVw7EGr-M7KxKAPGbSnwMdcATdun19" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBMU1URTNaalpoTmpBNVpXRmtPVGN5TURBd05qWXhPREUxT0RNeE1XRmhPREF4TXpBM01qWTFaVE14WXpVeE0ySVNDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4LXYzLmh0bWwmb3BpPTEwMzEzNTA1MA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #090d16;
@@ -3564,9 +3564,7 @@
         $('#view-' + currentView).classList.add('active');
         $('#pageTitle').innerHTML = `${viewTitles[currentView]} <small id="fileNameBadge">${state.fileName}${state.dirty ? ' • não exportado' : ''}</small>`;
         $('#sidebar').classList.remove('open');
-        if (currentView === 'agenda' && agendaCache.today !== todayISO()) {
-          fetchAgendaEBalancos(true);
-        }
+        // Agenda e Balanços atualizam somente quando o usuário clicar no botão
       });
     });
 
@@ -4472,7 +4470,7 @@
         return clone;
       }
 
-      const MAX_FINNHUB_BATCH = 55;
+      const MAX_FINNHUB_BATCH = 50;
       const REST_CURSOR_KEY = 'trade_control_finnhub_rest_cursor';
       let restRotationCursor = 0;
       try {
@@ -4481,7 +4479,7 @@
       } catch (e) {}
       let isFetchingQuotes = false;
 
-      // Monta o lote de até 55 ativos: 100% das abertas + aguardando + rodízio automático no restante
+      // Monta o lote de até 50 ativos: 100% das abertas + aguardando + rodízio automático no restante
       function getQuoteBatchPlan(enriched) {
         const seenPriority = new Set();
         const priority = [];
@@ -4549,6 +4547,117 @@
         };
       }
 
+      // Consulta Finnhub direto do navegador (0 consumo da cota UrlFetch do Google Apps Script)
+      async function fetchFinnhubDirectBrowser(apiKey, tickers) {
+        const quotes = {};
+        let count = 0;
+        let rateLimited = false;
+        let anyHttpResponse = false;
+        const chunkSize = 15;
+
+        for (let start = 0; start < tickers.length; start += chunkSize) {
+          const chunk = tickers.slice(start, start + chunkSize);
+          const results = await Promise.all(chunk.map(async (tk) => {
+            try {
+              const url = `https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(tk)}&token=${encodeURIComponent(apiKey)}`;
+              const resp = await fetch(url, { cache: 'no-store' });
+              anyHttpResponse = true;
+              if (resp.status === 429) return { tk, rateLimited: true };
+              if (!resp.ok) return { tk, ok: false };
+              const data = await resp.json();
+              if (data && typeof data.c === 'number' && data.c > 0) {
+                return {
+                  tk,
+                  ok: true,
+                  quote: {
+                    preco: data.c,
+                    variacao: typeof data.dp === 'number' ? data.dp : 0,
+                    abertura: (typeof data.o === 'number' && data.o > 0) ? data.o : null
+                  }
+                };
+              }
+              return { tk, ok: false };
+            } catch (e) {
+              return { tk, networkErr: true };
+            }
+          }));
+
+          for (const r of results) {
+            if (r.rateLimited) rateLimited = true;
+            if (r.ok && r.quote) {
+              quotes[r.tk] = r.quote;
+              count++;
+            }
+          }
+
+          // Se nem a primeira leva obteve resposta HTTP (ex.: bloqueio CORS/rede), aborta para tentar fallback
+          if (start === 0 && !anyHttpResponse) {
+            return { ok: false, corsBlocked: true };
+          }
+          if (rateLimited) break;
+          if (start + chunkSize < tickers.length) {
+            await new Promise(r => setTimeout(r, 450));
+          }
+        }
+
+        return { ok: true, quotes, count, rateLimited };
+      }
+
+      function parseUSNumLocal(v) {
+        if (v === null || v === undefined || v === '') return null;
+        if (typeof v === 'number') return isNaN(v) ? null : v;
+        const s = String(v).trim().replace(/[$,%+\s]/g, '');
+        if (!s) return null;
+        const n = Number(s);
+        return isNaN(n) ? null : n;
+      }
+
+      // Consulta os 3 índices: tenta direto na CNBC pelo navegador (0 cota GAS); se bloqueado, chama fetchIndicesOnly no Apps Script
+      async function fetchIndicesSmart() {
+        const quotes = {};
+        // 1. Tentativa direta pelo navegador na CNBC (0 UrlFetch no Google)
+        try {
+          const cnbcMap = { '.NDX': 'USATEC', '.SPX': 'USA500', '.DJI': 'USAIND' };
+          const url = 'https://quote.cnbc.com/quote-html-webservice/restQuote/symbolType/symbol?symbols=.NDX%7C.SPX%7C.DJI&requestMethod=itv&noform=1&partnerId=2&fund=1&exthrs=1&output=json&events=1';
+          const resp = await fetch(url, { cache: 'no-store' });
+          if (resp.ok) {
+            const json = await resp.json();
+            const raw = json?.FormattedQuoteResult?.FormattedQuote;
+            const list = Array.isArray(raw) ? raw : (raw ? [raw] : []);
+            list.forEach(item => {
+              const destKey = cnbcMap[String(item.symbol || '').trim().toUpperCase()];
+              if (!destKey) return;
+              const price = parseUSNumLocal(item.last);
+              if (price !== null && price > 0) {
+                let vari = parseUSNumLocal(item.change_pct);
+                if (vari === null) {
+                  const prev = parseUSNumLocal(item.previous_day_closing);
+                  vari = (prev && prev > 0) ? ((price - prev) / prev) * 100 : 0;
+                }
+                quotes[destKey] = { preco: price, variacao: vari };
+              }
+            });
+          }
+        } catch (e) {}
+
+        if (Object.keys(quotes).length === 3) {
+          return { quotes, count: 3, source: 'CNBC (direto)' };
+        }
+
+        // 2. Fallback leve no Apps Script (apenas os 3 índices: CNBC -> Yahoo -> GOOGLEFINANCE)
+        try {
+          const res = await gasCall('fetchIndicesOnly');
+          if (res && res.ok && res.quotes) {
+            Object.keys(res.quotes).forEach(k => {
+              if (!quotes[k]) quotes[k] = res.quotes[k];
+            });
+            return { quotes, count: Object.keys(quotes).length, source: res.source || 'Apps Script' };
+          }
+        } catch (e) {}
+
+        return { quotes, count: Object.keys(quotes).length, source: 'Parcial' };
+      }
+
       // 1. Atualiza textos e oculta botões exclusivos de arquivo local
       const btnLoad = document.querySelector('#btnLoadMain');
       if (btnLoad) btnLoad.style.display = 'none';
@@ -4561,7 +4670,7 @@
       const btnSave = document.querySelector('#btnSaveDirectTop');
       if (btnSave) btnSave.textContent = '💾 Salvar no Drive';
 
-      // 2. Sobrescreve: Atualizar Preços via Finnhub (abertas + aguardando + rodízio no restante + 3 índices)
+      // 2. Sobrescreve: Atualizar Preços direto na Finnhub (0 cota UrlFetch) + 3 índices em paralelo
       window.updatePricesFromDados = async function (forcePick = false, silent = false) {
         if (isFetchingQuotes) {
           if (!silent) toast('⏳ Atualização de cotações já está em andamento...', 'info');
@@ -4581,31 +4690,54 @@
         if (btn && !silent) { btn.disabled = true; btn.textContent = '⏳ Buscando...'; }
 
         try {
-          const res = await gasCall('fetchFinnhubQuotes', key, tickers);
-          if (!res || !res.ok) throw new Error(res?.error || 'Falha ao consultar Finnhub');
+          const [directRes, idxRes] = await Promise.all([
+            fetchFinnhubDirectBrowser(key, tickers),
+            fetchIndicesSmart()
+          ]);
 
-          Object.keys(res.quotes || {}).forEach(tk => {
-            state.dados[tk] = res.quotes[tk];
+          let quotes = {};
+          let gotCount = 0;
+          let idxCount = idxRes.count || 0;
+          let rateLimited = false;
+          let fetchedAt = new Date().toLocaleTimeString('pt-BR');
+          let modeLabel = 'direto';
+
+          if (directRes && directRes.ok) {
+            quotes = { ...directRes.quotes, ...(idxRes.quotes || {}) };
+            gotCount = directRes.count;
+            rateLimited = Boolean(directRes.rateLimited);
+          } else {
+            // Fallback para Apps Script somente se o navegador bloquear acesso direto à Finnhub
+            modeLabel = 'GAS';
+            const res = await gasCall('fetchFinnhubQuotes', key, tickers);
+            if (!res || !res.ok) throw new Error(res?.error || 'Falha ao consultar Finnhub');
+            quotes = { ...(idxRes.quotes || {}), ...(res.quotes || {}) };
+            gotCount = typeof res.count === 'number' ? res.count : 0;
+            idxCount = Math.max(idxCount, typeof res.indicesCount === 'number' ? res.indicesCount : 0);
+            if (res.fetchedAt) fetchedAt = res.fetchedAt;
+          }
+
+          Object.keys(quotes).forEach(tk => {
+            state.dados[tk] = quotes[tk];
           });
           lockDetectedGaps(true);
 
-          // Avança o cursor do rodízio somente após a consulta bem-sucedida
-          restRotationCursor = plan.nextCursor;
-          try { localStorage.setItem(REST_CURSOR_KEY, String(restRotationCursor)); } catch (e) {}
+          // Avança o cursor do rodízio somente se a consulta trouxe cotações sem estourar 429
+          if (gotCount > 0 && !rateLimited) {
+            restRotationCursor = plan.nextCursor;
+            try { localStorage.setItem(REST_CURSOR_KEY, String(restRotationCursor)); } catch (e) {}
+          }
 
-          const reqCount = typeof res.requestedCount === 'number' ? res.requestedCount : tickers.length;
-          const gotCount = typeof res.count === 'number' ? res.count : 0;
-          const idxCount = typeof res.indicesCount === 'number' ? res.indicesCount : 0;
-
+          const reqCount = tickers.length;
           const badge = document.querySelector('#priceSyncBadge');
           if (badge) {
             badge.style.display = 'inline-flex';
             if (plan.hasRotation) {
-              badge.textContent = `📡 Finnhub: ${res.fetchedAt} (${gotCount}/${plan.totalAll} • rodízio • ${idxCount}/3 índ.)`;
-              badge.title = `Última atualização: ${res.fetchedAt} • Lote: ${gotCount}/${reqCount} (${plan.priorityCount} abertas/aguardando + ${plan.selectedRestCount}/${plan.restCount} no rodízio • ciclo completo em ${plan.roundsForFullCycle} rodadas) • Índices: ${idxCount}/3`;
+              badge.textContent = `📡 Finnhub: ${fetchedAt} (${gotCount}/${plan.totalAll} • rodízio • ${idxCount}/3 índ.)`;
+              badge.title = `Atualização (${modeLabel}) às ${fetchedAt} • Lote: ${gotCount}/${reqCount} (${plan.priorityCount} abertas/aguardando + ${plan.selectedRestCount}/${plan.restCount} no rodízio • ciclo em ${plan.roundsForFullCycle} rodadas) • Índices (${idxRes.source}): ${idxCount}/3`;
             } else {
-              badge.textContent = `📡 Finnhub: ${res.fetchedAt} (${gotCount}/${reqCount} • ${idxCount}/3 índ.)`;
-              badge.title = `Última atualização: ${res.fetchedAt} • Ativos atualizados: ${gotCount} de ${reqCount} • Índices: ${idxCount}/3`;
+              badge.textContent = `📡 Finnhub: ${fetchedAt} (${gotCount}/${reqCount} • ${idxCount}/3 índ.)`;
+              badge.title = `Atualização (${modeLabel}) às ${fetchedAt} • Ativos: ${gotCount}/${reqCount} • Índices (${idxRes.source}): ${idxCount}/3`;
             }
           }
           state.lastUpdate = new Date().toLocaleString('pt-BR');
@@ -4613,16 +4745,14 @@
           renderAll();
 
           if (!silent) {
-            if (plan.hasRotation) {
-              if (gotCount < reqCount) {
-                toast(`⚠️ ${gotCount}/${reqCount} do lote atualizados (rodízio de ${plan.totalAll} ativos + ${idxCount}/3 índices).`, 'warn');
-              } else {
-                toast(`✅ ${gotCount} cotações atualizadas (${plan.priorityCount} prioritários + ${plan.selectedRestCount}/${plan.restCount} do rodízio • +${idxCount}/3 índices)!`);
-              }
+            if (rateLimited) {
+              toast(`⚠️ Limite da Finnhub (60/min) atingido (${gotCount}/${reqCount} atualizados). Aguarde 1 min.`, 'warn');
+            } else if (plan.hasRotation) {
+              toast(`✅ ${gotCount} cotações atualizadas (${plan.priorityCount} prioritários + ${plan.selectedRestCount}/${plan.restCount} rodízio • ${idxCount}/3 índices)!`);
             } else if (gotCount < reqCount) {
-              toast(`⚠️ ${gotCount}/${reqCount} cotações atualizadas (+${idxCount}/3 índices). Alguns ativos não responderam nesta rodada.`, 'warn');
+              toast(`⚠️ ${gotCount}/${reqCount} cotações atualizadas (${idxCount}/3 índices).`, 'warn');
             } else {
-              toast(`✅ ${gotCount}/${reqCount} cotações atualizadas via Finnhub (+${idxCount}/3 índices)!`);
+              toast(`✅ ${gotCount}/${reqCount} cotações atualizadas via Finnhub (${idxCount}/3 índices)!`);
             }
           }
           return true;
@@ -4712,7 +4842,35 @@
         }
       };
 
-      // 5. Sobrescreve: Agenda Econômica & Balanços via Apps Script
+      // Balanços direto do navegador na Finnhub (0 consumo de UrlFetch no Apps Script)
+      async function fetchEarningsDirectBrowser(apiKey, tickers, daysEarnings = 14) {
+        try {
+          const now = new Date();
+          const toDate = new Date(now.getTime() + daysEarnings * 86400000);
+          const toISO = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+          const url = `https://finnhub.io/api/v1/calendar/earnings?from=${toISO(now)}&to=${toISO(toDate)}&token=${encodeURIComponent(apiKey)}`;
+          const resp = await fetch(url, { cache: 'no-store' });
+          if (!resp.ok) return null;
+          const data = await resp.json();
+          const tickerSet = new Set(tickers.map(t => String(t || '').trim().toUpperCase()));
+          const earnings = {};
+          (Array.isArray(data.earningsCalendar) ? data.earningsCalendar : []).forEach(item => {
+            const sym = String(item.symbol || '').trim().toUpperCase();
+            if (!sym || (tickerSet.size > 0 && !tickerSet.has(sym))) return;
+            if (!earnings[sym]) earnings[sym] = [];
+            earnings[sym].push({
+              date: item.date || '',
+              hour: item.hour || '',
+              epsEstimate: item.epsEstimate !== undefined ? item.epsEstimate : null
+            });
+          });
+          return { ok: true, earnings, fetchedAt: new Date().toLocaleString('pt-BR') };
+        } catch (e) {
+          return null;
+        }
+      }
+
+      // 5. Sobrescreve: Agenda Econômica (Apps Script) & Balanços (Finnhub direto) — SOMENTE ao clicar
       window.fetchAgendaEBalancos = async function (silent = false) {
         const key = (document.querySelector('#finnhubKeyInput')?.value || state.finnhubKey || '').trim();
         if (key) {
@@ -4726,24 +4884,48 @@
         if (btn) { btn.disabled = true; btn.textContent = '⏳ Atualizando...'; }
 
         try {
-          const [calData, earnData] = await Promise.all([
+          const [calRes, earnRes] = await Promise.allSettled([
             gasCall('fetchEconomicCalendar'),
-            (key && tickers.length) ? gasCall('fetchFinnhubEarnings', key, tickers, 14) : Promise.resolve(null)
+            (key && tickers.length)
+              ? fetchEarningsDirectBrowser(key, tickers, 14).then(r => r || gasCall('fetchFinnhubEarnings', key, tickers, 14))
+              : Promise.resolve(null)
           ]);
 
-          if (calData && calData.ok) {
+          let calOk = false;
+          let earnOk = false;
+          let calErrMsg = '';
+
+          if (calRes.status === 'fulfilled' && calRes.value && calRes.value.ok) {
+            const calData = calRes.value;
             agendaCache = {
               fetchedAt: calData.fetchedAt, today: calData.today,
               tomorrow: calData.tomorrow, source: calData.source, events: calData.events || []
             };
             try { localStorage.setItem(AGENDA_CACHE_STORAGE, JSON.stringify(agendaCache)); } catch (e) {}
+            calOk = true;
+          } else if (calRes.status === 'rejected') {
+            calErrMsg = calRes.reason?.message || String(calRes.reason);
           }
-          if (earnData && earnData.ok) {
+
+          if (earnRes.status === 'fulfilled' && earnRes.value && earnRes.value.ok) {
+            const earnData = earnRes.value;
             noticiasCache = { fetchedAt: earnData.fetchedAt, earnings: earnData.earnings || {} };
             try { localStorage.setItem(FINNHUB_CACHE_STORAGE, JSON.stringify(noticiasCache)); } catch (e) {}
+            earnOk = true;
           }
+
           renderAll();
-          if (!silent) toast('✅ Agenda e Balanços atualizados!');
+          if (!silent) {
+            if (calOk && (earnOk || !key || !tickers.length)) {
+              toast('✅ Agenda e Balanços atualizados!');
+            } else if (earnOk && calErrMsg) {
+              toast(`⚠️ Balanços atualizados, mas Agenda falhou: ${calErrMsg}`, 'warn');
+            } else if (calErrMsg) {
+              toast('Erro ao atualizar agenda: ' + calErrMsg, 'err');
+            } else {
+              toast('✅ Consulta concluída.');
+            }
+          }
         } catch (err) {
           if (!silent) toast('Erro ao atualizar agenda: ' + err.message, 'err');
         } finally {
