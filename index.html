@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Controle de Operações | Mercado Americano (US$)</title>
-  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=zE8_81Wnqat_FpVktldLCbj4zMfmp9Kie3kMd0L7JC0MnqLqwptCh3Xq736pmpGziMiFmLf2Rlkd-LY5ZIAzqRNOH2lmf52BrQ0pGNY1thoEoVxKfRQoCo6OEhwwH-6E1gpcYmqwDmHIcGP4xLQIRi6HTMx8nHz6mKLnDzscrNRZCMZt3uer_Je-2X0debeDbPSKyUfcAutHtt0eeg5ffQbNk_YAhFdEoJkJRrDDGeZ6Iv7cToTuhOldhvITWhdjtlThZBEh_ihLAmd4t05uTFbt3qMbjFVQUxYtl4eXFn3rV5SpNnsjMMuNxZNXFI9O" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pCalptRXhZak0yWkdGbVlUSXlZV1pqTURBd05qWXhOelF5TTJWbE5tSmtOekF4TXpBM09ETTRORFV5WmpKbFpHTVNDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4Lmh0bWwmb3BpPTEwMzEzNTA1MA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=JS14KYlTFDPyauGDq_8HwGJO5lZXc1E_odqohX8jsviRZoY9q7_IcW85J0KWRy9mJvwcLQASCltHcwxpuCrygV0cAceUxH59XNoVEnMrSnLQCQLhmK-p7v_EBQJKPpzvaxAj2ixHN9PKgn22ljrh95werv1IzYQHWUCGF6xryc0tO_kWBk1US-TU7stdAoMLWok8GYlnxjm1GrcnNcyn0YFrFruLDvMu__haOFEZ9RHaYrWpVSOQ4aPXQ-kD41CssXyqA-2-GOqybN6_c9Dq6wgidHcgE3FxkapCzeJ6Lvtghet_v32mARORjSN5BIEm" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBNE9EUXhZMkUxTWpBeVkyVmpaV1kwTURBd05qWXhOelEyTmpObE5EWmtOVEExWWpCaFpXWmlOMlV4TmpJME4yTVNDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4Lmh0bWwmb3BpPTEwMzEzNTA1MA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #090d16;
@@ -4279,12 +4279,13 @@
     (function () {
       if (!isGasEnvironment && !isCloudApiMode) return;
 
+      const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbytp-vKS4AjMH0ELo6FNVwOMCX9u0KRTA2SR1LfZUKJS9Rmwc9WAbDkLXxPuSkAT2CYnA/exec';
       const GAS_URL_KEY = 'trade_control_gas_api_url';
       const GAS_SECRET_KEY = 'trade_control_gas_api_secret';
 
       function getCloudConfig() {
         return {
-          url: (localStorage.getItem(GAS_URL_KEY) || '').trim(),
+          url: (localStorage.getItem(GAS_URL_KEY) || DEFAULT_GAS_URL).trim(),
           secret: (localStorage.getItem(GAS_SECRET_KEY) || '').trim()
         };
       }
@@ -4292,19 +4293,26 @@
       function promptCloudConfig(force = false) {
         let cfg = getCloudConfig();
         if (!force && cfg.url && cfg.secret) return cfg;
-        const url = prompt(
-          'Cole a URL do App da Web do Google Apps Script (termina com /exec):',
-          cfg.url || ''
-        );
-        if (!url || !url.trim()) return null;
+
+        let finalUrl = cfg.url || DEFAULT_GAS_URL;
+        if (force) {
+          const url = prompt(
+            'URL do App da Web do Google Apps Script (deixe como está para manter a padrão):',
+            finalUrl
+          );
+          if (!url || !url.trim()) return null;
+          finalUrl = url.trim();
+        }
+
         const secret = prompt(
-          'Digite a senha secreta (API_SECRET) definida no seu Código.gs:',
-          cfg.secret || ''
+          'Digite a senha de acesso (API_SECRET):',
+          force ? (cfg.secret || '') : ''
         );
         if (!secret || !secret.trim()) return null;
-        localStorage.setItem(GAS_URL_KEY, url.trim());
+
+        localStorage.setItem(GAS_URL_KEY, finalUrl);
         localStorage.setItem(GAS_SECRET_KEY, secret.trim());
-        return { url: url.trim(), secret: secret.trim() };
+        return { url: finalUrl, secret: secret.trim() };
       }
 
       if (isCloudApiMode) {
