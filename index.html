@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Controle de Operações | Mercado Americano (US$)</title>
-  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=S8BKX9iADIW8d-8x5Y3D4Ol458is8enoZX48QNVPj0OS14b5PuKH0XwaUVZF3y3av7NQPjY2i54p2DL3Mf2lAYx6TYfd-ktOame9IKKHGVlxw1ACDyDQlAnSLzVIgBrqlZZckabAbc8OA6gj4DmoKjpR85r0vhF2ej3qsGHsqM9cfJoLzNNojv2QVzLgFJ-c5aNW5ai_9YfmSFEPY42JGBzmmaVIoPGGSpFtKnDEB1Jf_w65bM6XrAPcoSmhTRa_3D4QrI9U4X3sZM50zvw335LlbvK4GPp2QhiVOlHjToi5Wuv2bAJJfprp_-l6s_08" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBNFltWm1PVGd4TW1FMVlUQXlZall3TURBd05qWXhOelE1TTJOak5URTJOREF4TXpBM01UWmlabU13Wm1OaE1qY1NDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4Lmh0bWwmb3BpPTEwMzEzNTA1MA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=vOBcjxCw2FGUI549gAVcFXqQ10DSYKIy8ucfuz72N6m3-H9vPv5ozKKynrl6IuhApLsw1h2YLu4DFjrAGUdxU8G6SbQu9Sdpo8WAt4k1dVT76L26DrcZ5Z2EzgZGjLSXXwAyfLtOLZ0C9mGoLKPNt0KoGSxSaCy7BnjoNHPLiYKq8qPeZ7Mwzv5Qlakt46Cnc_hzRDIMqHKF6bfZPj5J2ZLgNciszta9OO-XEstOfAXjbljUvDMwU47XWkME5J0POg1FlzDfjx0W2nsY480rXEuXTqJUaN6TCbvbPBK4wRn-G1qX20gEf6QE9Uy9XOeO" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBME5UWTNaRFUyT1RSaE5tUTRaakpqTURBd05qWXhPREEzTjJVNU9XRTFNekE0TkRReFpUZzVNRGt5TXpjMU1HUVNDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4Lmh0bWwmb3BpPTEwMzEzNTA1MA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #090d16;
@@ -327,7 +327,7 @@
       letter-spacing: 0.6px;
       color: var(--muted);
     }
-    .alert-list { display: flex; flex-direction: column; gap: 6px; }
+    .alert-list { display: flex; flex-direction: column; gap: 6px; max-height: 320px; overflow-y: auto; padding-right: 4px; }
     .alert-item {
       display: flex;
       align-items: center;
@@ -843,7 +843,7 @@
         <!-- ALERT BANNER -->
         <div class="alert-banner" id="alertBanner">
           <div class="alert-banner-head">
-            <span>🔔 Alertas Disparados (Entrada / 1x1 / Alvo / Stop)</span>
+            <span id="alertBannerTitle">🔔 Alertas Disparados (Entrada / 1x1 / Alvo / Stop)</span>
             <button class="btn sm" id="btnClearAlerts">Limpar</button>
           </div>
           <div class="alert-list" id="alertList"></div>
@@ -863,7 +863,7 @@
               <table id="tblPainelReal">
                 <thead>
                   <tr>
-                    <th>Ativo</th><th>Direção</th><th class="num">Preço Atual</th><th class="num">Entrada</th>
+                    <th>Ativo</th><th>Data Entrada</th><th>Direção</th><th class="num">Preço Atual</th><th class="num">Entrada</th>
                     <th class="num">Stop (Loss)</th><th class="num">Alvo (Gain)</th>
                     <th>Situação</th><th>Status (1x1/Alvo)</th>
                     <th class="num">Res. Parcial ($)</th><th class="num">Dist. Loss</th><th class="num">Dist. Gain</th>
@@ -885,7 +885,7 @@
               <table id="tblPainelSetup">
                 <thead>
                   <tr>
-                    <th>Ativo</th><th>Direção</th><th class="num">Preço Atual</th><th class="num">Entrada</th>
+                    <th>Ativo</th><th>Data Entrada</th><th>Direção</th><th class="num">Preço Atual</th><th class="num">Entrada</th>
                     <th class="num">Stop (Loss)</th><th class="num">Alvo (Gain)</th>
                     <th>Situação</th><th>Status (1x1/Alvo)</th>
                     <th class="num">Res. Parcial ($)</th><th class="num">Dist. Loss</th><th class="num">Dist. Gain</th>
@@ -1597,6 +1597,54 @@
       return state.dados[key] ? state.dados[key].preco : null;
     }
 
+    function getOpenPrice(ativo) {
+      if (!ativo) return null;
+      const key = String(ativo).trim().toUpperCase();
+      const o = state.dados[key]?.abertura;
+      return (o !== null && o !== undefined && !isNaN(Number(o)) && Number(o) > 0) ? Number(o) : null;
+    }
+
+    function fmtEntryDateCell(iso) {
+      if (!iso) return '—';
+      const br = fmtDateBR(iso);
+      return iso === todayISO()
+        ? `${br} <span class="badge badge-blue" style="margin-left:4px;font-size:10px;padding:1px 6px">Hoje</span>`
+        : br;
+    }
+
+    let autoGapSaving = false;
+    function lockDetectedGaps(autoSaveCloud = false) {
+      const newlyLocked = [];
+      state.ops.forEach(op => {
+        const ativo = (op.ativo || '').trim().toUpperCase();
+        const isPending = Boolean(ativo && !op.dataEntrada && !op.dataSaida);
+        if (!isPending) return;
+        if (/\[GAP\]/i.test(op.obs || '')) return;
+        const abertura = getOpenPrice(ativo);
+        const entrada = toNum(op.entrada);
+        const tipoU = (op.tipo || '').trim().toUpperCase();
+        if (abertura === null || entrada === null) return;
+        const isGapNow = (tipoU === 'COMPRA' && abertura >= entrada) || (tipoU === 'VENDA' && abertura <= entrada);
+        if (isGapNow) {
+          op.obs = op.obs && op.obs.trim() ? `[GAP] ${op.obs.trim()}` : '[GAP]';
+          newlyLocked.push(ativo);
+        }
+      });
+      if (newlyLocked.length > 0) {
+        const unique = [...new Set(newlyLocked)];
+        state.dirty = true;
+        state.lastUpdate = new Date().toLocaleString('pt-BR');
+        saveCache();
+        toast(`🚫 Em Gap detectado e travado: ${unique.join(', ')}`, 'warn');
+        if (autoSaveCloud && (isGasEnvironment || isCloudApiMode) && typeof window.saveDirectToFile === 'function' && !autoGapSaving) {
+          autoGapSaving = true;
+          Promise.resolve(window.saveDirectToFile(true)).finally(() => { autoGapSaving = false; });
+        }
+        return true;
+      }
+      return false;
+    }
+
     function saveCache() {
       try {
         localStorage.setItem(CACHE_KEY, JSON.stringify({ ...state, dirty: false }));
@@ -1620,6 +1668,7 @@
       const entreiNorm = (op.entrei || '').trim().toLowerCase() === 'sim' ? 'Sim' :
                          ((op.entrei || '').trim().toLowerCase() === 'não' || (op.entrei || '').trim().toLowerCase() === 'nao') ? 'Não' : '';
       const precoAtual = getPrice(ativo);
+      const abertura = getOpenPrice(ativo);
       const qtd = toNum(op.qtd);
       const spread = toNum(op.spread) || 0;
       const entrada = toNum(op.entrada);
@@ -1731,26 +1780,38 @@
 
       // Pending metrics (Aguardando Entrada)
       let stopPct = null;
-      let distEntrada = null; // number or 'TRIGGER'
+      let distEntrada = null; // number, 'TRIGGER' or 'GAP'
       let statusEntrada = '';
       let rr = null;
+      const hasGapTag = /\[GAP\]/i.test(op.obs || '');
+      let gapDetectedNow = false;
+      if (isPending && abertura !== null && entrada !== null) {
+        if (tipoU === 'COMPRA' && abertura >= entrada) gapDetectedNow = true;
+        else if (tipoU === 'VENDA' && abertura <= entrada) gapDetectedNow = true;
+      }
+      const isGap = Boolean(isPending && (hasGapTag || gapDetectedNow));
 
       if (entrada !== null && entrada > 0 && loss !== null) {
         stopPct = Math.abs(entrada - loss) / entrada;
       }
 
       if (isPending) {
-        if (precoAtual !== null && precoAtual > 0 && entrada !== null) {
-          if (tipoU === 'COMPRA') {
-            distEntrada = precoAtual < entrada ? (entrada - precoAtual) / precoAtual : 'TRIGGER';
-          } else if (tipoU === 'VENDA') {
-            distEntrada = precoAtual > entrada ? (precoAtual - entrada) / precoAtual : 'TRIGGER';
+        if (isGap) {
+          distEntrada = 'GAP';
+          statusEntrada = '🚫 Em Gap';
+        } else {
+          if (precoAtual !== null && precoAtual > 0 && entrada !== null) {
+            if (tipoU === 'COMPRA') {
+              distEntrada = precoAtual < entrada ? (entrada - precoAtual) / precoAtual : 'TRIGGER';
+            } else if (tipoU === 'VENDA') {
+              distEntrada = precoAtual > entrada ? (precoAtual - entrada) / precoAtual : 'TRIGGER';
+            }
           }
+          if (distEntrada === 'TRIGGER') statusEntrada = '⚡ Gatilho!';
+          else if (typeof distEntrada === 'number' && distEntrada <= 0.015) statusEntrada = '🔥 Próxima';
+          else if (distEntrada === null) statusEntrada = 'Sem RTD';
+          else statusEntrada = '⏳ Aguardando';
         }
-        if (distEntrada === 'TRIGGER') statusEntrada = '⚡ Gatilho!';
-        else if (typeof distEntrada === 'number' && distEntrada <= 0.015) statusEntrada = '🔥 Próxima';
-        else if (distEntrada === null) statusEntrada = 'Sem RTD';
-        else statusEntrada = '⏳ Aguardando';
 
         if (riscoTotal !== null && riscoTotal > 0 && lucroPotencial > 0) {
           rr = lucroPotencial / riscoTotal;
@@ -1760,8 +1821,8 @@
       return {
         ...op,
         ativo, tipo, tipoU, entrei: entreiNorm,
-        precoAtual, qtd, spread, entrada, saida, gain, loss, stopIni,
-        isPending, isOpen, isClosed,
+        precoAtual, abertura, qtd, spread, entrada, saida, gain, loss, stopIni,
+        isPending, isOpen, isClosed, isGap,
         qtdIdeal, swapDiario, swapTotal, duracao,
         riscoTotal, riscoInicial, resParcial, resFinal, lucroPotencial, retornoR,
         situacao, status1x1, distLoss, distGain,
@@ -1998,7 +2059,13 @@
         : '<span class="badge badge-red">Venda</span>';
     }
 
-    function badgeEntradaStatus(st) {
+    function badgeEntradaStatus(st, op = null) {
+      if (st.includes('Em Gap')) {
+        const tip = (op && op.abertura !== null && op.entrada !== null)
+          ? `Abertura do dia: $${fmt(op.abertura)} | Entrada: $${fmt(op.entrada)} (travada em [GAP])`
+          : 'Operação travada em Gap ([GAP] nas observações)';
+        return `<span class="badge badge-red" title="${tip}">${st}</span>`;
+      }
       if (st.includes('Gatilho')) return `<span class="badge badge-green">${st}</span>`;
       if (st.includes('Próxima')) return `<span class="badge badge-orange">${st}</span>`;
       if (st.includes('Sem')) return `<span class="badge badge-muted">${st}</span>`;
@@ -2007,6 +2074,7 @@
 
     function sortPending(list, mode = 'dist') {
       return [...list].sort((a, b) => {
+        if (a.isGap !== b.isGap) return a.isGap ? 1 : -1;
         if (mode === 'stop') {
           const sa = a.stopPct ?? 999, sb = b.stopPct ?? 999;
           return sa - sb;
@@ -2026,7 +2094,7 @@
       const openReal = realM.openOps;
       const openSetupOnly = enriched.filter(o => o.isOpen && o.entrei !== 'Sim');
       const setupOnlyParcial = openSetupOnly.reduce((s, o) => s + (o.resParcial || 0), 0);
-      const proxCount = pendingOps.filter(o => o.distEntrada === 'TRIGGER' || (typeof o.distEntrada === 'number' && o.distEntrada <= 0.015)).length;
+      const proxCount = pendingOps.filter(o => !o.isGap && (o.distEntrada === 'TRIGGER' || (typeof o.distEntrada === 'number' && o.distEntrada <= 0.015))).length;
 
       $('#painelKpis').innerHTML = `
         <div class="card" style="--accent:var(--green)">
@@ -2054,11 +2122,12 @@
       const renderOpenRows = (tbodySel, list) => {
         const tb = $(tbodySel);
         if (!list.length) {
-          tb.innerHTML = '<tr><td colspan="12" class="empty-row">Nenhuma operação aberta neste grupo.</td></tr>';
+          tb.innerHTML = '<tr><td colspan="13" class="empty-row">Nenhuma operação aberta neste grupo.</td></tr>';
           return;
         }
         tb.innerHTML = list.map(o => `<tr>
           <td><strong>${o.ativo}</strong>${getEarningsBadgeHTML(o.ativo)}</td>
+          <td>${fmtEntryDateCell(o.dataEntrada)}</td>
           <td>${badgeDir(o.tipo)}</td>
           <td class="num">${fmt(o.precoAtual)}</td>
           <td class="num">${fmt(o.entrada)}</td>
@@ -2095,8 +2164,8 @@
           <td class="num">${fmt(o.entrada)}</td>
           <td class="num">${fmt(o.loss)}</td>
           <td class="num">${fmt(o.gain)}</td>
-          <td>${badgeEntradaStatus(o.statusEntrada)}</td>
-          <td class="num">${o.distEntrada === 'TRIGGER' ? '<span class="positive"><strong>⚡ Entrada</strong></span>' : fmtPct(o.distEntrada)}</td>
+          <td>${badgeEntradaStatus(o.statusEntrada, o)}</td>
+          <td class="num">${o.isGap ? '<span class="negative"><strong>🚫 Gap</strong></span>' : (o.distEntrada === 'TRIGGER' ? '<span class="positive"><strong>⚡ Entrada</strong></span>' : fmtPct(o.distEntrada))}</td>
           <td class="num">${fmtPct(o.stopPct)}</td>
           <td class="num negative">${o.riscoTotal !== null ? fmtUSD(-Math.abs(o.riscoTotal)) : '—'}</td>
           <td class="num positive">${o.lucroPotencial ? fmtUSD(o.lucroPotencial, true) : '—'}</td>
@@ -2309,7 +2378,7 @@
       const curto = pendingOps.filter(o=>o.stopPct !== null && o.stopPct <= 0.05).length;
       const mod = pendingOps.filter(o=>o.stopPct !== null && o.stopPct > 0.05 && o.stopPct <= 0.07).length;
       const longo = pendingOps.filter(o=>o.stopPct !== null && o.stopPct > 0.07).length;
-      const prox = pendingOps.filter(o=>o.distEntrada === 'TRIGGER' || (typeof o.distEntrada === 'number' && o.distEntrada <= 0.015)).length;
+      const prox = pendingOps.filter(o=>!o.isGap && (o.distEntrada === 'TRIGGER' || (typeof o.distEntrada === 'number' && o.distEntrada <= 0.015))).length;
 
       $('#aguardKpi1').innerHTML = `
         <div class="card" style="--accent:var(--blue)"><div class="label">Operações Pendentes</div><div class="value">${pendingOps.length}</div></div>
@@ -2331,7 +2400,7 @@
       const avgStop = stops.length ? stops.reduce((a,b)=>a+b,0)/stops.length : null;
       const maxStop = stops.length ? Math.max(...stops) : null;
       const minStopAtivo = minStop !== null ? (pendingOps.find(o=>o.stopPct===minStop)?.ativo || '—') : '—';
-      const sortedByDist = sortPending(pendingOps, 'dist').filter(o => o.distEntrada !== null);
+      const sortedByDist = sortPending(pendingOps, 'dist').filter(o => !o.isGap && o.distEntrada !== null);
       const maisProxOp = sortedByDist.length ? sortedByDist[0] : null;
       const maisProxAtivo = maisProxOp
         ? `${maisProxOp.ativo} (${maisProxOp.distEntrada === 'TRIGGER' ? '⚡ No Gatilho' : fmtPct(maisProxOp.distEntrada)})`
@@ -2376,8 +2445,8 @@
           <td class="num">${fmt(o.entrada)}</td>
           <td class="num">${fmt(o.loss)}</td>
           <td class="num">${fmt(o.gain)}</td>
-          <td>${badgeEntradaStatus(o.statusEntrada)}</td>
-          <td class="num">${o.distEntrada === 'TRIGGER' ? '<span class="positive"><strong>⚡ Entrada</strong></span>' : fmtPct(o.distEntrada)}</td>
+          <td>${badgeEntradaStatus(o.statusEntrada, o)}</td>
+          <td class="num">${o.isGap ? '<span class="negative"><strong>🚫 Gap</strong></span>' : (o.distEntrada === 'TRIGGER' ? '<span class="positive"><strong>⚡ Entrada</strong></span>' : fmtPct(o.distEntrada))}</td>
           <td class="num">${fmtPct(o.stopPct)}</td>
           <td class="num">${fmt(o.qtd)}</td>
           <td class="num negative">${o.riscoTotal !== null ? fmtUSD(-Math.abs(o.riscoTotal)) : '—'}</td>
@@ -2424,7 +2493,7 @@
         } else if (o.isOpen) {
           stBadge = badgeStatus1x1(o.status1x1);
         } else {
-          stBadge = badgeEntradaStatus(o.statusEntrada);
+          stBadge = badgeEntradaStatus(o.statusEntrada, o);
         }
 
         const entreiBadge = o.entrei === 'Sim' ? '<span class="badge badge-green">Sim</span>' :
@@ -3144,16 +3213,16 @@
         [`Exportado em ${new Date().toLocaleString('pt-BR')}`],
         [],
         ['1. OPERAÇÕES EM ABERTO — REAL ("SIM")'],
-        ['Ativo','Direção','Preço Atual','Entrada','Loss (Stop)','Gain (Alvo)','Situação','Status','Res. Parcial ($)','Dist. Loss (%)','Dist. Gain (%)'],
-        ...realM.openOps.map(o => [o.ativo, o.tipo, o.precoAtual, o.entrada, o.loss, o.gain, o.situacao, o.status1x1, o.resParcial, o.distLoss, o.distGain]),
+        ['Ativo','Data Entrada','Direção','Preço Atual','Entrada','Loss (Stop)','Gain (Alvo)','Situação','Status','Res. Parcial ($)','Dist. Loss (%)','Dist. Gain (%)'],
+        ...realM.openOps.map(o => [o.ativo, o.dataEntrada ? fmtDateBR(o.dataEntrada) : '', o.tipo, o.precoAtual, o.entrada, o.loss, o.gain, o.situacao, o.status1x1, o.resParcial, o.distLoss, o.distGain]),
         [],
         ['2. OPERAÇÕES EM ABERTO — APENAS SETUP ("NÃO")'],
-        ['Ativo','Direção','Preço Atual','Entrada','Loss (Stop)','Gain (Alvo)','Situação','Status','Res. Parcial ($)','Dist. Loss (%)','Dist. Gain (%)'],
-        ...enriched.filter(o => o.isOpen && o.entrei !== 'Sim').map(o => [o.ativo, o.tipo, o.precoAtual, o.entrada, o.loss, o.gain, o.situacao, o.status1x1, o.resParcial, o.distLoss, o.distGain]),
+        ['Ativo','Data Entrada','Direção','Preço Atual','Entrada','Loss (Stop)','Gain (Alvo)','Situação','Status','Res. Parcial ($)','Dist. Loss (%)','Dist. Gain (%)'],
+        ...enriched.filter(o => o.isOpen && o.entrei !== 'Sim').map(o => [o.ativo, o.dataEntrada ? fmtDateBR(o.dataEntrada) : '', o.tipo, o.precoAtual, o.entrada, o.loss, o.gain, o.situacao, o.status1x1, o.resParcial, o.distLoss, o.distGain]),
         [],
         ['3. AGUARDANDO ENTRADA — FILA PENDENTE'],
         ['Ativo','Direção','Preço Atual','Entrada','Loss (Stop)','Gain (Alvo)','Status Entrada','Dist. Entrada (%)','Stop (%)','Risco ($)','Lucro Potencial ($)']
-        ,...pendingOps.map(o => [o.ativo, o.tipo, o.precoAtual, o.entrada, o.loss, o.gain, o.statusEntrada, o.distEntrada === 'TRIGGER' ? '⚡ Entrada' : o.distEntrada, o.stopPct, o.riscoTotal ? -Math.abs(o.riscoTotal) : null, o.lucroPotencial])
+        ,...pendingOps.map(o => [o.ativo, o.tipo, o.precoAtual, o.entrada, o.loss, o.gain, o.statusEntrada, o.isGap ? '🚫 Em Gap' : (o.distEntrada === 'TRIGGER' ? '⚡ Entrada' : o.distEntrada), o.stopPct, o.riscoTotal ? -Math.abs(o.riscoTotal) : null, o.lucroPotencial])
       ];
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(painelAOA), 'Painel');
 
@@ -3725,13 +3794,16 @@
     function renderAlertBanner() {
       const banner = $('#alertBanner');
       const list = $('#alertList');
+      const titleEl = $('#alertBannerTitle');
       if (!alertHistory.length) {
         banner.classList.remove('open');
         list.innerHTML = '';
+        if (titleEl) titleEl.textContent = '🔔 Alertas Disparados (Entrada / 1x1 / Alvo / Stop)';
         return;
       }
       banner.classList.add('open');
-      list.innerHTML = alertHistory.slice(0, 8).map(a => `
+      if (titleEl) titleEl.textContent = `🔔 Alertas Disparados (${alertHistory.length}) — Entrada / 1x1 / Alvo / Stop`;
+      list.innerHTML = alertHistory.map(a => `
         <div class="alert-item ${a.cls}">
           <span>${a.text}</span>
           <span class="alert-time">${a.time}</span>
@@ -3742,7 +3814,6 @@
     function pushAlert(cls, title, text) {
       const time = new Date().toLocaleTimeString('pt-BR');
       alertHistory.unshift({ cls, text: `${title} — ${text}`, time });
-      if (alertHistory.length > 20) alertHistory.pop();
       renderAlertBanner();
       playAlertSound(cls);
       sendWindowsNotification(title, text);
@@ -3788,7 +3859,7 @@
               text: `${o.tipo} (${scope}) • Atual $${fmt(o.precoAtual)} (Entrada $${fmt(o.entrada)})`
             });
           }
-        } else if (o.isPending && o.distEntrada === 'TRIGGER' && !openAtivos.has(o.ativo)) {
+        } else if (o.isPending && !o.isGap && o.distEntrada === 'TRIGGER' && !openAtivos.has(o.ativo)) {
           currentKeys.set(getAlertKey(o, 'entrada'), {
             cls: 'entrada',
             title: `⚡ GATILHO DE ENTRADA: ${o.ativo}`,
@@ -4457,6 +4528,7 @@
           Object.keys(res.quotes || {}).forEach(tk => {
             state.dados[tk] = res.quotes[tk];
           });
+          lockDetectedGaps(true);
 
           const reqCount = typeof res.requestedCount === 'number' ? res.requestedCount : tickers.length;
           const gotCount = typeof res.count === 'number' ? res.count : 0;
@@ -4514,10 +4586,10 @@
       };
 
       // 4. Sobrescreve: Salvar direto no Google Sheets
-      window.saveDirectToFile = async function () {
+      window.saveDirectToFile = async function (silent = false) {
         const btn = document.querySelector('#btnSaveDirectTop');
         const prevTxt = btn ? btn.textContent : '';
-        if (btn) { btn.disabled = true; btn.textContent = '⏳ Salvando...'; }
+        if (btn && !silent) { btn.disabled = true; btn.textContent = '⏳ Salvando...'; }
 
         try {
           const enriched = state.ops.map(enrichOp);
@@ -4557,11 +4629,11 @@
           state.lastUpdate = res.savedAt || new Date().toLocaleString('pt-BR');
           saveCache();
           renderAll();
-          toast('💾 Salvo direto no Google Sheets!');
+          toast(silent ? '💾 Trava [GAP] salva automaticamente no Google Sheets!' : '💾 Salvo direto no Google Sheets!', silent ? 'info' : 'ok');
         } catch (err) {
           toast('Erro ao salvar no Drive: ' + err.message, 'err');
         } finally {
-          if (btn) { btn.disabled = false; btn.textContent = prevTxt; }
+          if (btn && !silent) { btn.disabled = false; btn.textContent = prevTxt; }
         }
       };
 
