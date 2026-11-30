@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Controle de Operações | Mercado Americano (US$)</title>
-  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=j7L85xRYDxk65xTpz0be71UJvVTobxb0ysDR7mVyFbhGq8cKUs7R-5TMku7OaAPmFVy2PntHFTOf-oABinuDJR8D73bxDyO4L8wvVFtMV7eLQE_k8YaRIYGwujCqiXn_LvM-dfwU82wnF2afnDexJsJv-cgB7hE_AiqdHcPwxg95NCbfqOS7kGCVsrVLOJ0Cgs9YfO3ruPwPtd3MGMqQdH4oHTOo7R__DaA9AGq883ou-CQAzcedi4qilD0fXyoopkgTvFQ1jllzHkYb73iv5vEZyrMBPIdl8HNfXXaGfKd8H01Enl5mR0cH4obTLO-C" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBMU1EbGpZVFZrTlRjNE9ERTFZVEprTURBd05qWXhPRFZoWmpNeVpqWXpNREF4TXpBMll6WXdPVGd5TkRCbVpUZ1NDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4LXY1Lmh0bWwmb3BpPTEwMzEzNTA1MA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=nf4O-psPcIEdDmPk5H43abkcCSwtP6qgKDraqnxFlUnL_rYbnzNmdQXAu5dICvrY2iXVZNeGC9ysp4B-LTt1Wj9jO2WWrXaWxWKSQe2v2EdhH_eGWHt-rtfQrmfF8DrDXLkxsgZOEna4G2rObWZyFRAMWt1makfy8Jd3gydv_VYOzFWu8RPq5hM3zDlIEcxhfPEry9jUWrcXX5vbl6k-pR4V5-E0o3Xd_c8tjhXf-P3rgKxu2aXXg-qRvPybWrBQOdJgYJEZfIQI-q531BPjbUJ5i9oE4I6NybqyezlnBNY2Mf2dFoh_0w1YW7zThkyb" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBNU5ERTNNV1prTXpGak5EZzROVFF4TURBd05qWXhPRFZqTjJReU5qTTNOekF5WldZd056Y3haR014TkdVeU5EWVNDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4LXY2Lmh0bWwmb3BpPTEwMzEzNTA1MA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #090d16;
@@ -2327,7 +2327,7 @@
           <td class="num positive">${o.lucroPotencial ? fmtUSD(o.lucroPotencial, true) : '—'}</td>
           <td>
             <div class="row-actions">
-              ${o.isGap ? `<button class="btn sm" title="Liberar Gap (remove o aviso e impede voltar a marcar como Em Gap)" onclick="toggleGapOverride(${o.id})">🔓</button>` : (o.hasSemGapTag ? `<button class="btn sm gap-unlocked" title="Gap liberado manualmente ([SEM_GAP] ativo). Clique para voltar a checar gap." onclick="toggleGapOverride(${o.id})">🔓</button>` : '')}
+              ${o.isGap ? `<button class="btn sm danger" title="Trava de Gap ativa. Clique para liberar a operação e ignorar o gap." onclick="toggleGapOverride(${o.id})">🔒</button>` : (o.hasSemGapTag ? `<button class="btn sm gap-unlocked" title="Trava de Gap desativada ([SEM_GAP]). Clique para voltar a travar em caso de gap." onclick="toggleGapOverride(${o.id})">🔓</button>` : '')}
               <button class="btn sm" title="Ativar (Entrou na operação)" onclick="quickActivateOp(${o.id})">✅</button>
               <button class="btn sm" title="Editar" onclick="openOpModal(${o.id})">✏️</button>
               <button class="btn sm danger" title="Excluir ordem pendente" onclick="deleteOp(${o.id})">🗑️</button>
@@ -2612,7 +2612,7 @@
           <td class="num">${fmtPct(riscoCap)}</td>
           <td>
             <div class="row-actions">
-              ${o.isGap ? `<button class="btn sm" title="Liberar Gap (remove o aviso e impede voltar a marcar como Em Gap)" onclick="toggleGapOverride(${o.id})">🔓 Liberar Gap</button>` : (o.hasSemGapTag ? `<button class="btn sm gap-unlocked" title="Gap liberado manualmente ([SEM_GAP] ativo). Clique para voltar a checar gap." onclick="toggleGapOverride(${o.id})">🔓 Gap Liberado</button>` : '')}
+              ${o.isGap ? `<button class="btn sm danger" title="Trava de Gap ativa. Clique para liberar a operação e ignorar o gap." onclick="toggleGapOverride(${o.id})">🔒 Gap Travado</button>` : (o.hasSemGapTag ? `<button class="btn sm gap-unlocked" title="Trava de Gap desativada ([SEM_GAP]). Clique para voltar a travar em caso de gap." onclick="toggleGapOverride(${o.id})">🔓 Gap Liberado</button>` : '')}
               <button class="btn sm" title="Ativar entrada (mover para Aberta)" onclick="quickActivateOp(${o.id})">✅ Ativar</button>
               <button class="btn sm" title="Editar" onclick="openOpModal(${o.id})">✏️</button>
               <button class="btn sm danger" title="Excluir ordem pendente" onclick="deleteOp(${o.id})">🗑️ Excluir</button>
