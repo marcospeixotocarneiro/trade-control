@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Controle de Operações | Mercado Americano (US$)</title>
-  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=ySFQRIdy71c0WGPaCRDa6k6NLjd-iSd_TMzHkogNNd1S-bh2ThvGFzOTeLHtHmE2_MEBrJU_1C_mVBcBj7lR0F3TPv-NpqEmAAX6bcrEaNW4vL3_AaR8kQi2fVTIXwaYJt_m0edVnrEwfNkh-YUXXlMAEB5CWSmfcGoJFF4wam9TsDrSOfrGhkBrE3n-w7VzxSP69x-6OqABgANzKeJYMjRKHHoa6Sc8PJX5GNcNhY5N9mLPSKlY4Jzo-NnKRZPQ77ylkUHxeuScdz7TefLeLBMQMmt8SVrprziBFRGGeIcYniP4ELV-6mpSFkutqgmo" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBeE1EUXlPV1U1TjJFME5HWTVOVFJrTURBd05qWXhPRFpoTTJSak0ySmxaakE0TkRReE0yWmpNemt6T1RNMU56TVNDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4LXY3Lmh0bWwmb3BpPTEwMzEzNTA1MA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=e2fk4q-ueYLKRb7Lh-bOCOiyVfEmZVlSpoDOZbpdwN-eisLKuIvykqNJG_938g1CagoaUw0TSB8tSbd1sw-PuWZttrn63UVI9R6KM78G8wZNFXXs1ftVYQBPgDDEhdIDZ_jjcLW0SPsScbGKs-4UcXW7ycY8wy3QOcHMiPZXRbQhPMje4Nkew6Pqvj_2tM02sPcP2PQU1C3CdV3eUebk3wTQvhpvmATTnsht4mx4QGQw3yG888MQKcgDiZsmWrbAiF1RF2TXBq6Zk_v2I0IKX1QqXezfJ-80_xaAZq2YBglaQAJ_kpCi-7WC-emDpxDL" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBd1lURTJNVEF3WVRRNU9HWmxNamd4TURBd05qWXhPRFpqTldFNFltTTJaVEF4TXpBMll6RmxPR1l4TURobU1tUVNDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4LXY4Lmh0bWwmb3BpPTEwMzEzNTA1MA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #090d16;
@@ -891,7 +891,7 @@
       <div class="topbar">
         <div class="topbar-left">
           <button class="menu-toggle" id="btnMenu">☰</button>
-          <h1 id="pageTitle">Painel Panorâmico <small id="fileNameBadge">Conectando ao Google Drive...</small></h1>
+          <h1 id="pageTitle">Painel Panorâmico</h1>
         </div>
         <div class="actions">
           <button class="btn" id="btnThemeTop" title="Alternar entre tema claro e escuro">☀️ Claro</button>
@@ -2155,7 +2155,6 @@
       $('#pillOps').textContent = enriched.length;
       $('#pillDados').textContent = Object.keys(state.dados).length;
 
-      $('#fileNameBadge').textContent = state.fileName + (state.dirty ? ' • não exportado' : '');
       $('#saveDot').className = 'dot' + (state.dirty ? ' unsaved' : '');
       $('#statusText').textContent = state.dirty
         ? ((isGasEnvironment || isCloudApiMode) ? 'Alterações pendentes — clique em 💾 Salvar no Drive' : 'Alterações pendentes — clique em 💾 Salvar na Planilha (Ctrl+S)')
@@ -3781,7 +3780,7 @@
         btn.classList.add('active');
         $$('.view').forEach(v => v.classList.remove('active'));
         $('#view-' + currentView).classList.add('active');
-        $('#pageTitle').innerHTML = `${viewTitles[currentView]} <small id="fileNameBadge">${state.fileName}${state.dirty ? ' • não exportado' : ''}</small>`;
+        $('#pageTitle').textContent = viewTitles[currentView];
         $('#sidebar').classList.remove('open');
         // Agenda e Balanços atualizam somente quando o usuário clicar no botão
       });
