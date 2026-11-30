@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Controle de Operações | Mercado Americano (US$)</title>
-  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=-Zi-raWh27VNIiFFvhmMH7p6HGvhG-5kkusA4PjpYJ0pI-8nQsI1yh15rrdr5TLiioSig25rKlyuY__-tJ0LHg6O_D-TuJ3u7AxAglO8WpNzsx9u-MDjymWNKEFKMozU0YJQq4HUw4GxGlV0IFSeSKWPo1wRolua6hqazGwfD4kD_mqDchkCHh6mpFhXzqnEg-pzfl5L2Fqh9mpWSBBb7n3lW2eQEd5dV42U0FLRc2TaBb1pZtu9X4NEOXJOBHeGPhhzHzUBhCU4Ajw3L55P6gxCvDhfhhEd91tefJN5z_hb0zuh5rrD8QiiXZNiQOX5" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBME5UWTNaRFUyT1RSaE5tUTRaakpqTURBd05qWXhPREEzTjJVNU9XRTFNekE0TkRReFpUZzVNRGt5TXpjMU1HUVNDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4Lmh0bWwmb3BpPTEwMzEzNTA1MA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=iGQhBN0LdAqMqvwUY5I9GmceZIcRmrQNHAK_LRNzONN058LZEt7A4TPfohBb2hR8KBlH_12nleVPi6106Uqkt9DIxmrIPSkSX1bOJsu7rQJBLBNcTyW7qWWabVvQgc7RecyP8BWylw0ZZYYv9LBgAtp6gqJeToM7uFeOBY9Le1WIQbXyInc8iecRkZWiKah1DqCmuj8F49Vt9Yoc02nS-nPzTv1hFAO5BriQCumOSBDfiK84Tgzy5vxzBM-ZxRSFzcjr1q9fcq39hU2nWmtU-TwSNDyJZHaFwAaxcNsn2WPNTpEjhBW8ZaYxca6QVS6q" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pCallqVXdaV1ZsTnpKbVptUmpOakl6TURBd05qWXhPREV4TkRNNU1EVm1aakE0T0RRNU1XWXpPV1F6WVRaaU9UWVNDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4LXYyLmh0bWwmb3BpPTEwMzEzNTA1MA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #090d16;
@@ -4472,28 +4472,81 @@
         return clone;
       }
 
-      // Monta a lista deduplicada na ordem: em aberto -> aguardando entrada -> demais ativos da base
-      function getOrderedTickersForQuotes(enriched) {
-        const seen = new Set();
-        const ordered = [];
-        const addTicker = (tk) => {
+      const MAX_FINNHUB_BATCH = 55;
+      const REST_CURSOR_KEY = 'trade_control_finnhub_rest_cursor';
+      let restRotationCursor = 0;
+      try {
+        const savedCur = parseInt(localStorage.getItem(REST_CURSOR_KEY) || '0', 10);
+        if (!isNaN(savedCur) && savedCur >= 0) restRotationCursor = savedCur;
+      } catch (e) {}
+      let isFetchingQuotes = false;
+
+      // Monta o lote de até 55 ativos: 100% das abertas + aguardando + rodízio automático no restante
+      function getQuoteBatchPlan(enriched) {
+        const seenPriority = new Set();
+        const priority = [];
+        const addPriority = (tk) => {
           const clean = String(tk || '').trim().toUpperCase();
           if (!clean || clean === 'USATEC' || clean === 'USA500' || clean === 'USAIND') return;
-          if (!seen.has(clean)) {
-            seen.add(clean);
-            ordered.push(clean);
+          if (!seenPriority.has(clean)) {
+            seenPriority.add(clean);
+            priority.push(clean);
           }
         };
 
-        // 1. Operações em aberto
-        enriched.filter(o => o.isOpen).forEach(o => addTicker(o.ativo));
-        // 2. Aguardando entrada
-        enriched.filter(o => o.isPending).forEach(o => addTicker(o.ativo));
-        // 3. Demais ativos (finalizadas e demais linhas da aba Dados)
-        enriched.filter(o => !o.isOpen && !o.isPending).forEach(o => addTicker(o.ativo));
-        Object.keys(state.dados || {}).sort().forEach(tk => addTicker(tk));
+        // 1. Operações em aberto (sempre 100% atualizadas)
+        enriched.filter(o => o.isOpen).forEach(o => addPriority(o.ativo));
+        // 2. Aguardando entrada (sempre 100% atualizadas)
+        enriched.filter(o => o.isPending).forEach(o => addPriority(o.ativo));
 
-        return ordered;
+        // 3. Restante da base (finalizadas + demais ativos da aba Dados, em ordem alfabética)
+        const seenRest = new Set(seenPriority);
+        const rest = [];
+        const addRest = (tk) => {
+          const clean = String(tk || '').trim().toUpperCase();
+          if (!clean || clean === 'USATEC' || clean === 'USA500' || clean === 'USAIND') return;
+          if (!seenRest.has(clean)) {
+            seenRest.add(clean);
+            rest.push(clean);
+          }
+        };
+        enriched.filter(o => !o.isOpen && !o.isPending).forEach(o => addRest(o.ativo));
+        Object.keys(state.dados || {}).forEach(tk => addRest(tk));
+        rest.sort();
+
+        const totalAll = priority.length + rest.length;
+        const slotsForRest = Math.max(0, MAX_FINNHUB_BATCH - priority.length);
+        let selectedRest = [];
+        let nextCursor = restRotationCursor;
+        let hasRotation = false;
+        let roundsForFullCycle = 1;
+
+        if (rest.length > 0 && slotsForRest > 0) {
+          if (rest.length <= slotsForRest) {
+            selectedRest = rest;
+            nextCursor = 0;
+          } else {
+            hasRotation = true;
+            roundsForFullCycle = Math.ceil(rest.length / slotsForRest);
+            const start = ((restRotationCursor % rest.length) + rest.length) % rest.length;
+            for (let i = 0; i < slotsForRest; i++) {
+              selectedRest.push(rest[(start + i) % rest.length]);
+            }
+            nextCursor = (start + slotsForRest) % rest.length;
+          }
+        }
+
+        const batch = [...priority, ...selectedRest].slice(0, MAX_FINNHUB_BATCH);
+        return {
+          batch,
+          priorityCount: priority.length,
+          restCount: rest.length,
+          selectedRestCount: selectedRest.length,
+          totalAll,
+          nextCursor,
+          hasRotation,
+          roundsForFullCycle
+        };
       }
 
       // 1. Atualiza textos e oculta botões exclusivos de arquivo local
@@ -4508,17 +4561,23 @@
       const btnSave = document.querySelector('#btnSaveDirectTop');
       if (btnSave) btnSave.textContent = '💾 Salvar no Drive';
 
-      // 2. Sobrescreve: Atualizar Preços via Finnhub (prioridade: abertas -> aguardando -> demais + 3 índices)
+      // 2. Sobrescreve: Atualizar Preços via Finnhub (abertas + aguardando + rodízio no restante + 3 índices)
       window.updatePricesFromDados = async function (forcePick = false, silent = false) {
+        if (isFetchingQuotes) {
+          if (!silent) toast('⏳ Atualização de cotações já está em andamento...', 'info');
+          return false;
+        }
         const key = (state.finnhubKey || document.querySelector('#finnhubKeyInput')?.value || '').trim();
         if (!key) {
           if (!silent) toast('Configure sua API Key da Finnhub na aba "Agenda & Balanços".', 'warn');
           return false;
         }
         const enriched = state.ops.map(enrichOp);
-        const tickers = getOrderedTickersForQuotes(enriched);
+        const plan = getQuoteBatchPlan(enriched);
+        const tickers = plan.batch;
         const btn = document.querySelector('#btnImportPricesTop');
         const prevTxt = btn ? btn.textContent : '';
+        isFetchingQuotes = true;
         if (btn && !silent) { btn.disabled = true; btn.textContent = '⏳ Buscando...'; }
 
         try {
@@ -4530,6 +4589,10 @@
           });
           lockDetectedGaps(true);
 
+          // Avança o cursor do rodízio somente após a consulta bem-sucedida
+          restRotationCursor = plan.nextCursor;
+          try { localStorage.setItem(REST_CURSOR_KEY, String(restRotationCursor)); } catch (e) {}
+
           const reqCount = typeof res.requestedCount === 'number' ? res.requestedCount : tickers.length;
           const gotCount = typeof res.count === 'number' ? res.count : 0;
           const idxCount = typeof res.indicesCount === 'number' ? res.indicesCount : 0;
@@ -4537,15 +4600,26 @@
           const badge = document.querySelector('#priceSyncBadge');
           if (badge) {
             badge.style.display = 'inline-flex';
-            badge.textContent = `📡 Finnhub: ${res.fetchedAt} (${gotCount}/${reqCount} • ${idxCount}/3 índ.)`;
-            badge.title = `Última atualização: ${res.fetchedAt} • Ativos atualizados: ${gotCount} de ${reqCount} • Índices: ${idxCount}/3`;
+            if (plan.hasRotation) {
+              badge.textContent = `📡 Finnhub: ${res.fetchedAt} (${gotCount}/${plan.totalAll} • rodízio • ${idxCount}/3 índ.)`;
+              badge.title = `Última atualização: ${res.fetchedAt} • Lote: ${gotCount}/${reqCount} (${plan.priorityCount} abertas/aguardando + ${plan.selectedRestCount}/${plan.restCount} no rodízio • ciclo completo em ${plan.roundsForFullCycle} rodadas) • Índices: ${idxCount}/3`;
+            } else {
+              badge.textContent = `📡 Finnhub: ${res.fetchedAt} (${gotCount}/${reqCount} • ${idxCount}/3 índ.)`;
+              badge.title = `Última atualização: ${res.fetchedAt} • Ativos atualizados: ${gotCount} de ${reqCount} • Índices: ${idxCount}/3`;
+            }
           }
           state.lastUpdate = new Date().toLocaleString('pt-BR');
           saveCache();
           renderAll();
 
           if (!silent) {
-            if (gotCount < reqCount) {
+            if (plan.hasRotation) {
+              if (gotCount < reqCount) {
+                toast(`⚠️ ${gotCount}/${reqCount} do lote atualizados (rodízio de ${plan.totalAll} ativos + ${idxCount}/3 índices).`, 'warn');
+              } else {
+                toast(`✅ ${gotCount} cotações atualizadas (${plan.priorityCount} prioritários + ${plan.selectedRestCount}/${plan.restCount} do rodízio • +${idxCount}/3 índices)!`);
+              }
+            } else if (gotCount < reqCount) {
               toast(`⚠️ ${gotCount}/${reqCount} cotações atualizadas (+${idxCount}/3 índices). Alguns ativos não responderam nesta rodada.`, 'warn');
             } else {
               toast(`✅ ${gotCount}/${reqCount} cotações atualizadas via Finnhub (+${idxCount}/3 índices)!`);
@@ -4556,6 +4630,7 @@
           if (!silent) toast('Erro Finnhub: ' + err.message, 'err');
           return false;
         } finally {
+          isFetchingQuotes = false;
           if (btn && !silent) { btn.disabled = false; btn.textContent = prevTxt; }
         }
       };
