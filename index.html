@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Controle de Operações | Mercado Americano (US$)</title>
-  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=huIoHiLe7MfWbbPHLNNvl87qzslczgYEa2Bi3V_Jmc-aI1ScH9G_L4Tt_-Or7Fo2N3TW4TIoFF2sJ2MyAMm3BNV3Y_mBVjn0WIjQdA2SJTNMFxr5Oox1Ot8yZRt5UaP4SBH30uonjXl4yFJoY9CaMI_NPpWI7CekW_I8ppOu_7D9jBAdIzCTR9djmOn20BK8drQ3EPZ27Hu--zyvHPaJE703f_PO9EO0eOPNz0sQc42QiXtwWXrmGkPNtgiJczlFX6YEwcAd5M_c1XOb86mD9HNaFneMj96r26d9jeXim2xRWPpyH9_ApgGwq8J2_TEh" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBNU5EVTNOekUwTldFeU56azFOVEUyTURBd05qWXhPREZsT1dNNVl6UmxOakE0T0RRNFpqYzNNREl6TlRBMlpqWVNDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4LXY0Lmh0bWwmb3BpPTEwMzEzNTA1MA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=j7L85xRYDxk65xTpz0be71UJvVTobxb0ysDR7mVyFbhGq8cKUs7R-5TMku7OaAPmFVy2PntHFTOf-oABinuDJR8D73bxDyO4L8wvVFtMV7eLQE_k8YaRIYGwujCqiXn_LvM-dfwU82wnF2afnDexJsJv-cgB7hE_AiqdHcPwxg95NCbfqOS7kGCVsrVLOJ0Cgs9YfO3ruPwPtd3MGMqQdH4oHTOo7R__DaA9AGq883ou-CQAzcedi4qilD0fXyoopkgTvFQ1jllzHkYb73iv5vEZyrMBPIdl8HNfXXaGfKd8H01Enl5mR0cH4obTLO-C" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBMU1EbGpZVFZrTlRjNE9ERTFZVEprTURBd05qWXhPRFZoWmpNeVpqWXpNREF4TXpBMll6WXdPVGd5TkRCbVpUZ1NDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4LXY1Lmh0bWwmb3BpPTEwMzEzNTA1MA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #090d16;
@@ -578,6 +578,33 @@
       font-variant-numeric: tabular-nums;
     }
     td.left, th.left { text-align: left; }
+    td.dist-gain-hi {
+      background: rgba(34, 197, 94, 0.16);
+      color: var(--green);
+      font-weight: 700;
+    }
+    td.dist-loss-hi {
+      background: rgba(239, 68, 68, 0.16);
+      color: var(--red);
+      font-weight: 700;
+    }
+    body.light-theme td.dist-gain-hi {
+      background: #dcfce7;
+      color: #14532d;
+    }
+    body.light-theme td.dist-loss-hi {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+    .btn.gap-unlocked {
+      background: var(--green-bg);
+      border-color: rgba(34, 197, 94, 0.45);
+      color: var(--green);
+    }
+    .btn.gap-unlocked:hover {
+      background: var(--green);
+      color: #052e16;
+    }
 
     .badge {
       display: inline-flex;
@@ -840,6 +867,9 @@
       </button>
       <button class="nav-btn" id="btnSideChangePass" style="color:var(--yellow);display:none">
         <span class="nav-left">🔑 Alterar Senha</span>
+      </button>
+      <button class="nav-btn" id="btnSideSwapCalc" style="color:var(--cyan)">
+        <span class="nav-left">🧮 Calculadora de Swap</span>
       </button>
       <button class="nav-btn" id="btnSideTestAlert" style="color:var(--orange)">
         <span class="nav-left">🔔 Testar Alerta (Som/Win)</span>
@@ -1452,6 +1482,49 @@
     </div>
   </div>
 
+  <!-- ===================== MODAL: CALCULADORA DE SWAP ===================== -->
+  <div class="modal-backdrop" id="swapModal">
+    <div class="modal" style="max-width:540px">
+      <div class="modal-header">
+        <h3>🧮 Calculadora de Swap (ActivTrades — Compra)</h3>
+        <button class="btn sm" onclick="closeModal('swapModal')">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="muted" style="margin-bottom:14px;font-size:12.5px">
+          Calcula o custo diário de <strong>Swap em operações de Compra</strong> na ActivTrades (ano comercial de <strong>360 dias</strong>).
+        </p>
+        <div class="form-grid" style="grid-template-columns: repeat(2, 1fr);">
+          <div class="field">
+            <label>Ativo (opcional — puxa preço)</label>
+            <input type="text" id="swAtivo" placeholder="Ex: AAPL, MSFT" style="text-transform:uppercase" list="tickersList" />
+          </div>
+          <div class="field">
+            <label>Preço do Ativo (US$) *</label>
+            <input type="number" step="0.01" id="swPreco" placeholder="0.00" />
+          </div>
+          <div class="field">
+            <label>Quantidade (Volume) *</label>
+            <input type="number" step="0.01" id="swQtd" placeholder="0.00" />
+          </div>
+          <div class="field">
+            <label>Taxa Anual (%) — Padrão 8,5%</label>
+            <input type="number" step="0.1" id="swTaxa" value="8.5" />
+          </div>
+        </div>
+        <div class="calc-preview" style="margin-top:16px">
+          <div><div class="cp-label">Swap Diário ($)</div><div class="cp-val negative" id="swResDia">—</div></div>
+          <div><div class="cp-label">7 Dias ($)</div><div class="cp-val negative" id="swRes7">—</div></div>
+          <div><div class="cp-label">30 Dias ($)</div><div class="cp-val negative" id="swRes30">—</div></div>
+          <div><div class="cp-label">Posição Total ($)</div><div class="cp-val" id="swResPos">—</div></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" id="btnResetSwapCalc">🔄 Limpar</button>
+        <button class="btn primary" onclick="closeModal('swapModal')">Fechar</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ===================== MODAL: COLAR PREÇOS DO EXCEL ===================== -->
   <div class="modal-backdrop" id="pasteModal">
     <div class="modal" style="max-width:560px">
@@ -1701,7 +1774,7 @@
         const ativo = (op.ativo || '').trim().toUpperCase();
         const isPending = Boolean(ativo && !op.dataEntrada && !op.dataSaida);
         if (!isPending) return;
-        if (/\[GAP\]/i.test(op.obs || '')) return;
+        if (/\[GAP\]/i.test(op.obs || '') || /\[SEM_GAP\]/i.test(op.obs || '')) return;
         const abertura = getOpenPrice(ativo);
         const entrada = toNum(op.entrada);
         const tipoU = (op.tipo || '').trim().toUpperCase();
@@ -1865,13 +1938,14 @@
       let distEntrada = null; // number, 'TRIGGER' or 'GAP'
       let statusEntrada = '';
       let rr = null;
-      const hasGapTag = /\[GAP\]/i.test(op.obs || '');
+      const hasSemGapTag = /\[SEM_GAP\]/i.test(op.obs || '');
+      const hasGapTag = !hasSemGapTag && /\[GAP\]/i.test(op.obs || '');
       let gapDetectedNow = false;
-      if (isPending && abertura !== null && entrada !== null) {
+      if (isPending && !hasSemGapTag && abertura !== null && entrada !== null) {
         if (tipoU === 'COMPRA' && abertura >= entrada) gapDetectedNow = true;
         else if (tipoU === 'VENDA' && abertura <= entrada) gapDetectedNow = true;
       }
-      const isGap = Boolean(isPending && (hasGapTag || gapDetectedNow));
+      const isGap = Boolean(isPending && !hasSemGapTag && (hasGapTag || gapDetectedNow));
 
       if (entrada !== null && entrada > 0 && loss !== null) {
         stopPct = Math.abs(entrada - loss) / entrada;
@@ -1904,7 +1978,7 @@
         ...op,
         ativo, tipo, tipoU, entrei: entreiNorm,
         precoAtual, abertura, qtd, spread, entrada, saida, gain, loss, stopIni,
-        isPending, isOpen, isClosed, isGap,
+        isPending, isOpen, isClosed, isGap, hasSemGapTag,
         qtdIdeal, swapDiario, swapTotal, duracao,
         riscoTotal, riscoInicial, resParcial, resFinal, lucroPotencial, retornoR,
         situacao, status1x1, distLoss, distGain,
@@ -2218,8 +2292,8 @@
           <td>${badgeSituacao(o.situacao)}</td>
           <td>${badgeStatus1x1(o.status1x1)}</td>
           <td class="num ${valCls(o.resParcial)}"><strong>${fmtUSD(o.resParcial, true)}</strong></td>
-          <td class="num">${o.distLoss !== null ? fmtPct(o.distLoss) : '—'}</td>
-          <td class="num">${o.distGain !== null ? fmtPct(o.distGain) : '—'}</td>
+          <td class="num${o.situacao === 'Loss' ? ' dist-loss-hi' : ''}">${o.distLoss !== null ? fmtPct(o.distLoss) : '—'}</td>
+          <td class="num${o.situacao === 'Gain' ? ' dist-gain-hi' : ''}">${o.distGain !== null ? fmtPct(o.distGain) : '—'}</td>
           <td>
             <div class="row-actions">
               ${o.entrada !== null && o.loss !== o.entrada ? `<button class="btn sm" title="Mover Stop para o 0x0 (preço de entrada)" onclick="quickMoveStopTo0x0(${o.id})">🛡️ 0x0</button>` : ''}
@@ -2253,6 +2327,7 @@
           <td class="num positive">${o.lucroPotencial ? fmtUSD(o.lucroPotencial, true) : '—'}</td>
           <td>
             <div class="row-actions">
+              ${o.isGap ? `<button class="btn sm" title="Liberar Gap (remove o aviso e impede voltar a marcar como Em Gap)" onclick="toggleGapOverride(${o.id})">🔓</button>` : (o.hasSemGapTag ? `<button class="btn sm gap-unlocked" title="Gap liberado manualmente ([SEM_GAP] ativo). Clique para voltar a checar gap." onclick="toggleGapOverride(${o.id})">🔓</button>` : '')}
               <button class="btn sm" title="Ativar (Entrou na operação)" onclick="quickActivateOp(${o.id})">✅</button>
               <button class="btn sm" title="Editar" onclick="openOpModal(${o.id})">✏️</button>
               <button class="btn sm danger" title="Excluir ordem pendente" onclick="deleteOp(${o.id})">🗑️</button>
@@ -2537,6 +2612,7 @@
           <td class="num">${fmtPct(riscoCap)}</td>
           <td>
             <div class="row-actions">
+              ${o.isGap ? `<button class="btn sm" title="Liberar Gap (remove o aviso e impede voltar a marcar como Em Gap)" onclick="toggleGapOverride(${o.id})">🔓 Liberar Gap</button>` : (o.hasSemGapTag ? `<button class="btn sm gap-unlocked" title="Gap liberado manualmente ([SEM_GAP] ativo). Clique para voltar a checar gap." onclick="toggleGapOverride(${o.id})">🔓 Gap Liberado</button>` : '')}
               <button class="btn sm" title="Ativar entrada (mover para Aberta)" onclick="quickActivateOp(${o.id})">✅ Ativar</button>
               <button class="btn sm" title="Editar" onclick="openOpModal(${o.id})">✏️</button>
               <button class="btn sm danger" title="Excluir ordem pendente" onclick="deleteOp(${o.id})">🗑️ Excluir</button>
@@ -2821,6 +2897,53 @@
       saveFiredAlerts();
       markDirty();
       toast(`🛡️ ${op.ativo}: Stop movido para o 0x0 ($${fmt(entrada)})!`, 'info');
+    }
+
+    function toggleGapOverride(id) {
+      const op = state.ops.find(o => o.id === id);
+      if (!op) return;
+      const obs = (op.obs || '').trim();
+      const isUnlocked = /\[SEM_GAP\]/i.test(obs);
+      if (isUnlocked) {
+        op.obs = obs.replace(/\s*\[SEM_GAP\]\s*/ig, ' ').trim();
+        markDirty();
+        toast(`🔒 ${op.ativo}: Proteção contra Gap reativada.`, 'info');
+      } else {
+        const cleaned = obs.replace(/\s*\[GAP\]\s*/ig, ' ').trim();
+        op.obs = cleaned ? `[SEM_GAP] ${cleaned}` : '[SEM_GAP]';
+        markDirty();
+        toast(`🔓 ${op.ativo}: Gap liberado! A operação voltou a ser válida e não voltará para Em Gap.`, 'ok');
+      }
+      if ((isGasEnvironment || isCloudApiMode) && typeof window.saveDirectToFile === 'function' && !autoGapSaving) {
+        autoGapSaving = true;
+        Promise.resolve(window.saveDirectToFile(true)).finally(() => { autoGapSaving = false; });
+      }
+    }
+
+    function updateSwapCalc() {
+      const preco = toNum($('#swPreco')?.value);
+      const qtd = toNum($('#swQtd')?.value);
+      const taxa = toNum($('#swTaxa')?.value);
+      if (preco !== null && preco > 0 && qtd !== null && qtd > 0 && taxa !== null && taxa >= 0) {
+        const pos = preco * qtd;
+        const dia = qtd * ((taxa / 100) / 360) * preco;
+        $('#swResDia').textContent = fmtUSD(-dia);
+        $('#swRes7').textContent = fmtUSD(-dia * 7);
+        $('#swRes30').textContent = fmtUSD(-dia * 30);
+        $('#swResPos').textContent = fmtUSD(pos);
+      } else {
+        $('#swResDia').textContent = '—';
+        $('#swRes7').textContent = '—';
+        $('#swRes30').textContent = '—';
+        $('#swResPos').textContent = '—';
+      }
+    }
+
+    function openSwapModal() {
+      if (!$('#swTaxa').value) $('#swTaxa').value = '8.5';
+      updateSwapCalc();
+      $('#swapModal').classList.add('open');
+      setTimeout(() => $('#swAtivo')?.focus(), 20);
     }
 
     function quickCloseOp(id) {
@@ -3696,6 +3819,25 @@
     });
 
     const openPasteModal = () => $('#pasteModal').classList.add('open');
+    $('#btnSideSwapCalc')?.addEventListener('click', () => {
+      $('#sidebar').classList.remove('open');
+      openSwapModal();
+    });
+    $('#swAtivo')?.addEventListener('input', () => {
+      const p = getPrice($('#swAtivo').value);
+      if (p !== null) $('#swPreco').value = p;
+      updateSwapCalc();
+    });
+    ['swPreco', 'swQtd', 'swTaxa'].forEach(id => {
+      $('#' + id)?.addEventListener('input', updateSwapCalc);
+    });
+    $('#btnResetSwapCalc')?.addEventListener('click', () => {
+      $('#swAtivo').value = '';
+      $('#swPreco').value = '';
+      $('#swQtd').value = '';
+      $('#swTaxa').value = '8.5';
+      updateSwapCalc();
+    });
     $('#btnSidePastePrices').addEventListener('click', openPasteModal);
     $('#btnDadosPaste').addEventListener('click', openPasteModal);
 
