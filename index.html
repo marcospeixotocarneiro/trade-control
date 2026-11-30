@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Controle de Operações | Mercado Americano (US$)</title>
-  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=aJFxxoAcu8Wbd3Qk9ka7ZzSu7f-RAnw69y1loRp78qW7VcecDP5jBxsaUy_ltnNYkcWW2LwXkr_A-MLSVyGHvxbSpELIDyr7Zw27tbW_osYFW9qhglwummeSXjx85j3S7gEXkkjPJ29RwDvgqg9w0qn6KT_Uk4BaTJLrexgdpgSOI8kpe8M7dJ6ltO6GHqdlIgdiqo4h-L8i4IPHjf0iw47A7DYgIgzXqsKknUM1u-aI6G6xpgPfTsd1mS23dD886UiOKiYwwSu6vlG3n6d9eKlVb3rtQaQiN8YVw7EGr-M7KxKAPGbSnwMdcATdun19" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBMU1URTNaalpoTmpBNVpXRmtPVGN5TURBd05qWXhPREUxT0RNeE1XRmhPREF4TXpBM01qWTFaVE14WXpVeE0ySVNDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4LXYzLmh0bWwmb3BpPTEwMzEzNTA1MA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=huIoHiLe7MfWbbPHLNNvl87qzslczgYEa2Bi3V_Jmc-aI1ScH9G_L4Tt_-Or7Fo2N3TW4TIoFF2sJ2MyAMm3BNV3Y_mBVjn0WIjQdA2SJTNMFxr5Oox1Ot8yZRt5UaP4SBH30uonjXl4yFJoY9CaMI_NPpWI7CekW_I8ppOu_7D9jBAdIzCTR9djmOn20BK8drQ3EPZ27Hu--zyvHPaJE703f_PO9EO0eOPNz0sQc42QiXtwWXrmGkPNtgiJczlFX6YEwcAd5M_c1XOb86mD9HNaFneMj96r26d9jeXim2xRWPpyH9_ApgGwq8J2_TEh" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBNU5EVTNOekUwTldFeU56azFOVEUyTURBd05qWXhPREZsT1dNNVl6UmxOakE0T0RRNFpqYzNNREl6TlRBMlpqWVNDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4LXY0Lmh0bWwmb3BpPTEwMzEzNTA1MA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #090d16;
@@ -363,6 +363,74 @@
     .drop-zone h2 { font-size: 21px; margin-bottom: 8px; }
     .drop-zone p { color: var(--muted); font-size: 13.5px; margin-bottom: 22px; line-height: 1.6; }
     .drop-actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+
+    /* ===== CLOUD LOADER ===== */
+    .cloud-loader {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      max-width: 480px;
+      margin: 72px auto;
+      padding: 44px 32px;
+      border-radius: 18px;
+      background: linear-gradient(180deg, var(--bg2), var(--card));
+      border: 1px solid var(--border);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.18);
+    }
+    body.light-theme .cloud-loader {
+      box-shadow: 0 8px 24px rgba(38, 35, 29, 0.08);
+    }
+    .cloud-spinner-wrap {
+      position: relative;
+      width: 72px;
+      height: 72px;
+      margin-bottom: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .cloud-spinner {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 3.5px solid var(--border);
+      border-top-color: var(--cyan);
+      border-right-color: var(--blue);
+      animation: cloudSpin 0.9s linear infinite;
+    }
+    .cloud-loader.error .cloud-spinner {
+      animation: none;
+      border-color: rgba(239, 68, 68, 0.35);
+      border-top-color: var(--red);
+    }
+    .cloud-spinner-icon {
+      font-size: 26px;
+      line-height: 1;
+    }
+    @keyframes cloudSpin {
+      to { transform: rotate(360deg); }
+    }
+    .cloud-loader h2 {
+      font-size: 19px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+    .cloud-loader p {
+      font-size: 13.5px;
+      color: var(--muted);
+      line-height: 1.55;
+      margin-bottom: 0;
+    }
+    .cloud-loader-actions {
+      display: none;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: 22px;
+    }
 
     /* ===== CARDS & GRIDS ===== */
     .grid { display: grid; gap: 14px; }
@@ -793,7 +861,7 @@
       <div class="topbar">
         <div class="topbar-left">
           <button class="menu-toggle" id="btnMenu">☰</button>
-          <h1 id="pageTitle">Painel Panorâmico <small id="fileNameBadge">Nenhum arquivo carregado</small></h1>
+          <h1 id="pageTitle">Painel Panorâmico <small id="fileNameBadge">Conectando ao Google Drive...</small></h1>
         </div>
         <div class="actions">
           <button class="btn" id="btnThemeTop" title="Alternar entre tema claro e escuro">☀️ Claro</button>
@@ -802,15 +870,29 @@
           <button class="btn" id="btnAutoPricesTop" style="display:none" title="Ler dados.xlsx automaticamente a cada 1 minuto">⏱️ Auto 1m: OFF</button>
           <button class="btn auto-on" id="btnSoundTop" style="display:none" title="Ligar/desligar alertas sonoros e notificações do Windows">🔔 Som: ON</button>
           <button class="btn" id="btnResetAlertsTop" style="display:none" title="Zerar memória de alertas enviados para disparar novamente os níveis atingidos">🔄 Zerar Alertas</button>
-          <button class="btn" id="btnLoadMain">📂 Abrir Base</button>
+          <button class="btn" id="btnLoadMain" style="display:none">📂 Abrir Base</button>
           <button class="btn success" id="btnSaveDirectTop" style="display:none">💾 Salvar na Planilha</button>
           <input type="file" id="fileMainInput" accept=".xlsx,.xls" hidden />
           <input type="file" id="filePricesInput" accept=".xlsx,.xls,.csv" hidden />
         </div>
       </div>
 
-      <!-- DROP ZONE INICIAL -->
-      <div id="dropZone" class="drop-zone">
+      <!-- TELA DE CARREGAMENTO (WEB / NUVEM) -->
+      <div id="cloudLoader" class="cloud-loader">
+        <div class="cloud-spinner-wrap">
+          <div class="cloud-spinner"></div>
+          <span class="cloud-spinner-icon" id="cloudLoaderIcon">📈</span>
+        </div>
+        <h2 id="cloudLoaderTitle">Carregando Trade Control...</h2>
+        <p id="cloudLoaderSub">Sincronizando operações e parâmetros com o Google Drive.</p>
+        <div class="cloud-loader-actions" id="cloudLoaderActions">
+          <button class="btn primary" id="btnCloudLoaderConfig">🔑 Configurar API / Senha</button>
+          <button class="btn" id="btnCloudLoaderRetry">🔄 Tentar novamente</button>
+        </div>
+      </div>
+
+      <!-- DROP ZONE INICIAL (OCULTA NA VERSÃO WEB) -->
+      <div id="dropZone" class="drop-zone" style="display:none">
         <div class="icon">📊</div>
         <h2>Abra sua planilha de operações</h2>
         <p>
@@ -2941,6 +3023,8 @@
     // IMPORT MAIN WORKBOOK (.xlsx)
     // =========================================================================
     function showApp() {
+      const cl = $('#cloudLoader');
+      if (cl) cl.style.display = 'none';
       $('#dropZone').style.display = 'none';
       $('#content').style.display = 'block';
       $('#btnNewOpTop').style.display = 'inline-flex';
@@ -4937,17 +5021,32 @@
       replaceBtn('#btnSaveDirectTop', () => saveDirectToFile());
       replaceBtn('#btnAutoPricesTop', () => toggleAutoPrices());
 
+      function setCloudLoaderState(mode, title, sub) {
+        const box = document.querySelector('#cloudLoader');
+        const iconEl = document.querySelector('#cloudLoaderIcon');
+        const titleEl = document.querySelector('#cloudLoaderTitle');
+        const subEl = document.querySelector('#cloudLoaderSub');
+        const actEl = document.querySelector('#cloudLoaderActions');
+        if (!box) return;
+        box.style.display = 'flex';
+        box.classList.toggle('error', mode === 'error');
+        if (iconEl) iconEl.textContent = mode === 'error' ? '⚠️' : '📈';
+        if (titleEl) titleEl.textContent = title;
+        if (subEl) subEl.textContent = sub;
+        if (actEl) actEl.style.display = mode === 'error' ? 'flex' : 'none';
+      }
+
       // 6. Carrega a planilha do Google Sheets automaticamente ao abrir
-      (async function initCloud() {
+      async function initCloud() {
+        setCloudLoaderState('loading', 'Carregando Trade Control...', 'Sincronizando operações e parâmetros com o Google Drive.');
         try {
           if (isCloudApiMode) {
             const cfg = promptCloudConfig(false);
             if (!cfg) {
-              toast('Configure a URL e senha da API em "☁️ Configurar API (Drive)".', 'warn');
+              setCloudLoaderState('error', 'Acesso não configurado', 'Informe a senha de acesso (API_SECRET) para carregar sua planilha do Google Drive.');
               return;
             }
           }
-          toast('☁️ Carregando planilha do Google Drive...', 'info');
           const data = await gasCall('loadStateFromSheet');
           state.fileName = data.fileName || 'Google Sheets';
           state.capitalInicial = data.capitalInicial ?? 147.60;
@@ -4977,15 +5076,25 @@
             cloudAutoOn = true;
             updateCloudAutoUI();
             updatePricesFromDados(false, true);
+            if (cloudAutoTimer) clearInterval(cloudAutoTimer);
             cloudAutoTimer = setInterval(() => updatePricesFromDados(false, true), 120000);
           } else {
             cloudAutoOn = false;
             updateCloudAutoUI();
           }
         } catch (err) {
+          setCloudLoaderState('error', 'Não foi possível carregar o painel', err.message || 'Verifique sua conexão ou a senha da API.');
           toast('Erro ao carregar do Google Sheets: ' + err.message, 'err');
         }
-      })();
+      }
+
+      document.querySelector('#btnCloudLoaderConfig')?.addEventListener('click', () => {
+        const cfg = promptCloudConfig(true);
+        if (cfg) initCloud();
+      });
+      document.querySelector('#btnCloudLoaderRetry')?.addEventListener('click', () => initCloud());
+
+      initCloud();
     })();
   </script>
   </body>
