@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Controle de Operações | Mercado Americano (US$)</title>
-  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=nf4O-psPcIEdDmPk5H43abkcCSwtP6qgKDraqnxFlUnL_rYbnzNmdQXAu5dICvrY2iXVZNeGC9ysp4B-LTt1Wj9jO2WWrXaWxWKSQe2v2EdhH_eGWHt-rtfQrmfF8DrDXLkxsgZOEna4G2rObWZyFRAMWt1makfy8Jd3gydv_VYOzFWu8RPq5hM3zDlIEcxhfPEry9jUWrcXX5vbl6k-pR4V5-E0o3Xd_c8tjhXf-P3rgKxu2aXXg-qRvPybWrBQOdJgYJEZfIQI-q531BPjbUJ5i9oE4I6NybqyezlnBNY2Mf2dFoh_0w1YW7zThkyb" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBNU5ERTNNV1prTXpGak5EZzROVFF4TURBd05qWXhPRFZqTjJReU5qTTNOekF5WldZd056Y3haR014TkdVeU5EWVNDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4LXY2Lmh0bWwmb3BpPTEwMzEzNTA1MA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=ySFQRIdy71c0WGPaCRDa6k6NLjd-iSd_TMzHkogNNd1S-bh2ThvGFzOTeLHtHmE2_MEBrJU_1C_mVBcBj7lR0F3TPv-NpqEmAAX6bcrEaNW4vL3_AaR8kQi2fVTIXwaYJt_m0edVnrEwfNkh-YUXXlMAEB5CWSmfcGoJFF4wam9TsDrSOfrGhkBrE3n-w7VzxSP69x-6OqABgANzKeJYMjRKHHoa6Sc8PJX5GNcNhY5N9mLPSKlY4Jzo-NnKRZPQ77ylkUHxeuScdz7TefLeLBMQMmt8SVrprziBFRGGeIcYniP4ELV-6mpSFkutqgmo" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBeE1EUXlPV1U1TjJFME5HWTVOVFJrTURBd05qWXhPRFpoTTJSak0ySmxaakE0TkRReE0yWmpNemt6T1RNMU56TVNDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4LXY3Lmh0bWwmb3BpPTEwMzEzNTA1MA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #090d16;
@@ -1172,6 +1172,11 @@
             <div class="section-head">
               <div class="section-title">📋 Fila de Ordens Pendentes</div>
               <div class="actions">
+                <div class="pills" id="aguardDirPills">
+                  <button class="pill active" data-adir="all">Todos</button>
+                  <button class="pill" data-adir="COMPRA">Só Compras</button>
+                  <button class="pill" data-adir="VENDA">Só Vendas</button>
+                </div>
                 <select id="aguardSort" style="width:auto;padding:6px 10px;font-size:12px">
                   <option value="dist">Ordenar: Mais próxima da entrada</option>
                   <option value="stop">Ordenar: Menor Stop (%)</option>
@@ -1623,6 +1628,7 @@
 
     let currentView = 'painel';
     let opsFilter = 'all';
+    let aguardDirFilter = 'all';
     let nextId = 1;
     let mainFileHandle = null;   // Controle_de_Operacoes_Internacional_Dashboard_Moderno_html.xlsx
     let pricesFileHandle = null; // dados.xlsx
@@ -2587,10 +2593,16 @@
       ].map(([k,v]) => `<div class="mini-stat"><span class="k">${k}</span><span class="v">${v}</span></div>`).join('');
 
       const sortMode = $('#aguardSort').value;
-      const sorted = sortPending(pendingOps, sortMode);
+      const filteredPending = aguardDirFilter === 'all'
+        ? pendingOps
+        : pendingOps.filter(o => o.tipoU === aguardDirFilter);
+      const sorted = sortPending(filteredPending, sortMode);
       const tb = $('#tblAguardandoFull tbody');
       if (!sorted.length) {
-        tb.innerHTML = '<tr><td colspan="15" class="empty-row">Nenhuma ordem aguardando entrada.</td></tr>';
+        const emptyMsg = aguardDirFilter === 'COMPRA'
+          ? 'Nenhuma ordem de compra aguardando entrada.'
+          : (aguardDirFilter === 'VENDA' ? 'Nenhuma ordem de venda aguardando entrada.' : 'Nenhuma ordem aguardando entrada.');
+        tb.innerHTML = `<tr><td colspan="15" class="empty-row">${emptyMsg}</td></tr>`;
         return;
       }
       tb.innerHTML = sorted.map(o => {
@@ -3783,6 +3795,15 @@
         $$('#opsFilterPills .pill').forEach(x => x.classList.remove('active'));
         p.classList.add('active');
         opsFilter = p.dataset.filter;
+        renderAll();
+      });
+    });
+
+    $$('#aguardDirPills .pill').forEach(p => {
+      p.addEventListener('click', () => {
+        $$('#aguardDirPills .pill').forEach(x => x.classList.remove('active'));
+        p.classList.add('active');
+        aguardDirFilter = p.dataset.adir;
         renderAll();
       });
     });
