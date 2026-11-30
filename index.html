@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Controle de Operações | Mercado Americano (US$)</title>
-  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=e2fk4q-ueYLKRb7Lh-bOCOiyVfEmZVlSpoDOZbpdwN-eisLKuIvykqNJG_938g1CagoaUw0TSB8tSbd1sw-PuWZttrn63UVI9R6KM78G8wZNFXXs1ftVYQBPgDDEhdIDZ_jjcLW0SPsScbGKs-4UcXW7ycY8wy3QOcHMiPZXRbQhPMje4Nkew6Pqvj_2tM02sPcP2PQU1C3CdV3eUebk3wTQvhpvmATTnsht4mx4QGQw3yG888MQKcgDiZsmWrbAiF1RF2TXBq6Zk_v2I0IKX1QqXezfJ-80_xaAZq2YBglaQAJ_kpCi-7WC-emDpxDL" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBd1lURTJNVEF3WVRRNU9HWmxNamd4TURBd05qWXhPRFpqTldFNFltTTJaVEF4TXpBMll6RmxPR1l4TURobU1tUVNDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4LXY4Lmh0bWwmb3BpPTEwMzEzNTA1MA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=QHYS569fZ9KGRlqbMJ8NOPhehr0_SQ3I9zJ8Dnbe9iSYw9pyzkXm3EK2QfEojK4yn7X28BplC13DFFo7Ggg6MupWw172GaONV_oLyOU-2S_Cgw0H1wrcqQA58UhRcF1RsdgPY7V-AY_5AsQGH26aUFQzz_JoyiqX2yTH8BMly26XDhc6TYigiGJJP6wc4Rxon3-n96I0VLLsbzpXHUUrB2i-7MybevxqbD7J9OWqAyyBRXR3Z5h5VyxEzukFQ4xsw5mWMfOk2I9qGZQlYddyoosW6Ip54Z8AOiQP-HHSLpl3OfvESomfVdzIBFZUtius" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBNVlqUTFOemxpWldVMU0yRmxPR0l4TURBd05qWXhPRFprWW1KbVpUWTBaVEF4TXpBMk1tTmtPVGt6Tm1NeFlqSVNDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4LXY5Lmh0bWwmb3BpPTEwMzEzNTA1MA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #090d16;
@@ -1546,6 +1546,69 @@
       <div class="modal-footer">
         <button class="btn" onclick="closeModal('pasteModal')">Cancelar</button>
         <button class="btn cyan" id="btnApplyPaste">⚡ Atualizar Preços</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL: LOGIN / CONFIGURAÇÃO DA API (NUVEM) ===================== -->
+  <div class="modal-backdrop" id="cloudAuthModal">
+    <div class="modal" style="max-width:440px">
+      <div class="modal-header">
+        <h3 id="cloudAuthTitle">🔐 Acesso ao Trade Control</h3>
+        <button class="btn sm" id="btnCloudAuthClose">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="muted" id="cloudAuthSub" style="margin-bottom:14px;font-size:12.5px">
+          Digite sua senha de acesso para conectar ao Google Drive.
+        </p>
+        <div class="field" id="cloudAuthUrlWrap" style="display:none;margin-bottom:12px">
+          <label>URL do Google Apps Script</label>
+          <input type="text" id="cloudAuthUrlInput" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" />
+        </div>
+        <div class="field">
+          <label>Senha de Acesso (API_SECRET)</label>
+          <div style="display:flex;gap:6px;align-items:center">
+            <input type="password" id="cloudAuthSecretInput" placeholder="Digite sua senha..." autocomplete="current-password" style="flex:1" />
+            <button type="button" class="btn sm" id="btnToggleCloudAuthSecret" title="Mostrar/Ocultar senha">👁️</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" id="btnCloudAuthCancel">Cancelar</button>
+        <button class="btn primary" id="btnCloudAuthSubmit">🔓 Entrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL: ALTERAR SENHA (NUVEM) ===================== -->
+  <div class="modal-backdrop" id="changePassModal">
+    <div class="modal" style="max-width:440px">
+      <div class="modal-header">
+        <h3>🔑 Alterar Senha de Acesso</h3>
+        <button class="btn sm" id="btnChangePassClose">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="muted" style="margin-bottom:14px;font-size:12.5px">
+          A nova senha será gravada no Google Apps Script e passará a valer em todos os seus dispositivos.
+        </p>
+        <div class="field" style="margin-bottom:12px">
+          <label>Nova Senha (mínimo 4 caracteres)</label>
+          <div style="display:flex;gap:6px;align-items:center">
+            <input type="password" id="changePassNewInput" placeholder="Digite a nova senha..." autocomplete="new-password" style="flex:1" />
+            <button type="button" class="btn sm" id="btnToggleChangePass1" title="Mostrar/Ocultar senha">👁️</button>
+          </div>
+        </div>
+        <div class="field">
+          <label>Confirmar Nova Senha</label>
+          <div style="display:flex;gap:6px;align-items:center">
+            <input type="password" id="changePassConfirmInput" placeholder="Repita a nova senha..." autocomplete="new-password" style="flex:1" />
+            <button type="button" class="btn sm" id="btnToggleChangePass2" title="Mostrar/Ocultar senha">👁️</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" id="btnChangePassCancel">Cancelar</button>
+        <button class="btn primary" id="btnChangePassSubmit">💾 Salvar Nova Senha</button>
       </div>
     </div>
   </div>
@@ -4610,35 +4673,169 @@
 
       function promptCloudConfig(force = false) {
         let cfg = getCloudConfig();
-        if (!force && cfg.url && cfg.secret) return cfg;
+        if (!force && cfg.url && cfg.secret) return Promise.resolve(cfg);
 
-        let finalUrl = cfg.url || DEFAULT_GAS_URL;
-        if (force) {
-          const url = prompt(
-            'URL do App da Web do Google Apps Script (deixe como está para manter a padrão):',
-            finalUrl
-          );
-          if (!url || !url.trim()) return null;
-          finalUrl = url.trim();
-        }
+        return new Promise((resolve) => {
+          const modal = document.querySelector('#cloudAuthModal');
+          const titleEl = document.querySelector('#cloudAuthTitle');
+          const subEl = document.querySelector('#cloudAuthSub');
+          const urlWrap = document.querySelector('#cloudAuthUrlWrap');
+          const urlInput = document.querySelector('#cloudAuthUrlInput');
+          const secretInput = document.querySelector('#cloudAuthSecretInput');
+          const btnToggle = document.querySelector('#btnToggleCloudAuthSecret');
+          const btnSubmit = document.querySelector('#btnCloudAuthSubmit');
+          const btnCancel = document.querySelector('#btnCloudAuthCancel');
+          const btnClose = document.querySelector('#btnCloudAuthClose');
 
-        const secret = prompt(
-          'Digite a senha de acesso (API_SECRET):',
-          force ? (cfg.secret || '') : ''
-        );
-        if (!secret || !secret.trim()) return null;
+          titleEl.textContent = force ? '☁️ Configurar API (Drive)' : '🔐 Acesso ao Trade Control';
+          subEl.textContent = force
+            ? 'Altere a URL do Google Apps Script (se necessário) e informe sua senha de acesso.'
+            : 'Digite sua senha de acesso para carregar suas operações do Google Drive.';
+          urlWrap.style.display = force ? 'block' : 'none';
+          urlInput.value = cfg.url || DEFAULT_GAS_URL;
+          secretInput.type = 'password';
+          secretInput.value = force ? (cfg.secret || '') : '';
+          btnSubmit.textContent = force ? '💾 Salvar e Conectar' : '🔓 Entrar';
 
-        localStorage.setItem(GAS_URL_KEY, finalUrl);
-        localStorage.setItem(GAS_SECRET_KEY, secret.trim());
-        return { url: finalUrl, secret: secret.trim() };
+          const cleanup = () => {
+            modal.classList.remove('open');
+            btnSubmit.removeEventListener('click', onSubmit);
+            btnCancel.removeEventListener('click', onCancel);
+            btnClose.removeEventListener('click', onCancel);
+            btnToggle.removeEventListener('click', onToggle);
+            secretInput.removeEventListener('keydown', onKey);
+            urlInput.removeEventListener('keydown', onKey);
+          };
+
+          const onToggle = () => {
+            secretInput.type = secretInput.type === 'password' ? 'text' : 'password';
+            secretInput.focus();
+          };
+
+          const onCancel = () => {
+            cleanup();
+            resolve(null);
+          };
+
+          const onSubmit = () => {
+            const finalUrl = (force ? urlInput.value : (cfg.url || DEFAULT_GAS_URL)).trim();
+            const secret = secretInput.value.trim();
+            if (!finalUrl) {
+              toast('Informe a URL do Google Apps Script.', 'warn');
+              urlInput.focus();
+              return;
+            }
+            if (!secret) {
+              toast('Digite a senha de acesso.', 'warn');
+              secretInput.focus();
+              return;
+            }
+            localStorage.setItem(GAS_URL_KEY, finalUrl);
+            localStorage.setItem(GAS_SECRET_KEY, secret);
+            cleanup();
+            resolve({ url: finalUrl, secret });
+          };
+
+          const onKey = (e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              onSubmit();
+            } else if (e.key === 'Escape') {
+              e.preventDefault();
+              onCancel();
+            }
+          };
+
+          btnSubmit.addEventListener('click', onSubmit);
+          btnCancel.addEventListener('click', onCancel);
+          btnClose.addEventListener('click', onCancel);
+          btnToggle.addEventListener('click', onToggle);
+          secretInput.addEventListener('keydown', onKey);
+          urlInput.addEventListener('keydown', onKey);
+
+          modal.classList.add('open');
+          setTimeout(() => secretInput.focus(), 40);
+        });
+      }
+
+      function openChangePassModal() {
+        return new Promise((resolve) => {
+          const modal = document.querySelector('#changePassModal');
+          const inp1 = document.querySelector('#changePassNewInput');
+          const inp2 = document.querySelector('#changePassConfirmInput');
+          const btnT1 = document.querySelector('#btnToggleChangePass1');
+          const btnT2 = document.querySelector('#btnToggleChangePass2');
+          const btnSubmit = document.querySelector('#btnChangePassSubmit');
+          const btnCancel = document.querySelector('#btnChangePassCancel');
+          const btnClose = document.querySelector('#btnChangePassClose');
+
+          inp1.type = 'password';
+          inp2.type = 'password';
+          inp1.value = '';
+          inp2.value = '';
+
+          const cleanup = () => {
+            modal.classList.remove('open');
+            btnSubmit.removeEventListener('click', onSubmit);
+            btnCancel.removeEventListener('click', onCancel);
+            btnClose.removeEventListener('click', onCancel);
+            btnT1.removeEventListener('click', onT1);
+            btnT2.removeEventListener('click', onT2);
+            inp1.removeEventListener('keydown', onKey);
+            inp2.removeEventListener('keydown', onKey);
+          };
+
+          const onT1 = () => { inp1.type = inp1.type === 'password' ? 'text' : 'password'; inp1.focus(); };
+          const onT2 = () => { inp2.type = inp2.type === 'password' ? 'text' : 'password'; inp2.focus(); };
+          const onCancel = () => { cleanup(); resolve(null); };
+
+          const onSubmit = () => {
+            const p1 = inp1.value.trim();
+            const p2 = inp2.value.trim();
+            if (p1.length < 4) {
+              toast('A senha deve ter pelo menos 4 caracteres.', 'warn');
+              inp1.focus();
+              return;
+            }
+            if (p1 !== p2) {
+              toast('As senhas não conferem.', 'warn');
+              inp2.focus();
+              return;
+            }
+            cleanup();
+            resolve(p1);
+          };
+
+          const onKey = (e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              onSubmit();
+            } else if (e.key === 'Escape') {
+              e.preventDefault();
+              onCancel();
+            }
+          };
+
+          btnSubmit.addEventListener('click', onSubmit);
+          btnCancel.addEventListener('click', onCancel);
+          btnClose.addEventListener('click', onCancel);
+          btnT1.addEventListener('click', onT1);
+          btnT2.addEventListener('click', onT2);
+          inp1.addEventListener('keydown', onKey);
+          inp2.addEventListener('keydown', onKey);
+
+          modal.classList.add('open');
+          setTimeout(() => inp1.focus(), 40);
+        });
       }
 
       if (isCloudApiMode) {
         const btnCfg = document.querySelector('#btnSideConfigCloud');
         if (btnCfg) {
           btnCfg.style.display = 'flex';
-          btnCfg.addEventListener('click', () => {
-            const cfg = promptCloudConfig(true);
+          btnCfg.addEventListener('click', async () => {
+            $('#sidebar')?.classList.remove('open');
+            const cfg = await promptCloudConfig(true);
             if (cfg) {
               toast('☁️ Configuração da API salva! Recarregando dados...', 'info');
               setTimeout(() => location.reload(), 600);
@@ -4650,18 +4847,9 @@
         if (btnPass) {
           btnPass.style.display = 'flex';
           btnPass.addEventListener('click', async () => {
-            const newPass = prompt('Digite a NOVA senha de acesso (mínimo 4 caracteres):');
-            if (!newPass) return;
-            const cleanNew = newPass.trim();
-            if (cleanNew.length < 4) {
-              toast('A senha deve ter pelo menos 4 caracteres.', 'warn');
-              return;
-            }
-            const confirmPass = prompt('Confirme a NOVA senha:');
-            if (confirmPass === null || confirmPass.trim() !== cleanNew) {
-              toast('As senhas não conferem. Alteração cancelada.', 'warn');
-              return;
-            }
+            $('#sidebar')?.classList.remove('open');
+            const cleanNew = await openChangePassModal();
+            if (!cleanNew) return;
             try {
               toast('🔑 Salvando nova senha no Google Apps Script...', 'info');
               const res = await gasCall('changePassword', cleanNew);
@@ -5203,7 +5391,7 @@
         setCloudLoaderState('loading', 'Carregando Trade Control...', 'Sincronizando operações e parâmetros com o Google Drive.');
         try {
           if (isCloudApiMode) {
-            const cfg = promptCloudConfig(false);
+            const cfg = await promptCloudConfig(false);
             if (!cfg) {
               setCloudLoaderState('error', 'Acesso não configurado', 'Informe a senha de acesso (API_SECRET) para carregar sua planilha do Google Drive.');
               return;
@@ -5250,8 +5438,8 @@
         }
       }
 
-      document.querySelector('#btnCloudLoaderConfig')?.addEventListener('click', () => {
-        const cfg = promptCloudConfig(true);
+      document.querySelector('#btnCloudLoaderConfig')?.addEventListener('click', async () => {
+        const cfg = await promptCloudConfig(true);
         if (cfg) initCloud();
       });
       document.querySelector('#btnCloudLoaderRetry')?.addEventListener('click', () => initCloud());
