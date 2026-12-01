@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Controle de Operações | Mercado Americano (US$)</title>
-  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=M4tNF9PDOIEOGw5LjiVAuity4u6t6kSV4TpnL0VGtTSbkYXJmIU3OG6zt5yM9I_NvGva3PhngmFoPWjKdsbJNqNmMHWMZUsuKlNfd721eQjuM_hz3wMjkSd9cssfaZ5smstBoKZnEeriPf5HvIDzhM03sZ82U_k2FpJm3cR91VchfLye225jPTD0eA09mcFNQVbgwtOP3Tnq-soF3mT8kf9MMYj4KHXSSTVbAknNTUceoxpRK35XQ99anh34LvnwBxWN4j_cxbOdU8Oq7m2MlUkKAJlv2QfHp3_LG9HzzVXIBuntT8o5AwN-lbtnPPEN" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBeVpUSTRaalE1WmpVNU9XSTNNelF4TURBd05qWXhPRGN4TkRFNE1tRmxNVEF4WldVNVl6Y3dZMk14TWpjeE1HTVNDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4LXYxMC5odG1sJm9waT0xMDMxMzUwNTA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=lkk_WBMXU2k5X4-rkzqJeqaTuRje84BVSaAlc_Gi0QubjAG24XrirOFs4Pe067_i8h9cIEUGVgjjY9vAPUPrYp5QBFaV4GwXgwGiSEsGDaoS-ndKCA4MpFWQFpMaofK3sHawR9-M2ZknYuNAfg7j4cEE5HOHibrqsnlmSWBOUQ_wxSB-71JF9vHBPdzwIAumgxhKcEFZ5jrOR5_kKMGGMKvytoHTLqsGD_532MQaJqUXVjk8-w494wYHtx9jx28CbgYFsnFBXieT1smvLKkmFHAII5-AEiwMTeyDnn4FJA1kLFI6KA9hKt1Hg0mq5cxo" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBMVltRmlOR1prWXpSallXSm1PR1EzTURBd05qWXhPVEUyTXpoaU1qQXdNekExWWpBNU9UVmhNR1F4WW1VMU1tUVNDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4LXYxMS5odG1sJm9waT0xMDMxMzUwNTA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #090d16;
@@ -1836,6 +1836,15 @@
         : br;
     }
 
+    function hasSemGapForToday(obs) {
+      const m = String(obs || '').match(/\[SEM_GAP:(\d{4}-\d{2}-\d{2})\]/i);
+      return Boolean(m && m[1] === todayISO());
+    }
+
+    function stripSemGapTags(obs) {
+      return String(obs || '').replace(/\s*\[SEM_GAP(?::\d{4}-\d{2}-\d{2})?\]\s*/ig, ' ').trim();
+    }
+
     let autoGapSaving = false;
     function lockDetectedGaps(autoSaveCloud = false) {
       const newlyLocked = [];
@@ -1843,14 +1852,15 @@
         const ativo = (op.ativo || '').trim().toUpperCase();
         const isPending = Boolean(ativo && !op.dataEntrada && !op.dataSaida);
         if (!isPending) return;
-        if (/\[GAP\]/i.test(op.obs || '') || /\[SEM_GAP\]/i.test(op.obs || '')) return;
+        if (/\[GAP\]/i.test(op.obs || '') || hasSemGapForToday(op.obs)) return;
         const abertura = getOpenPrice(ativo);
         const entrada = toNum(op.entrada);
         const tipoU = (op.tipo || '').trim().toUpperCase();
         if (abertura === null || entrada === null) return;
         const isGapNow = (tipoU === 'COMPRA' && abertura >= entrada) || (tipoU === 'VENDA' && abertura <= entrada);
         if (isGapNow) {
-          op.obs = op.obs && op.obs.trim() ? `[GAP] ${op.obs.trim()}` : '[GAP]';
+          const baseObs = stripSemGapTags(op.obs);
+          op.obs = baseObs ? `[GAP] ${baseObs}` : '[GAP]';
           newlyLocked.push(ativo);
         }
       });
@@ -2007,7 +2017,7 @@
       let distEntrada = null; // number, 'TRIGGER' or 'GAP'
       let statusEntrada = '';
       let rr = null;
-      const hasSemGapTag = /\[SEM_GAP\]/i.test(op.obs || '');
+      const hasSemGapTag = hasSemGapForToday(op.obs);
       const hasGapTag = !hasSemGapTag && /\[GAP\]/i.test(op.obs || '');
       let gapDetectedNow = false;
       if (isPending && !hasSemGapTag && abertura !== null && entrada !== null) {
@@ -2397,7 +2407,7 @@
           <td class="num positive">${o.lucroPotencial ? fmtUSD(o.lucroPotencial, true) : '—'}</td>
           <td>
             <div class="row-actions">
-              ${o.isGap ? `<button class="btn sm danger" title="Trava de Gap ativa. Clique para liberar a operação e ignorar o gap." onclick="toggleGapOverride(${o.id})">🔒</button>` : (o.hasSemGapTag ? `<button class="btn sm gap-unlocked" title="Trava de Gap desativada ([SEM_GAP]). Clique para voltar a travar em caso de gap." onclick="toggleGapOverride(${o.id})">🔓</button>` : '')}
+              ${o.isGap ? `<button class="btn sm danger" title="Trava de Gap ativa. Clique para liberar a operação e ignorar o gap." onclick="toggleGapOverride(${o.id})">🔒</button>` : (o.hasSemGapTag ? `<button class="btn sm gap-unlocked" title="Trava de Gap liberada apenas para hoje. Amanhã volta a checar automaticamente. Clique para reativar agora." onclick="toggleGapOverride(${o.id})">🔓</button>` : '')}
               <button class="btn sm" title="Ativar (Entrou na operação)" onclick="quickActivateOp(${o.id})">✅</button>
               <button class="btn sm" title="Editar" onclick="openOpModal(${o.id})">✏️</button>
               <button class="btn sm danger" title="Excluir ordem pendente" onclick="deleteOp(${o.id})">🗑️</button>
@@ -2688,7 +2698,7 @@
           <td class="num">${fmtPct(riscoCap)}</td>
           <td>
             <div class="row-actions">
-              ${o.isGap ? `<button class="btn sm danger" title="Trava de Gap ativa. Clique para liberar a operação e ignorar o gap." onclick="toggleGapOverride(${o.id})">🔒 Gap Travado</button>` : (o.hasSemGapTag ? `<button class="btn sm gap-unlocked" title="Trava de Gap desativada ([SEM_GAP]). Clique para voltar a travar em caso de gap." onclick="toggleGapOverride(${o.id})">🔓 Gap Liberado</button>` : '')}
+              ${o.isGap ? `<button class="btn sm danger" title="Trava de Gap ativa. Clique para liberar a operação e ignorar o gap." onclick="toggleGapOverride(${o.id})">🔒 Gap Travado</button>` : (o.hasSemGapTag ? `<button class="btn sm gap-unlocked" title="Trava de Gap liberada apenas para hoje. Amanhã volta a checar automaticamente. Clique para reativar agora." onclick="toggleGapOverride(${o.id})">🔓 Gap Liberado</button>` : '')}
               <button class="btn sm" title="Ativar entrada (mover para Aberta)" onclick="quickActivateOp(${o.id})">✅ Ativar</button>
               <button class="btn sm" title="Editar" onclick="openOpModal(${o.id})">✏️</button>
               <button class="btn sm danger" title="Excluir ordem pendente" onclick="deleteOp(${o.id})">🗑️ Excluir</button>
@@ -2979,16 +2989,17 @@
       const op = state.ops.find(o => o.id === id);
       if (!op) return;
       const obs = (op.obs || '').trim();
-      const isUnlocked = /\[SEM_GAP\]/i.test(obs);
+      const isUnlocked = hasSemGapForToday(obs);
       if (isUnlocked) {
-        op.obs = obs.replace(/\s*\[SEM_GAP\]\s*/ig, ' ').trim();
+        op.obs = stripSemGapTags(obs);
         markDirty();
         toast(`🔒 ${op.ativo}: Proteção contra Gap reativada.`, 'info');
       } else {
-        const cleaned = obs.replace(/\s*\[GAP\]\s*/ig, ' ').trim();
-        op.obs = cleaned ? `[SEM_GAP] ${cleaned}` : '[SEM_GAP]';
+        const cleaned = stripSemGapTags(obs).replace(/\s*\[GAP\]\s*/ig, ' ').trim();
+        const tag = `[SEM_GAP:${todayISO()}]`;
+        op.obs = cleaned ? `${tag} ${cleaned}` : tag;
         markDirty();
-        toast(`🔓 ${op.ativo}: Gap liberado! A operação voltou a ser válida e não voltará para Em Gap.`, 'ok');
+        toast(`🔓 ${op.ativo}: Gap liberado para hoje (${fmtDateBR(todayISO())})! Amanhã a checagem volta automaticamente.`, 'ok');
       }
       if ((isGasEnvironment || isCloudApiMode) && typeof window.saveDirectToFile === 'function' && !autoGapSaving) {
         autoGapSaving = true;
