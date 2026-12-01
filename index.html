@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Controle de Operações | Mercado Americano (US$)</title>
-  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=aL_zsz4HWuwTaHU7J5YYFjimVAXf2gu8ZOPuP83-WYDtPRzJzcbB6dwxGDeyw-JGG_ne5RpWrwMdNWyo5nTiAFwlTjs3iNQGrmkwmfo-V6lsW9i59-jeBVenBC5UHbXcIDO2qpl1_K_Q0N6-O4KHq9lP-P6b0vPLDf8vtzCoygaMltDDr12VbbzMSdgHKYsiXFmlhP0kWGXyoyD0akXA0QSLPDqSeeDHsDIAASosXvtMutwdQY1yENDDjX0noJo0pPNmG0jhnECkOYB79jmjDVoMQ5vVkI4pU3jOCr6y889mVVXFqy5zLZFE7cl57qPA" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBd1pqYzRZalExTlRFNFltUTVNVGhqTURBd05qWXhPVEZtTURKbU9HVXdZakF4WldVNE5tWmxaR0V5T1ROak9XUVNDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4LXYxNi5odG1sJm9waT0xMDMxMzUwNTA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=jk35Dr8g9dJe_EEuWi_XXhivutRICL6tk51ZBznfIiRNwg7sc5C663ahkJ_hlfmKcMErnue2gSnjMLBzS9SI8B1QSm3iXNEvT9wA8O4WQGGlOd6PgpfjpEohRWCzi7EuZNMZk2Z_oeQvkILRfmpBd_t-j6TbaUbD8Yb6ogNDk3XnvojgAHbORVy0jfBhWSj0hwTs612TcchUYq6TY_gUviCunzWPkJlrdekt_PnP8NY3S4feKO9Grmt3PrxSWs2GtAL_YEVvBuPBhTsEcqx5CtiBKx_Mosl_HZHNEmPUIUuy1D7KQm37SN8NL7a0j5Q_" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pCa1l6aG1aakZoWW1Sa1lUSXlOakU0TURBd05qWXhPVEl3TlRWbU1Ea3daREF5WldZd1lqazJOekl3T0RZek9UY1NDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4LXYxNy5odG1sJm9waT0xMDMxMzUwNTA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #090d16;
@@ -571,6 +571,21 @@
     #tblOperacoes th:first-child, #tblOperacoes td:first-child { text-align: center; }
     #tblOperacoes th:nth-child(4), #tblOperacoes td:nth-child(4) { text-align: left; }
     #tblFinanceiro th:last-child, #tblFinanceiro td:last-child { text-align: left; }
+    #tblPainelReal, #tblPainelSetup { table-layout: fixed; min-width: 1280px; }
+    #tblPainelReal th:nth-child(1), #tblPainelSetup th:nth-child(1) { width: 9%; }
+    #tblPainelReal th:nth-child(2), #tblPainelSetup th:nth-child(2) { width: 9%; }
+    #tblPainelReal th:nth-child(3), #tblPainelSetup th:nth-child(3) { width: 6%; }
+    #tblPainelReal th:nth-child(4), #tblPainelSetup th:nth-child(4) { width: 6.5%; }
+    #tblPainelReal th:nth-child(5), #tblPainelSetup th:nth-child(5) { width: 6%; }
+    #tblPainelReal th:nth-child(6), #tblPainelSetup th:nth-child(6) { width: 6%; }
+    #tblPainelReal th:nth-child(7), #tblPainelSetup th:nth-child(7) { width: 6%; }
+    #tblPainelReal th:nth-child(8), #tblPainelSetup th:nth-child(8) { width: 5.5%; }
+    #tblPainelReal th:nth-child(9), #tblPainelSetup th:nth-child(9) { width: 10.5%; }
+    #tblPainelReal th:nth-child(10), #tblPainelSetup th:nth-child(10) { width: 7.5%; }
+    #tblPainelReal th:nth-child(11), #tblPainelSetup th:nth-child(11) { width: 6.5%; }
+    #tblPainelReal th:nth-child(12), #tblPainelSetup th:nth-child(12) { width: 5.5%; }
+    #tblPainelReal th:nth-child(13), #tblPainelSetup th:nth-child(13) { width: 5.5%; }
+    #tblPainelReal th:nth-child(14), #tblPainelSetup th:nth-child(14) { width: 10.5%; }
     tr:last-child td { border-bottom: none; }
     tbody tr:hover td { background: rgba(59, 130, 246, 0.04); }
     td.num, th.num {
@@ -978,7 +993,7 @@
                     <th>Ativo</th><th>Data Entrada</th><th>Direção</th><th class="num">Preço Atual</th><th class="num">Entrada</th>
                     <th class="num">Stop (Loss)</th><th class="num">Alvo (Gain)</th>
                     <th>Situação</th><th>Status (1x1/Alvo)</th>
-                    <th class="num">Res. Parcial ($)</th><th class="num">Evolução (%)</th><th class="num">Dist. Loss</th><th class="num">Dist. Gain</th>
+                    <th class="num">Res. Parcial ($)</th><th class="num">Variação (%)</th><th class="num">Dist. Loss</th><th class="num">Dist. Gain</th>
                     <th>Ações</th>
                   </tr>
                 </thead>
@@ -1000,7 +1015,7 @@
                     <th>Ativo</th><th>Data Entrada</th><th>Direção</th><th class="num">Preço Atual</th><th class="num">Entrada</th>
                     <th class="num">Stop (Loss)</th><th class="num">Alvo (Gain)</th>
                     <th>Situação</th><th>Status (1x1/Alvo)</th>
-                    <th class="num">Res. Parcial ($)</th><th class="num">Evolução (%)</th><th class="num">Dist. Loss</th><th class="num">Dist. Gain</th>
+                    <th class="num">Res. Parcial ($)</th><th class="num">Variação (%)</th><th class="num">Dist. Loss</th><th class="num">Dist. Gain</th>
                     <th>Ações</th>
                   </tr>
                 </thead>
@@ -1233,7 +1248,7 @@
                   <th class="num">Entrada</th><th class="num">Saída</th>
                   <th class="num">Gain</th><th class="num">Loss</th><th class="num">Stop Ini.</th>
                   <th class="num">Risco ($)</th><th class="num">Swap ($)</th>
-                  <th class="num">Res. Parcial</th><th class="num">Evolução (%)</th><th class="num">Res. Final</th>
+                  <th class="num">Res. Parcial</th><th class="num">Variação (%)</th><th class="num">Res. Final</th>
                   <th>Status</th><th>Ações</th>
                 </tr>
               </thead>
@@ -3587,11 +3602,11 @@
         [`Exportado em ${new Date().toLocaleString('pt-BR')}`],
         [],
         ['1. OPERAÇÕES EM ABERTO — REAL ("SIM")'],
-        ['Ativo','Data Entrada','Direção','Preço Atual','Entrada','Loss (Stop)','Gain (Alvo)','Situação','Status','Res. Parcial ($)','Evolução (%)','Dist. Loss (%)','Dist. Gain (%)'],
+        ['Ativo','Data Entrada','Direção','Preço Atual','Entrada','Loss (Stop)','Gain (Alvo)','Situação','Status','Res. Parcial ($)','Variação (%)','Dist. Loss (%)','Dist. Gain (%)'],
         ...realM.openOps.map(o => [o.ativo, o.dataEntrada ? fmtDateBR(o.dataEntrada) : '', o.tipo, o.precoAtual, o.entrada, o.loss, o.gain, o.situacao, o.status1x1, o.resParcial, o.evolucaoPct, o.distLoss, o.distGain]),
         [],
         ['2. OPERAÇÕES EM ABERTO — APENAS SETUP ("NÃO")'],
-        ['Ativo','Data Entrada','Direção','Preço Atual','Entrada','Loss (Stop)','Gain (Alvo)','Situação','Status','Res. Parcial ($)','Evolução (%)','Dist. Loss (%)','Dist. Gain (%)'],
+        ['Ativo','Data Entrada','Direção','Preço Atual','Entrada','Loss (Stop)','Gain (Alvo)','Situação','Status','Res. Parcial ($)','Variação (%)','Dist. Loss (%)','Dist. Gain (%)'],
         ...enriched.filter(o => o.isOpen && o.entrei !== 'Sim').map(o => [o.ativo, o.dataEntrada ? fmtDateBR(o.dataEntrada) : '', o.tipo, o.precoAtual, o.entrada, o.loss, o.gain, o.situacao, o.status1x1, o.resParcial, o.evolucaoPct, o.distLoss, o.distGain]),
         [],
         ['3. AGUARDANDO ENTRADA — FILA PENDENTE'],
