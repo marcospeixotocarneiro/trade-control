@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Controle de Operações | Mercado Americano (US$)</title>
-  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=JbuYtj2VQeEpVdT_I87AcgE1KebWqiIzUCx0GTmMG6bjdBjmeoNNnM9Zi6h52qCPt3X_vsIsti2Cjc67Qq7iseDE6zXcmUJD3G-K9-Pam1a12xGlOb3hTJWwMp2VRFQ_b2KzgcG1x48J7h4TvZKWnOP8zz7F4wZKdb9gPvR_AIA1zcmk19FTp7nqqDSJFGzKvdfgU97Fg5mUmhBnei_QNykxdC0Q3t9BEOqUMAlIIZVib_TIBGbdx9UvKjzWUIvDVOvOKPL-jfq8B5qRKf-rqeo-ifAhSg5leYJumktXfdiAfiw_YWBCx0ZeomnRrG8M" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pCa09HSXpPREJsWW1FNVpHUXdaR1ZrTURBd05qWXhPVEU0WWpkbE56TTBNREF4TXpBM016RmxaRFV6WkdJM01Ua1NDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4LXYxMi5odG1sJm9waT0xMDMxMzUwNTA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=ofeEAfDfVowW4DFCaLJ1hais03o21F68n-baA4UQvmfP6PKzbL_vuBvO5OKoR0tSoigMEcM1C2lOt1Qn4-Xg5EQUaO-EWz4bdN58EVyS8kNE-d5SOetIg2iHTWgpXMagQZKx8bPpPglGGrUf2R3kz5B_yz5E6B0ib90tNb9QehxGrMTk8pCTgoghoT8hHUBktwJrbeCibUxPR6Diabg-mgJ_MoBlxUDEbaeI7fg6bhIXp5VLcFz9X_tNtk8rAoy2_UliPe4JnLYhFtiZjDLtH4CuuDcuTiB3znyp21jrMECsF8XbG5yi6i2MKjL6DKS-" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBMU4ySmhaVFUzTVRVNVpEUTJNR1EwTURBd05qWXhPVEZpTXpjME4yUmxNekF4TXpBM04yWTFOMkl4T0dVeFpEY1NDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4LXYxNC5odG1sJm9waT0xMDMxMzUwNTA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #090d16;
@@ -1778,13 +1778,32 @@
 
     function fmtHHMM(val) {
       if (!val) return '';
+      const today = todayISO();
       if (val instanceof Date && !isNaN(val)) {
-        return val.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        const iso = val.getFullYear() + '-' + String(val.getMonth() + 1).padStart(2, '0') + '-' + String(val.getDate()).padStart(2, '0');
+        const hhmm = val.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        if (iso !== today) {
+          return `${String(val.getDate()).padStart(2, '0')}/${String(val.getMonth() + 1).padStart(2, '0')} ${hhmm}`;
+        }
+        return hhmm;
       }
       const s = String(val).trim();
-      const m = s.match(/(\d{1,2}:\d{2})(?::\d{2})?/);
-      if (m) return m[1].padStart(5, '0');
-      return s;
+      const tm = s.match(/(\d{1,2}:\d{2})(?::\d{2})?/);
+      const hhmm = tm ? tm[1].padStart(5, '0') : '';
+      const br = s.match(/(\d{2})\/(\d{2})\/(\d{2,4})/);
+      if (br) {
+        const yyyy = br[3].length === 2 ? ('20' + br[3]) : br[3];
+        const iso = `${yyyy}-${br[2]}-${br[1]}`;
+        if (iso !== today) return hhmm ? `${br[1]}/${br[2]} ${hhmm}` : `${br[1]}/${br[2]}`;
+        return hhmm || s;
+      }
+      const isoM = s.match(/(\d{4})-(\d{2})-(\d{2})/);
+      if (isoM) {
+        const iso = `${isoM[1]}-${isoM[2]}-${isoM[3]}`;
+        if (iso !== today) return hhmm ? `${isoM[3]}/${isoM[2]} ${hhmm}` : `${isoM[3]}/${isoM[2]}`;
+        return hhmm || s;
+      }
+      return hhmm || s;
     }
 
     function daysBetween(d1ISO, d2ISO) {
@@ -1832,11 +1851,43 @@
       return state.dados[key] ? state.dados[key].preco : null;
     }
 
+    function getNYDateParts(dateObj) {
+      try {
+        const parts = new Intl.DateTimeFormat('en-US', {
+          timeZone: 'America/New_York',
+          year: 'numeric', month: '2-digit', day: '2-digit',
+          hour: '2-digit', minute: '2-digit', hour12: false
+        }).formatToParts(dateObj);
+        const map = {};
+        parts.forEach(p => { if (p.type !== 'literal') map[p.type] = p.value; });
+        const h = Number(map.hour) === 24 ? 0 : Number(map.hour);
+        const m = Number(map.minute) || 0;
+        return { date: `${map.year}-${map.month}-${map.day}`, mins: h * 60 + m };
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function isTodayUSSessionOpen(quoteUnixSec = null) {
+      const nowNY = getNYDateParts(new Date());
+      if (!nowNY) return true;
+      // Pregão regular dos EUA abre às 09:30 (horário de Nova York — ajusta automático para horário de verão)
+      if (nowNY.mins < 9 * 60 + 30) return false;
+      if (quoteUnixSec !== null && quoteUnixSec !== undefined && !isNaN(Number(quoteUnixSec)) && Number(quoteUnixSec) > 0) {
+        const qNY = getNYDateParts(new Date(Number(quoteUnixSec) * 1000));
+        if (qNY && (qNY.date !== nowNY.date || qNY.mins < 9 * 60 + 30)) return false;
+      }
+      return true;
+    }
+
     function getOpenPrice(ativo) {
       if (!ativo) return null;
       const key = String(ativo).trim().toUpperCase();
-      const o = state.dados[key]?.abertura;
-      return (o !== null && o !== undefined && !isNaN(Number(o)) && Number(o) > 0) ? Number(o) : null;
+      const entry = state.dados[key];
+      const o = entry?.abertura;
+      if (o === null || o === undefined || isNaN(Number(o)) || Number(o) <= 0) return null;
+      if (!isTodayUSSessionOpen(entry?.quoteTime)) return null;
+      return Number(o);
     }
 
     function fmtEntryDateCell(iso) {
@@ -4467,7 +4518,7 @@
           <div class="card" style="--accent:var(--cyan)">
             <div class="label">🌎 Total EUA / Brasil</div>
             <div class="value">${usCount} / ${brCount}</div>
-            <div class="sub">${lastTime ? 'Atualizado: ' + lastTime.slice(11, 16) : 'Aguardando consulta'}</div>
+            <div class="sub">${shortAgendaTime ? 'Atualizado: ' + shortAgendaTime : 'Aguardando consulta'}</div>
           </div>
         `;
       }
@@ -5038,7 +5089,8 @@
                   quote: {
                     preco: data.c,
                     variacao: typeof data.dp === 'number' ? data.dp : 0,
-                    abertura: (typeof data.o === 'number' && data.o > 0) ? data.o : null
+                    abertura: (typeof data.o === 'number' && data.o > 0) ? data.o : null,
+                    quoteTime: (typeof data.t === 'number' && data.t > 0) ? data.t : null
                   }
                 };
               }
