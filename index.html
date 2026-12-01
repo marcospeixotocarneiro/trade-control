@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Controle de Operações | Mercado Americano (US$)</title>
-  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=WEKY9Q0sr17qAf8ET6luKOP8bxz7q65j3HChQpcH88MqOLkx7PT_vtCZPCZINaC3JdK6paeEFuit8YsIFsAbFxq9x3_ohmLPFiDhzPrifkVENUHLWg3LRMqKpND3BWhE7c5X2roRySi7xEVGH-Hrp41p0g3e7fhuHvjxJ-ThuDM3GhATlJ4eEN97Zwd-qodaRuP6qQDpn-HLKJFXHWJQslENTb8PpGGM4bvRsMuUnO0oSjtp6c4yf2mKeKD7f3KW4cnw2G1uBlfQOFl5cgT0Wywe4NKu6XHNwoyoJqrIUkVmTOcPnVnTO9zpl33pW4qO" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBeE4yUXpNek0zTlRKbU5EZGtZamhsTURBd05qWXhPVE0zWldGbFlqSmlaVEE0T0RRNVlUWmlZek13TURBNE9Ea1NDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4LXYxOC5odG1sJm9waT0xMDMxMzUwNTA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=bGIT3q3LZGb4lw9S020F2kkCIOBnFKp1ZOy12Omv-F-s1TpQxia325f6Szf8sjGkUbHuqi8ln7CPZ8Rb1AeaT0O2Ur6TfrTRsMXzeKgf3mzV_wmEpzqSvmgdUPuTvDee4PQ3QHAIyOMZ4Nx-wczKu92NYPL2JJZQBUNuWD2hUA0XXp15kuAD29pQqzmgNyWa716virZ6dCl-oJuZr9UyP4mpxusBJ-TyVUpxS5_jZecC82oa0ujKUtH06aeMC0MGlTDTGHX_lfmXLOCJfrs57L853aH9MjFwgAYiBFLowy1WaJz9EFPJpzjJ7d5qYNCO" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBMlpqWm1PRFkwWTJNMFkyUXlZbU5oTURBd05qWXhPVFZtTlRBNFlXSTFOREE0T0RRNU5UQXdOREV3WTJVd09ERVNDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4LXYxOS5odG1sJm9waT0xMDMxMzUwNTA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #090d16;
@@ -988,6 +988,7 @@
             <span class="badge badge-muted" id="lastUpdate">—</span>
             <span class="badge badge-blue" id="priceSyncBadge" style="display:none"></span>
             <span class="badge badge-orange" id="agendaSyncBadge" style="display:none"></span>
+            <span class="badge badge-red" id="nextNewsBadge" style="display:none;cursor:pointer" title="Clique para abrir a Agenda Econômica"></span>
           </div>
           <div class="indices-right" id="indicesStrip"></div>
         </div>
@@ -1009,7 +1010,15 @@
           <div class="section">
             <div class="section-head">
               <div class="section-title">🟢 1. Operações em Aberto — Real (Entrei = "Sim")</div>
-              <button class="btn sm primary" onclick="openOpModal(null, {entrei:'Sim', dataEntrada: todayISO()})">➕ Nova Aberta (Real)</button>
+              <div class="actions">
+                <select id="openSortSelect" title="Ordena simultaneamente as tabelas Real e Apenas Setup" style="width:auto;padding:5px 10px;font-size:12px">
+                  <option value="date_desc">Ordenar: Data (mais recente)</option>
+                  <option value="date_asc">Ordenar: Data (mais antiga)</option>
+                  <option value="ticker_asc">Ordenar: Ativo (A–Z)</option>
+                  <option value="sheet">Ordenar: Padrão da planilha</option>
+                </select>
+                <button class="btn sm primary" onclick="openOpModal(null, {entrei:'Sim', dataEntrada: todayISO()})">➕ Nova Aberta (Real)</button>
+              </div>
             </div>
             <div class="table-wrap">
               <table id="tblPainelReal">
@@ -1649,6 +1658,24 @@
       <div class="modal-footer">
         <button class="btn" id="btnChangePassCancel">Cancelar</button>
         <button class="btn primary" id="btnChangePassSubmit">💾 Salvar Nova Senha</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL: CONFIRMAR EXCLUSÃO DE OPERAÇÃO ===================== -->
+  <div class="modal-backdrop" id="deleteOpModal">
+    <div class="modal" style="max-width:430px">
+      <div class="modal-header">
+        <h3>🗑️ Excluir Operação</h3>
+        <button class="btn sm" id="btnDeleteOpClose">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="deleteOpMsg" style="font-size:13.5px;line-height:1.55;margin-bottom:8px"></p>
+        <p class="muted" style="font-size:12px">Essa ação remove a operação do painel. Lembre-se de salvar na planilha se quiser gravar a alteração.</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" id="btnDeleteOpCancel">Cancelar</button>
+        <button class="btn danger" id="btnDeleteOpConfirm">🗑️ Excluir</button>
       </div>
     </div>
   </div>
@@ -2502,8 +2529,23 @@
         </tr>`).join('');
       };
 
-      renderOpenRows('#tblPainelReal tbody', openReal);
-      renderOpenRows('#tblPainelSetup tbody', openSetupOnly);
+      const openSortMode = $('#openSortSelect')?.value || 'date_desc';
+      const sortOpenOps = (list) => {
+        if (openSortMode === 'sheet') return list;
+        return [...list].sort((a, b) => {
+          if (openSortMode === 'ticker_asc') {
+            return (a.ativo || '').localeCompare(b.ativo || '', 'pt-BR') || (b.dataEntrada || '').localeCompare(a.dataEntrada || '');
+          }
+          if (openSortMode === 'date_asc') {
+            return (a.dataEntrada || '9999-99-99').localeCompare(b.dataEntrada || '9999-99-99') || (a.ativo || '').localeCompare(b.ativo || '', 'pt-BR');
+          }
+          // date_desc (mais recente primeiro)
+          return (b.dataEntrada || '').localeCompare(a.dataEntrada || '') || (a.ativo || '').localeCompare(b.ativo || '', 'pt-BR');
+        });
+      };
+
+      renderOpenRows('#tblPainelReal tbody', sortOpenOps(openReal));
+      renderOpenRows('#tblPainelSetup tbody', sortOpenOps(openSetupOnly));
 
       // Pending sorted by proximity
       const sortedP = sortPending(pendingOps, 'dist');
@@ -3064,13 +3106,33 @@
       toast(`${ticker} removido da lista de preços.`);
     }
 
-    function deleteOp(id) {
+    let pendingDeleteOpId = null;
+
+    function closeDeleteOpModal() {
+      pendingDeleteOpId = null;
+      $('#deleteOpModal')?.classList.remove('open');
+    }
+
+    function confirmDeleteOp() {
+      if (pendingDeleteOpId === null) return;
+      const id = pendingDeleteOpId;
       const op = state.ops.find(o => o.id === id);
+      closeDeleteOpModal();
       if (!op) return;
-      if (!confirm(`Excluir a operação ${op.ativo} (${op.tipo || 'sem direção'})?`)) return;
       state.ops = state.ops.filter(o => o.id !== id);
       markDirty();
       toast(`Operação ${op.ativo} excluída.`, 'warn');
+    }
+
+    function deleteOp(id) {
+      const op = state.ops.find(o => o.id === id);
+      if (!op) return;
+      pendingDeleteOpId = id;
+      const dir = op.tipo || 'sem direção';
+      const statusTxt = op.dataSaida ? 'Finalizada' : (op.dataEntrada ? (op.entrei === 'Sim' ? 'Aberta (Real)' : 'Aberta (Setup)') : 'Aguardando Entrada');
+      $('#deleteOpMsg').innerHTML = `Deseja realmente excluir a operação <strong>${op.ativo}</strong> (${dir} • ${statusTxt})?`;
+      $('#deleteOpModal').classList.add('open');
+      setTimeout(() => $('#btnDeleteOpConfirm')?.focus(), 30);
     }
 
     function quickActivateOp(id) {
@@ -4032,6 +4094,37 @@
 
     $('#opsSearch').addEventListener('input', renderAll);
     $('#opsDirFilter').addEventListener('change', renderAll);
+    const OPEN_SORT_KEY = 'trade_control_open_sort';
+    const openSortEl = $('#openSortSelect');
+    if (openSortEl) {
+      try {
+        const savedOpenSort = localStorage.getItem(OPEN_SORT_KEY);
+        if (savedOpenSort) openSortEl.value = savedOpenSort;
+      } catch (e) {}
+      openSortEl.addEventListener('change', () => {
+        try { localStorage.setItem(OPEN_SORT_KEY, openSortEl.value); } catch (e) {}
+        renderAll();
+      });
+    }
+
+    $('#btnDeleteOpConfirm')?.addEventListener('click', confirmDeleteOp);
+    $('#btnDeleteOpCancel')?.addEventListener('click', closeDeleteOpModal);
+    $('#btnDeleteOpClose')?.addEventListener('click', closeDeleteOpModal);
+    $('#deleteOpModal')?.addEventListener('click', e => {
+      if (e.target === $('#deleteOpModal')) closeDeleteOpModal();
+    });
+    document.addEventListener('keydown', e => {
+      if ($('#deleteOpModal')?.classList.contains('open')) {
+        if (e.key === 'Escape') { e.preventDefault(); closeDeleteOpModal(); }
+        else if (e.key === 'Enter') { e.preventDefault(); confirmDeleteOp(); }
+      }
+    });
+
+    $('#nextNewsBadge')?.addEventListener('click', () => {
+      const agendaBtn = document.querySelector('.nav-btn[data-view="agenda"]');
+      if (agendaBtn) agendaBtn.click();
+    });
+
     $('#aguardSort').addEventListener('change', renderAll);
     $('#dadosSearch').addEventListener('input', renderDados);
 
@@ -4533,10 +4626,61 @@
       });
       earningsRows.sort((a, b) => a.daysLeft - b.daysLeft);
 
-      // 2. Agenda Econômica (apenas Alto Impacto)
+      // 2. Agenda Econômica (apenas Alto Impacto e ainda não vencidas)
+      const getNowBRT = () => {
+        try {
+          const parts = new Intl.DateTimeFormat('en-US', {
+            timeZone: 'America/Sao_Paulo',
+            year: 'numeric', month: '2-digit', day: '2-digit',
+            hour: '2-digit', minute: '2-digit', hour12: false
+          }).formatToParts(new Date());
+          const map = {};
+          parts.forEach(p => { if (p.type !== 'literal') map[p.type] = p.value; });
+          const h = Number(map.hour) === 24 ? 0 : Number(map.hour);
+          const m = Number(map.minute) || 0;
+          return { date: `${map.year}-${map.month}-${map.day}`, mins: h * 60 + m };
+        } catch (e) {
+          const d = new Date();
+          return { date: todayISO(), mins: d.getHours() * 60 + d.getMinutes() };
+        }
+      };
+      const parseTimeBRMins = (tStr) => {
+        const m = String(tStr || '').trim().match(/^(\d{1,2}):(\d{2})/);
+        if (!m) return null;
+        return Number(m[1]) * 60 + Number(m[2]);
+      };
+      const nowBRT = getNowBRT();
       const allEvents = (Array.isArray(agendaCache.events) ? agendaCache.events : [])
         .filter(e => e && e.impact === 'high')
-        .map(e => ({ ...e, _dayKey: getEventDayKey(e) }));
+        .map(e => ({ ...e, _dayKey: getEventDayKey(e), _mins: parseTimeBRMins(e.timeBR) }))
+        .filter(e => {
+          if (e.date && e.date < nowBRT.date) return false;
+          if (e._dayKey === 'today' && e._mins !== null && e._mins < nowBRT.mins) return false;
+          return true;
+        })
+        .sort((a, b) => {
+          const da = a._dayKey === 'today' ? 0 : 1;
+          const db = b._dayKey === 'today' ? 0 : 1;
+          if (da !== db) return da - db;
+          return (a._mins ?? 9999) - (b._mins ?? 9999);
+        });
+
+      const nextNewsEl = $('#nextNewsBadge');
+      if (nextNewsEl) {
+        const nextEv = allEvents.find(e => e._mins !== null) || allEvents[0] || null;
+        if (nextEv) {
+          const paisLbl = nextEv.country === 'BR' ? 'BR' : 'EUA';
+          const quando = nextEv._dayKey === 'today'
+            ? (nextEv.timeBR || 'Hoje')
+            : `Amanhã ${nextEv.timeBR || ''}`.trim();
+          nextNewsEl.style.display = 'inline-flex';
+          nextNewsEl.className = 'badge ' + (nextEv._dayKey === 'today' ? 'badge-red' : 'badge-yellow');
+          nextNewsEl.textContent = `🔥 Próx. Notícia: ${quando} (${paisLbl})`;
+          nextNewsEl.title = `${nextEv.title || nextEv.titleOrig || 'Evento de Alto Impacto'} — Clique para abrir a Agenda`;
+        } else {
+          nextNewsEl.style.display = 'none';
+        }
+      }
 
       const hojeCount = allEvents.filter(e => e._dayKey === 'today').length;
       const amanhaCount = allEvents.filter(e => e._dayKey === 'tomorrow').length;
