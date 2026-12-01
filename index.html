@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Controle de Operações | Mercado Americano (US$)</title>
-  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=jk35Dr8g9dJe_EEuWi_XXhivutRICL6tk51ZBznfIiRNwg7sc5C663ahkJ_hlfmKcMErnue2gSnjMLBzS9SI8B1QSm3iXNEvT9wA8O4WQGGlOd6PgpfjpEohRWCzi7EuZNMZk2Z_oeQvkILRfmpBd_t-j6TbaUbD8Yb6ogNDk3XnvojgAHbORVy0jfBhWSj0hwTs612TcchUYq6TY_gUviCunzWPkJlrdekt_PnP8NY3S4feKO9Grmt3PrxSWs2GtAL_YEVvBuPBhTsEcqx5CtiBKx_Mosl_HZHNEmPUIUuy1D7KQm37SN8NL7a0j5Q_" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pCa1l6aG1aakZoWW1Sa1lUSXlOakU0TURBd05qWXhPVEl3TlRWbU1Ea3daREF5WldZd1lqazJOekl3T0RZek9UY1NDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4LXYxNy5odG1sJm9waT0xMDMxMzUwNTA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=WEKY9Q0sr17qAf8ET6luKOP8bxz7q65j3HChQpcH88MqOLkx7PT_vtCZPCZINaC3JdK6paeEFuit8YsIFsAbFxq9x3_ohmLPFiDhzPrifkVENUHLWg3LRMqKpND3BWhE7c5X2roRySi7xEVGH-Hrp41p0g3e7fhuHvjxJ-ThuDM3GhATlJ4eEN97Zwd-qodaRuP6qQDpn-HLKJFXHWJQslENTb8PpGGM4bvRsMuUnO0oSjtp6c4yf2mKeKD7f3KW4cnw2G1uBlfQOFl5cgT0Wywe4NKu6XHNwoyoJqrIUkVmTOcPnVnTO9zpl33pW4qO" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBeE4yUXpNek0zTlRKbU5EZGtZamhsTURBd05qWXhPVE0zWldGbFlqSmlaVEE0T0RRNVlUWmlZek13TURBNE9Ea1NDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4LXYxOC5odG1sJm9waT0xMDMxMzUwNTA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #090d16;
@@ -101,6 +101,7 @@
       display: grid;
       grid-template-columns: 248px 1fr;
       min-height: 100vh;
+      transition: grid-template-columns 0.22s ease;
     }
 
     /* ===== SIDEBAR ===== */
@@ -112,10 +113,25 @@
       top: 0;
       height: 100vh;
       overflow-y: auto;
+      overflow-x: hidden;
       display: flex;
       flex-direction: column;
       gap: 4px;
       z-index: 50;
+      transition: padding 0.22s ease, opacity 0.18s ease, border-color 0.22s ease;
+    }
+
+    @media (min-width: 961px) {
+      body.sidebar-collapsed .app {
+        grid-template-columns: 0px 1fr;
+      }
+      body.sidebar-collapsed .sidebar {
+        padding-left: 0;
+        padding-right: 0;
+        border-right-color: transparent;
+        opacity: 0;
+        pointer-events: none;
+      }
     }
 
     .logo {
@@ -203,14 +219,23 @@
 
     .topbar-left { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
     .menu-toggle {
-      display: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
       background: var(--bg3);
       border: 1px solid var(--border);
       color: var(--text);
-      padding: 8px 11px;
+      padding: 7px 11px;
       border-radius: 8px;
       cursor: pointer;
       font-size: 16px;
+      line-height: 1;
+      transition: all 0.15s;
+    }
+    .menu-toggle:hover {
+      border-color: var(--blue);
+      background: var(--blue-bg);
+      color: var(--blue);
     }
 
     .topbar h1 {
@@ -905,7 +930,7 @@
       <!-- TOPBAR -->
       <div class="topbar">
         <div class="topbar-left">
-          <button class="menu-toggle" id="btnMenu">☰</button>
+          <button class="menu-toggle" id="btnMenu" title="Recolher menu lateral">☰</button>
           <h1 id="pageTitle">Painel Panorâmico</h1>
         </div>
         <div class="actions">
@@ -3962,7 +3987,29 @@
       });
     });
 
-    $('#btnMenu').addEventListener('click', () => $('#sidebar').classList.toggle('open'));
+    const SIDEBAR_KEY = 'trade_control_sidebar_collapsed';
+    function updateMenuToggleBtn() {
+      const btn = $('#btnMenu');
+      if (!btn) return;
+      const collapsed = document.body.classList.contains('sidebar-collapsed');
+      btn.title = collapsed ? 'Expandir menu lateral' : 'Recolher menu lateral';
+    }
+    try {
+      if (localStorage.getItem(SIDEBAR_KEY) === '1') {
+        document.body.classList.add('sidebar-collapsed');
+      }
+    } catch (e) {}
+    updateMenuToggleBtn();
+
+    $('#btnMenu').addEventListener('click', () => {
+      if (window.innerWidth <= 960) {
+        $('#sidebar').classList.toggle('open');
+      } else {
+        const collapsed = document.body.classList.toggle('sidebar-collapsed');
+        try { localStorage.setItem(SIDEBAR_KEY, collapsed ? '1' : '0'); } catch (e) {}
+        updateMenuToggleBtn();
+      }
+    });
 
     // Filter pills
     $$('#opsFilterPills .pill').forEach(p => {
