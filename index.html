@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Controle de Operações | Mercado Americano (US$)</title>
-  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=bGIT3q3LZGb4lw9S020F2kkCIOBnFKp1ZOy12Omv-F-s1TpQxia325f6Szf8sjGkUbHuqi8ln7CPZ8Rb1AeaT0O2Ur6TfrTRsMXzeKgf3mzV_wmEpzqSvmgdUPuTvDee4PQ3QHAIyOMZ4Nx-wczKu92NYPL2JJZQBUNuWD2hUA0XXp15kuAD29pQqzmgNyWa716virZ6dCl-oJuZr9UyP4mpxusBJ-TyVUpxS5_jZecC82oa0ujKUtH06aeMC0MGlTDTGHX_lfmXLOCJfrs57L853aH9MjFwgAYiBFLowy1WaJz9EFPJpzjJ7d5qYNCO" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBMlpqWm1PRFkwWTJNMFkyUXlZbU5oTURBd05qWXhPVFZtTlRBNFlXSTFOREE0T0RRNU5UQXdOREV3WTJVd09ERVNDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4LXYxOS5odG1sJm9waT0xMDMxMzUwNTA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=AmE6v_Ps5FWTW58whKcvL2-50TQ8p6ScoWts4M-e7JvJ1fnEY8pt5BA6E3J-tp3-7BZrE1DAsrsZr7MdtC52_jOMjDWrMUL_53XK-L0FaufqWMS1K02vt5ey6FtTbjaRIrN5KdHxi16UMyVvuzYXSX5wHQT1UXggHINmexk0ptPvSvuhAgxg5vjVl5mykKdgebtau62GvH39mvbH3bNUfOoMHc7_xmfiM7LC-wDwksjSUBsnGTjwp72bVIsk1nikH1NT7ABF61UYjZHGO_OTgnILc2Yxt9hIqkh90cD72hhPsAvGC-mVNO9juv5v1l0H" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBMk1HUTFZMlJoTlRJNU9Ea3lOMkptTURBd05qWXhPVFkwWVRJeFkyUmlOekF4WldVNFpqYzVaakF5TUdFNVltSVNDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4LXYyMC5odG1sJm9waT0xMDMxMzUwNTA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #090d16;
@@ -1015,7 +1015,6 @@
                   <option value="date_desc">Ordenar: Data (mais recente)</option>
                   <option value="date_asc">Ordenar: Data (mais antiga)</option>
                   <option value="ticker_asc">Ordenar: Ativo (A–Z)</option>
-                  <option value="sheet">Ordenar: Padrão da planilha</option>
                 </select>
                 <button class="btn sm primary" onclick="openOpModal(null, {entrei:'Sim', dataEntrada: todayISO()})">➕ Nova Aberta (Real)</button>
               </div>
@@ -1061,8 +1060,15 @@
           <!-- 3. AGUARDANDO ENTRADA -->
           <div class="section">
             <div class="section-head">
-              <div class="section-title">⏳ 3. Aguardando Entrada — Fila Pendente (mais próxima da entrada primeiro)</div>
-              <button class="btn sm primary" onclick="openOpModal(null, {entrei:'', dataEntrada:'', dataSaida:''})">➕ Nova Aguardando Entrada</button>
+              <div class="section-title">⏳ 3. Aguardando Entrada — Fila Pendente</div>
+              <div class="actions">
+                <select id="painelPendingSortSelect" title="Ordena a fila de ordens pendentes" style="width:auto;padding:5px 10px;font-size:12px">
+                  <option value="dist">Ordenar: Menor dist. de entrada</option>
+                  <option value="ticker_asc">Ordenar: Ordem alfabética (A–Z)</option>
+                  <option value="stop">Ordenar: Menor stop (%)</option>
+                </select>
+                <button class="btn sm primary" onclick="openOpModal(null, {entrei:'', dataEntrada:'', dataSaida:''})">➕ Nova Aguardando Entrada</button>
+              </div>
             </div>
             <div class="table-wrap">
               <table id="tblPainelAguardando">
@@ -2453,6 +2459,9 @@
     function sortPending(list, mode = 'dist') {
       return [...list].sort((a, b) => {
         if (a.isGap !== b.isGap) return a.isGap ? 1 : -1;
+        if (mode === 'ticker_asc') {
+          return (a.ativo || '').localeCompare(b.ativo || '', 'pt-BR');
+        }
         if (mode === 'stop') {
           const sa = a.stopPct ?? 999, sb = b.stopPct ?? 999;
           return sa - sb;
@@ -2547,8 +2556,9 @@
       renderOpenRows('#tblPainelReal tbody', sortOpenOps(openReal));
       renderOpenRows('#tblPainelSetup tbody', sortOpenOps(openSetupOnly));
 
-      // Pending sorted by proximity
-      const sortedP = sortPending(pendingOps, 'dist');
+      // Pending sorted by selected mode
+      const pendingSortMode = $('#painelPendingSortSelect')?.value || 'dist';
+      const sortedP = sortPending(pendingOps, pendingSortMode);
       const tbP = $('#tblPainelAguardando tbody');
       if (!sortedP.length) {
         tbP.innerHTML = '<tr><td colspan="12" class="empty-row">Nenhuma ordem aguardando entrada.</td></tr>';
@@ -4099,7 +4109,9 @@
     if (openSortEl) {
       try {
         const savedOpenSort = localStorage.getItem(OPEN_SORT_KEY);
-        if (savedOpenSort) openSortEl.value = savedOpenSort;
+        if (savedOpenSort && [...openSortEl.options].some(o => o.value === savedOpenSort)) {
+          openSortEl.value = savedOpenSort;
+        }
       } catch (e) {}
       openSortEl.addEventListener('change', () => {
         try { localStorage.setItem(OPEN_SORT_KEY, openSortEl.value); } catch (e) {}
@@ -4124,6 +4136,21 @@
       const agendaBtn = document.querySelector('.nav-btn[data-view="agenda"]');
       if (agendaBtn) agendaBtn.click();
     });
+
+    const PAINEL_PENDING_SORT_KEY = 'trade_control_painel_pending_sort';
+    const painelPendingSortEl = $('#painelPendingSortSelect');
+    if (painelPendingSortEl) {
+      try {
+        const savedPSort = localStorage.getItem(PAINEL_PENDING_SORT_KEY);
+        if (savedPSort && [...painelPendingSortEl.options].some(o => o.value === savedPSort)) {
+          painelPendingSortEl.value = savedPSort;
+        }
+      } catch (e) {}
+      painelPendingSortEl.addEventListener('change', () => {
+        try { localStorage.setItem(PAINEL_PENDING_SORT_KEY, painelPendingSortEl.value); } catch (e) {}
+        renderAll();
+      });
+    }
 
     $('#aguardSort').addEventListener('change', renderAll);
     $('#dadosSearch').addEventListener('input', renderDados);
