@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Controle de Operações | Mercado Americano (US$)</title>
-  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=ObfACJjBkPUY5biT5OxPP_VnbJR44BJ4sjD6dEkUgZouFc-SXSHpD6-tHvikSEnDJLeJwzVInGXzTTrJ1qNZTT4D3ed2xFKQ0CiqNvRJ7fsKBEY5xzvyB88h5a-4drKYBftqupxw76AaRIB7QkuIBRwHHFatxUin1jvm8fJEnwaI_SZEfcm_o52I-r6OmNEeRzw0biFYOtsD-GSl9VaEqWLj_HOVkGqpu3Cr3QzlRnjRpNBw-fqCmuf_ZoJbfNVkZy9j5VVvDySBUkOXeGaksZS7Du-puwoWDYTEhsPEY8OtbSJ2LVkZTV3wdJAvyzdc" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBNU9EWTJPRGsxWmpWbU1URXdNekF4TURBd05qWXhZVGd4TmpWa016a3dZVEF4WldVNVltVmhZMlF5T0RZeE5UY1NDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4LXYyNS5odG1sJm9waT0xMDMxMzUwNTA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=mTIcBhTja5gW-zz7xIqUhEZlyhy5Hhmde6X2t0Rkfn7P8P3SjjMefJBOea458qtE3Wpt5XYz70AifxbcDh9TJOa3rzQSOD6wpcPm5FCAvFBsi0jIzTl18kO2KtRdozQwkj5RmDxIhg-nEs8cVMCwFoUmUYlef-dGr_SDMmnPbfrvjJBh33r9SOCHS5qijhRMG5VEhLrUEo-nrFi1Y7qTS6dW8D4NqKvKEJkhM4DqlNHOzP_e_-DJsv28WMvq6pjEXHJa6Yub1-5WDTbyw_xUmf6SPWjjdmpAgx5J1o4Hmvp1aixZ7SFhVuXtc_aXXjZX" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBelltWm1OVGc1TXpVNU5qVTJOVEF6TURBd05qWXhZVGcwTWpabE1XTm1aVEF4TXpBM01HUTNZek16WW1FMlpqSVNDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4LXYyNi5odG1sJm9waT0xMDMxMzUwNTA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #090d16;
@@ -1999,15 +1999,20 @@
       const key = String(ativo).trim().toUpperCase();
       const entry = state.dados[key];
       const nowMs = Date.now();
+      const formatElapsedPT = (m) => {
+        if (m < 60) return `${m} min`;
+        const h = Math.floor(m / 60);
+        const rem = m % 60;
+        return rem > 0 ? `${h}h ${rem}min` : `${h}h`;
+      };
 
       // Aviso imediato se o ativo prioritário (abertas/aguardando) falhar na consulta da Finnhub
       if (entry?.fetchFailedSince) {
         const mins = Math.floor((nowMs - entry.fetchFailedSince) / 60000);
-        const refTxt = entry.updatedAt ? `última atualização: ${fmtHHMM(new Date(entry.updatedAt))}` : 'sem retorno da Finnhub';
         const lbl = mins >= 1 ? `⏱️ ${mins >= 60 ? `${Math.floor(mins / 60)}h+` : `${mins}m`}` : '⏱️ Sem atualiz.';
         const tip = mins >= 1
-          ? `Sem atualização na Finnhub há ${mins} min (${refTxt})`
-          : `Não atualizou na última consulta da Finnhub (${refTxt})`;
+          ? `Preço sem atualização: Há ${formatElapsedPT(mins)}`
+          : 'Preço desatualizado';
         return ` <span class="badge badge-yellow" style="margin-left:4px;font-size:10px;padding:2px 6px" title="${tip}">${lbl}</span>`;
       }
 
@@ -2015,23 +2020,20 @@
       const nowNY = getNYDateParts(new Date());
       const marketOpen = isUSRegularHoursNow();
       let staleMs = null;
-      let refTimeLabel = '';
 
       if (marketOpen && entry?.updatedAt && (nowMs - entry.updatedAt) >= STALE_MS) {
         staleMs = nowMs - entry.updatedAt;
-        refTimeLabel = `última atualização: ${fmtHHMM(new Date(entry.updatedAt))}`;
       } else if (marketOpen && nowNY && nowNY.mins >= 9 * 60 + 40 && entry?.quoteTime) {
         const qMs = Number(entry.quoteTime) * 1000;
         if (qMs > 0 && (nowMs - qMs) >= STALE_MS) {
           staleMs = nowMs - qMs;
-          refTimeLabel = `última cotação: ${fmtHHMM(new Date(qMs))}`;
         }
       }
 
       if (staleMs === null) return '';
       const mins = Math.floor(staleMs / 60000);
       const shortLbl = mins >= 60 ? `${Math.floor(mins / 60)}h+` : `${mins}m`;
-      const tip = `Preço sem atualização há ${mins} min (${refTimeLabel})`;
+      const tip = `Preço sem atualização: Há ${formatElapsedPT(mins)}`;
       return ` <span class="badge badge-yellow" style="margin-left:4px;font-size:10px;padding:2px 6px" title="${tip}">⏱️ ${shortLbl}</span>`;
     }
 
