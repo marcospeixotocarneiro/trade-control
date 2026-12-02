@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Controle de Operações | Mercado Americano (US$)</title>
-  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=Y09Jr-CMQR6jNDjFhWhsrBd1hQDnmQt8N7oH3I3NzeTod-enWsWfb41xodsqgMkNZ0z4shlhDneH2OA7nwFGaxhyf2kTivpy-X3gvibjmZzbah3RpWeU5PfwxfjeDiktw9k_eDY2caYeZoMBChCQu8uZ56_yiQG8imXWrcGog-ta9PAW6_2pW_dUbRhYw2t6mZHUy6z8y8dEqeUI_s1H5pourUKhrk9IKWkh0oTvERL8r6ixJB5CQg_PdKwaEbK4xnBH2bS8OZgITsfuWaTpIXQY45vEJ81jPBEt0Uzfg8q03ZO8HczaGeAyUnPPCEuP" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBNVlUTTJNbVl4TTJFMU9XTmlaREEwTURBd05qWXhPV015TkRaaE16VmpNREE0TkRReVpqUXdOekV3WXpNMU1qa1NDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4LXYyMS5odG1sJm9waT0xMDMxMzUwNTA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=7yc9r1WgIHOx0_8pevEkk17yD5LeDXw51eFCAuMNHBGLqo0u-Hm4vPH76zXMiWSLxB2ju_sVfw3s55xOBJTD_XirOYZIPk5bbauf30rZSW8Pv5Wg9UHB-L8OeAgdkN93YYpLJ7-Dy7FhdvLSnC40h-0zWE_0hrR3Q4tTrneDvUtdqRyl8I2KZsqQDyA8Ua_AfuRO_MHcvD-N9jBQyv5YUg8Hgldu4ZHbH-JrzAdrNdBC8driHtpf42AbmDMMDSumByIhlOp6iYWp5HClZJVuhQlx09KNEPk1-YL8aQ-67ANlSooqcc645_-IYswzHQLR" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pCbE1qWmtOakEwWmpnMk1HUXpaVEZrTURBd05qWXhZVGRsTVRSak1tTmpOakF4WW1Nd04yUmpOVFl3TXpReE5qZ1NDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4LXYyMi5odG1sJm9waT0xMDMxMzUwNTA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #090d16;
@@ -1956,10 +1956,23 @@
       return state.dados[key] ? state.dados[key].preco : null;
     }
 
+    const FINNHUB_SYMBOL_MAP = {
+      'BRKB': 'BRK.B',
+      'BRKA': 'BRK.A',
+      'BFB': 'BF.B',
+      'BFA': 'BF.A'
+    };
+
+    function toFinnhubSymbol(tk) {
+      const clean = String(tk || '').trim().toUpperCase();
+      return FINNHUB_SYMBOL_MAP[clean] || clean;
+    }
+
     function getNYDateParts(dateObj) {
       try {
         const parts = new Intl.DateTimeFormat('en-US', {
           timeZone: 'America/New_York',
+          weekday: 'short',
           year: 'numeric', month: '2-digit', day: '2-digit',
           hour: '2-digit', minute: '2-digit', hour12: false
         }).formatToParts(dateObj);
@@ -1967,10 +1980,49 @@
         parts.forEach(p => { if (p.type !== 'literal') map[p.type] = p.value; });
         const h = Number(map.hour) === 24 ? 0 : Number(map.hour);
         const m = Number(map.minute) || 0;
-        return { date: `${map.year}-${map.month}-${map.day}`, mins: h * 60 + m };
+        return { date: `${map.year}-${map.month}-${map.day}`, mins: h * 60 + m, weekday: map.weekday || '' };
       } catch (e) {
         return null;
       }
+    }
+
+    function isUSRegularHoursNow() {
+      const nowNY = getNYDateParts(new Date());
+      if (!nowNY) return false;
+      if (nowNY.weekday === 'Sat' || nowNY.weekday === 'Sun') return false;
+      return nowNY.mins >= 9 * 60 + 30 && nowNY.mins <= 16 * 60;
+    }
+
+    function getStalePriceBadgeHTML(ativo) {
+      if (!ativo) return '';
+      const key = String(ativo).trim().toUpperCase();
+      const entry = state.dados[key];
+      const nowMs = Date.now();
+      const STALE_MS = 10 * 60 * 1000;
+      const nowNY = getNYDateParts(new Date());
+      const marketOpen = isUSRegularHoursNow();
+      let staleMs = null;
+      let refTimeLabel = '';
+
+      if (entry?.fetchFailedSince && (nowMs - entry.fetchFailedSince) >= STALE_MS) {
+        staleMs = nowMs - entry.fetchFailedSince;
+        refTimeLabel = entry.updatedAt ? `última atualização: ${fmtHHMM(new Date(entry.updatedAt))}` : 'sem retorno da Finnhub';
+      } else if (marketOpen && entry?.updatedAt && (nowMs - entry.updatedAt) >= STALE_MS) {
+        staleMs = nowMs - entry.updatedAt;
+        refTimeLabel = `última atualização: ${fmtHHMM(new Date(entry.updatedAt))}`;
+      } else if (marketOpen && nowNY && nowNY.mins >= 9 * 60 + 40 && entry?.quoteTime) {
+        const qMs = Number(entry.quoteTime) * 1000;
+        if (qMs > 0 && (nowMs - qMs) >= STALE_MS) {
+          staleMs = nowMs - qMs;
+          refTimeLabel = `última cotação: ${fmtHHMM(new Date(qMs))}`;
+        }
+      }
+
+      if (staleMs === null) return '';
+      const mins = Math.floor(staleMs / 60000);
+      const shortLbl = mins >= 60 ? `${Math.floor(mins / 60)}h+` : `${mins}m`;
+      const tip = `Preço sem atualização há ${mins} min (${refTimeLabel})`;
+      return ` <span class="badge badge-yellow" style="margin-left:4px;font-size:10px;padding:2px 6px" title="${tip}">⏱️ ${shortLbl}</span>`;
     }
 
     function isTodayUSSessionOpen(quoteUnixSec = null) {
@@ -2541,7 +2593,7 @@
           return;
         }
         tb.innerHTML = list.map(o => `<tr>
-          <td><strong>${o.ativo}</strong>${getEarningsBadgeHTML(o.ativo)}</td>
+          <td><strong>${o.ativo}</strong>${getStalePriceBadgeHTML(o.ativo)}${getEarningsBadgeHTML(o.ativo)}</td>
           <td>${fmtEntryDateCell(o.dataEntrada)}</td>
           <td>${badgeDir(o.tipo)}</td>
           <td class="num">${fmt(o.precoAtual)}</td>
@@ -2595,7 +2647,7 @@
         tbP.innerHTML = '<tr><td colspan="12" class="empty-row">Nenhuma ordem aguardando entrada.</td></tr>';
       } else {
         tbP.innerHTML = sortedP.map(o => `<tr>
-          <td><strong>${o.ativo}</strong>${getEarningsBadgeHTML(o.ativo)}</td>
+          <td><strong>${o.ativo}</strong>${getStalePriceBadgeHTML(o.ativo)}${getEarningsBadgeHTML(o.ativo)}</td>
           <td>${badgeDir(o.tipo)}</td>
           <td class="num">${fmt(o.precoAtual)}</td>
           <td class="num">${fmt(o.entrada)}</td>
@@ -3136,6 +3188,8 @@
       const n = toNum(val);
       if (state.dados[ticker]) {
         state.dados[ticker].preco = n;
+        state.dados[ticker].updatedAt = Date.now();
+        state.dados[ticker].fetchFailedSince = null;
         markDirty();
       }
     }
@@ -3656,7 +3710,7 @@
             const p = toNum(r[1]);
             const v = toNum(r[2]);
             if (p !== null && p > 0) {
-              state.dados[tk] = { preco: p, variacao: v ?? (state.dados[tk]?.variacao ?? 0) };
+              state.dados[tk] = { preco: p, variacao: v ?? (state.dados[tk]?.variacao ?? 0), updatedAt: Date.now(), fetchFailedSince: null };
               count++;
             }
           }
@@ -3700,7 +3754,7 @@
         const p = toNum(parts[1]);
         const v = parts.length >= 3 ? toNum(parts[2]) : null;
         if (p !== null && p > 0) {
-          state.dados[tk] = { preco: p, variacao: v ?? (state.dados[tk]?.variacao ?? 0) };
+          state.dados[tk] = { preco: p, variacao: v ?? (state.dados[tk]?.variacao ?? 0), updatedAt: Date.now(), fetchFailedSince: null };
           count++;
         }
       });
@@ -5405,7 +5459,8 @@
           const chunk = tickers.slice(start, start + chunkSize);
           const results = await Promise.all(chunk.map(async (tk) => {
             try {
-              const url = `https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(tk)}&token=${encodeURIComponent(apiKey)}`;
+              const apiSym = toFinnhubSymbol(tk);
+              const url = `https://finnhub.io/api/v1/quote?symbol=${encodeURIComponent(apiSym)}&token=${encodeURIComponent(apiKey)}`;
               const resp = await fetch(url, { cache: 'no-store' });
               anyHttpResponse = true;
               if (resp.status === 429) return { tk, rateLimited: true };
@@ -5556,17 +5611,37 @@
           } else {
             // Fallback para Apps Script somente se o navegador bloquear acesso direto à Finnhub
             modeLabel = 'GAS';
-            const res = await gasCall('fetchFinnhubQuotes', key, tickers);
+            const reverseMap = {};
+            const mappedTickers = tickers.map(tk => {
+              const sym = toFinnhubSymbol(tk);
+              reverseMap[sym] = tk;
+              return sym;
+            });
+            const res = await gasCall('fetchFinnhubQuotes', key, mappedTickers);
             if (!res || !res.ok) throw new Error(res?.error || 'Falha ao consultar Finnhub');
-            quotes = { ...(idxRes.quotes || {}), ...(res.quotes || {}) };
+            const mappedQuotes = {};
+            Object.keys(res.quotes || {}).forEach(sym => {
+              const origKey = reverseMap[sym] || sym;
+              mappedQuotes[origKey] = res.quotes[sym];
+            });
+            quotes = { ...(idxRes.quotes || {}), ...mappedQuotes };
             gotCount = typeof res.count === 'number' ? res.count : 0;
             idxCount = Math.max(idxCount, typeof res.indicesCount === 'number' ? res.indicesCount : 0);
             if (res.fetchedAt) fetchedAt = fmtHHMM(res.fetchedAt);
           }
 
+          const syncNowMs = Date.now();
           Object.keys(quotes).forEach(tk => {
-            state.dados[tk] = quotes[tk];
+            state.dados[tk] = { ...quotes[tk], updatedAt: syncNowMs, fetchFailedSince: null };
           });
+          if (!rateLimited) {
+            tickers.forEach(tk => {
+              if (!quotes[tk]) {
+                if (!state.dados[tk]) state.dados[tk] = { preco: null, variacao: 0 };
+                if (!state.dados[tk].fetchFailedSince) state.dados[tk].fetchFailedSince = syncNowMs;
+              }
+            });
+          }
           lockDetectedGaps(true);
 
           // Avança o cursor do rodízio somente se a consulta trouxe cotações sem estourar 429
@@ -5699,11 +5774,21 @@
           const resp = await fetch(url, { cache: 'no-store' });
           if (!resp.ok) return null;
           const data = await resp.json();
-          const tickerSet = new Set(tickers.map(t => String(t || '').trim().toUpperCase()));
+          const reverseEarnMap = {};
+          const tickerSet = new Set();
+          tickers.forEach(t => {
+            const orig = String(t || '').trim().toUpperCase();
+            if (!orig) return;
+            const mapped = toFinnhubSymbol(orig);
+            tickerSet.add(orig);
+            tickerSet.add(mapped);
+            reverseEarnMap[mapped] = orig;
+          });
           const earnings = {};
           (Array.isArray(data.earningsCalendar) ? data.earningsCalendar : []).forEach(item => {
-            const sym = String(item.symbol || '').trim().toUpperCase();
-            if (!sym || (tickerSet.size > 0 && !tickerSet.has(sym))) return;
+            const rawSym = String(item.symbol || '').trim().toUpperCase();
+            if (!rawSym || (tickerSet.size > 0 && !tickerSet.has(rawSym))) return;
+            const sym = reverseEarnMap[rawSym] || rawSym;
             if (!earnings[sym]) earnings[sym] = [];
             earnings[sym].push({
               date: item.date || '',
