@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Controle de Operações | Mercado Americano (US$)</title>
-  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=AmE6v_Ps5FWTW58whKcvL2-50TQ8p6ScoWts4M-e7JvJ1fnEY8pt5BA6E3J-tp3-7BZrE1DAsrsZr7MdtC52_jOMjDWrMUL_53XK-L0FaufqWMS1K02vt5ey6FtTbjaRIrN5KdHxi16UMyVvuzYXSX5wHQT1UXggHINmexk0ptPvSvuhAgxg5vjVl5mykKdgebtau62GvH39mvbH3bNUfOoMHc7_xmfiM7LC-wDwksjSUBsnGTjwp72bVIsk1nikH1NT7ABF61UYjZHGO_OTgnILc2Yxt9hIqkh90cD72hhPsAvGC-mVNO9juv5v1l0H" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBMk1HUTFZMlJoTlRJNU9Ea3lOMkptTURBd05qWXhPVFkwWVRJeFkyUmlOekF4WldVNFpqYzVaakF5TUdFNVltSVNDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4LXYyMC5odG1sJm9waT0xMDMxMzUwNTA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=Y09Jr-CMQR6jNDjFhWhsrBd1hQDnmQt8N7oH3I3NzeTod-enWsWfb41xodsqgMkNZ0z4shlhDneH2OA7nwFGaxhyf2kTivpy-X3gvibjmZzbah3RpWeU5PfwxfjeDiktw9k_eDY2caYeZoMBChCQu8uZ56_yiQG8imXWrcGog-ta9PAW6_2pW_dUbRhYw2t6mZHUy6z8y8dEqeUI_s1H5pourUKhrk9IKWkh0oTvERL8r6ixJB5CQg_PdKwaEbK4xnBH2bS8OZgITsfuWaTpIXQY45vEJ81jPBEt0Uzfg8q03ZO8HczaGeAyUnPPCEuP" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBNVlUTTJNbVl4TTJFMU9XTmlaREEwTURBd05qWXhPV015TkRaaE16VmpNREE0TkRReVpqUXdOekV3WXpNMU1qa1NDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4LXYyMS5odG1sJm9waT0xMDMxMzUwNTA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #090d16;
@@ -1015,6 +1015,7 @@
                   <option value="date_desc">Ordenar: Data (mais recente)</option>
                   <option value="date_asc">Ordenar: Data (mais antiga)</option>
                   <option value="ticker_asc">Ordenar: Ativo (A–Z)</option>
+                  <option value="res_desc">Ordenar: Resultado (melhor → pior)</option>
                 </select>
                 <button class="btn sm primary" onclick="openOpModal(null, {entrei:'Sim', dataEntrada: todayISO()})">➕ Nova Aberta (Real)</button>
               </div>
@@ -1686,6 +1687,29 @@
     </div>
   </div>
 
+  <!-- ===================== MODAL: ALTERAÇÕES NÃO SALVAS ===================== -->
+  <div class="modal-backdrop" id="unsavedModal">
+    <div class="modal" style="max-width:450px">
+      <div class="modal-header">
+        <h3>⚠️ Alterações não salvas</h3>
+        <button class="btn sm" id="btnUnsavedClose">✕</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:13.5px;line-height:1.55;margin-bottom:8px">
+          Existem alterações pendentes que ainda não foram salvas na planilha.
+        </p>
+        <p class="muted" style="font-size:12px">
+          Deseja salvar antes de recarregar ou sair sem salvar?
+        </p>
+      </div>
+      <div class="modal-footer" style="flex-wrap:wrap">
+        <button class="btn" id="btnUnsavedCancel">Cancelar</button>
+        <button class="btn danger" id="btnUnsavedDiscard">Sair sem salvar</button>
+        <button class="btn success" id="btnUnsavedSave">💾 Salvar e Recarregar</button>
+      </div>
+    </div>
+  </div>
+
   <!-- TOASTS -->
   <div class="toast-wrap" id="toastWrap"></div>
 
@@ -1900,7 +1924,8 @@
 
     function fmtPct(n, dec = 2) {
       if (n === null || n === undefined || n === '' || isNaN(n)) return '—';
-      return (Number(n) * 100).toLocaleString('pt-BR', { minimumFractionDigits: dec, maximumFractionDigits: dec }) + '%';
+      const v = Math.abs(Number(n)) < 1e-9 ? 0 : Number(n);
+      return (v * 100).toLocaleString('pt-BR', { minimumFractionDigits: dec, maximumFractionDigits: dec }) + '%';
     }
 
     function fmtPctSigned(n, dec = 2) {
@@ -2244,10 +2269,11 @@
         }
       }
 
-      const riscoAberto = -Math.abs(openOps.reduce((s, o) => s + (o.riscoTotal || 0), 0));
+      const riscoSum = openOps.reduce((s, o) => s + (o.riscoTotal || 0), 0);
+      const riscoAberto = riscoSum > 0.0001 ? -Math.abs(riscoSum) : 0;
       const possivelLucro = openOps.reduce((s, o) => s + (o.lucroPotencial || 0), 0);
       const totalSwap = filtered.reduce((s, o) => s + (o.swapTotal || 0), 0);
-      const riscoPctSaldo = saldoFechado > 0 ? riscoAberto / saldoFechado : 0;
+      const riscoPctSaldo = saldoFechado > 0 ? Math.abs(riscoAberto) / saldoFechado : 0;
 
       const ganhoMedio = wins.length > 0 ? sumWin / wins.length : 0;
       const perdaMedia = losses.length > 0 ? -sumLoss / losses.length : 0;
@@ -2540,8 +2566,13 @@
 
       const openSortMode = $('#openSortSelect')?.value || 'date_desc';
       const sortOpenOps = (list) => {
-        if (openSortMode === 'sheet') return list;
         return [...list].sort((a, b) => {
+          if (openSortMode === 'res_desc') {
+            const ra = (a.resParcial !== null && a.resParcial !== undefined && !isNaN(a.resParcial)) ? a.resParcial : -Infinity;
+            const rb = (b.resParcial !== null && b.resParcial !== undefined && !isNaN(b.resParcial)) ? b.resParcial : -Infinity;
+            if (rb !== ra) return rb - ra;
+            return (a.ativo || '').localeCompare(b.ativo || '', 'pt-BR');
+          }
           if (openSortMode === 'ticker_asc') {
             return (a.ativo || '').localeCompare(b.ativo || '', 'pt-BR') || (b.dataEntrada || '').localeCompare(a.dataEntrada || '');
           }
@@ -2701,7 +2732,7 @@
         ['ROI Fechado (% capital inicial)', fmtPct(m.roiFechado), valCls(m.roiFechado)],
         ['Possível lucro (abertas no Gain)', fmtUSD(m.possivelLucro, true), 'positive'],
         ['Total de Swap pago (Compras)', fmtUSD(m.totalSwap), valCls(m.totalSwap)],
-        ['Risco em aberto (% saldo fechado)', fmtPct(m.riscoPctSaldo), valCls(m.riscoPctSaldo)]
+        ['Risco em aberto (% saldo fechado)', fmtPct(m.riscoPctSaldo), m.riscoPctSaldo > 0.0001 ? 'negative' : '']
       ].map(([k,v,c]) => `<div class="mini-stat"><span class="k">${k}</span><span class="v ${c}">${v}</span></div>`).join('');
 
       $(`#${prefix}Estat`).innerHTML = [
@@ -4227,7 +4258,56 @@
       }
     });
 
-    // Aviso antes de fechar ou recarregar a aba se houver alterações não salvas na planilha
+    // Modal próprio para recarregar (F5 / Ctrl+R) quando houver alterações não salvas
+    function openUnsavedModal() {
+      const m = $('#unsavedModal');
+      if (!m) return;
+      m.classList.add('open');
+      setTimeout(() => $('#btnUnsavedSave')?.focus(), 30);
+    }
+
+    function closeUnsavedModal() {
+      $('#unsavedModal')?.classList.remove('open');
+    }
+
+    $('#btnUnsavedClose')?.addEventListener('click', closeUnsavedModal);
+    $('#btnUnsavedCancel')?.addEventListener('click', closeUnsavedModal);
+    $('#unsavedModal')?.addEventListener('click', e => {
+      if (e.target === $('#unsavedModal')) closeUnsavedModal();
+    });
+    $('#btnUnsavedDiscard')?.addEventListener('click', () => {
+      state.dirty = false;
+      closeUnsavedModal();
+      location.reload();
+    });
+    $('#btnUnsavedSave')?.addEventListener('click', async () => {
+      const btn = $('#btnUnsavedSave');
+      const prev = btn ? btn.textContent : '';
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ Salvando...'; }
+      try {
+        await saveDirectToFile();
+        if (!state.dirty) {
+          closeUnsavedModal();
+          location.reload();
+        }
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = prev; }
+      }
+    });
+
+    document.addEventListener('keydown', e => {
+      if ($('#unsavedModal')?.classList.contains('open')) {
+        if (e.key === 'Escape') { e.preventDefault(); closeUnsavedModal(); }
+        return;
+      }
+      const isReloadKey = e.key === 'F5' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'r');
+      if (isReloadKey && state.dirty && $('#content').style.display !== 'none') {
+        e.preventDefault();
+        openUnsavedModal();
+      }
+    });
+
+    // Aviso nativo de segurança do navegador caso feche a aba/janela pelo botão X sem salvar
     window.addEventListener('beforeunload', e => {
       if (state.dirty) {
         e.preventDefault();
@@ -5384,8 +5464,8 @@
         const quotes = {};
         // 1. Tentativa direta pelo navegador na CNBC (0 UrlFetch no Google)
         try {
-          const cnbcMap = { '.NDX': 'USATEC', '.SPX': 'USA500', '.DJI': 'USAIND' };
-          const url = 'https://quote.cnbc.com/quote-html-webservice/restQuote/symbolType/symbol?symbols=.NDX%7C.SPX%7C.DJI&requestMethod=itv&noform=1&partnerId=2&fund=1&exthrs=1&output=json&events=1';
+          const cnbcMap = { '.IXIC': 'USATEC', '.SPX': 'USA500', '.DJI': 'USAIND' };
+          const url = 'https://quote.cnbc.com/quote-html-webservice/restQuote/symbolType/symbol?symbols=.IXIC%7C.SPX%7C.DJI&requestMethod=itv&noform=1&partnerId=2&fund=1&exthrs=1&output=json&events=1';
           const resp = await fetch(url, { cache: 'no-store' });
           if (resp.ok) {
             const json = await resp.json();
