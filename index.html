@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Controle de Operações | Mercado Americano (US$)</title>
-  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=0dkieB77y2Orv75zhWKcCEUN1ZoFFjRqDMn28fcbmU8RvF1u21vkWDCo38cJI8u3u79vkAzUEaxjYD2NKX0VeUOoldn6dDQq9MWzcT9hbCQxhDZKSjSGAZrUt7QmpaQhi-Z217IbbpQagXn-gJACQtzEMLmxOmL4KH9Fub3CTM-8wsE5MCaup3xRXE4Swa3_Vfa2FpuWABBQm7uQnZH3GBmuJOXo3WOk_BDPBiatpUOdbNQOZeRfC0ZIZFyHlfy30oeO8WO4NBGdwPR0W_BEr40TwlJYkAjTVCpGn-KrZFsfXmuJBc8-uVB30w7otzEd" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBd05USmhOREJtT0RKaVpHTmhNbVZqTURBd05qWXhZamxpWTJReU1HTXhNVEE0TkRRellUUXpOamt3T1RsaE1XVVNDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4LXYyOC5odG1sJm9waT0xMDMxMzUwNTA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=mljy9TVgwzgROpnuCVI7tN-VMxT2seGKYvaGTnz8Q4RPJUxYFrtPhOb8-fnzfwhin4arZ--oY4fnrZjrGu3qZ6L58a2Om0HzBEpYct2u6v3hO5yiFsjFNK7Df8HHX1OwATeqL3S1xcOmwgfhBaE4wxS9oiFChkaYpe4ZLMHtWapoJzC5ojsUFzD9R4uXOHSA7zR9N-Rya8cAunB-71Qi0bCB_pZc_r5sGfXi-0sAAIkJ_GYbLOOGvBlL5qrlx1fDobCT8MLJ2Z-UKQc69mc3TnqUY7vdzYEu7SAD9IIiu8PMZGaAPDwAZEs2cFhTHw31" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pCbE1HVmhOemhtTXpnell6VXhZV0kwTURBd05qWXhZbUkyWXpRNFpXTTJaVEE0TkRRd01EQTFZamN3TlRJd1lqWVNDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4LXYyOS5odG1sJm9waT0xMDMxMzUwNTA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #090d16;
@@ -1991,7 +1991,43 @@
       const nowNY = getNYDateParts(new Date());
       if (!nowNY) return false;
       if (nowNY.weekday === 'Sat' || nowNY.weekday === 'Sun') return false;
-      return nowNY.mins >= 9 * 60 + 30 && nowNY.mins <= 16 * 60;
+      return nowNY.mins >= 9 * 60 + 30 && nowNY.mins < 16 * 60;
+    }
+
+    function getUSMarketSessionInfo() {
+      const now = new Date();
+      const nowNY = getNYDateParts(now);
+      if (!nowNY) return { isOpen: true, openBRStr: '11:30', nextOpenWhen: 'Hoje' };
+
+      const openMinsNY = 9 * 60 + 30;
+      const closeMinsNY = 16 * 60;
+      const isWeekend = nowNY.weekday === 'Sat' || nowNY.weekday === 'Sun';
+      const isOpen = !isWeekend && nowNY.mins >= openMinsNY && nowNY.mins < closeMinsNY;
+
+      let openBRStr = '11:30';
+      try {
+        const openDate = new Date(now.getTime() + (openMinsNY - nowNY.mins) * 60000);
+        const parts = new Intl.DateTimeFormat('pt-BR', {
+          timeZone: 'America/Sao_Paulo',
+          hour: '2-digit', minute: '2-digit', hour12: false
+        }).formatToParts(openDate);
+        const map = {};
+        parts.forEach(p => { if (p.type !== 'literal') map[p.type] = p.value; });
+        if (map.hour && map.minute) openBRStr = `${map.hour.padStart(2, '0')}:${map.minute.padStart(2, '0')}`;
+      } catch (e) {}
+
+      let nextOpenWhen = 'Hoje';
+      if (!isOpen) {
+        if (!isWeekend && nowNY.mins < openMinsNY) {
+          nextOpenWhen = 'Hoje';
+        } else if (['Mon', 'Tue', 'Wed', 'Thu'].includes(nowNY.weekday) && nowNY.mins >= closeMinsNY) {
+          nextOpenWhen = 'Amanhã';
+        } else {
+          nextOpenWhen = 'Segunda-feira';
+        }
+      }
+
+      return { isOpen, openBRStr, nextOpenWhen };
     }
 
     function getStalePriceBadgeHTML(ativo) {
@@ -2489,12 +2525,17 @@
     }
 
     function renderIndices() {
+      const session = getUSMarketSessionInfo();
+      const marketBadge = session.isOpen
+        ? `<span class="badge badge-green" title="Pregão regular dos EUA em andamento (abertura ${session.openBRStr} BRT) • Atualizando automaticamente">🟢 Mercado Aberto</span>`
+        : `<span class="badge badge-red" title="Pregão regular dos EUA fechado (valores do último fechamento) • Próxima abertura: ${session.nextOpenWhen} às ${session.openBRStr} (BRT)">🔴 Mercado Fechado</span>`;
+
       const keys = [
         ['USATEC', 'NASDAQ'],
         ['USA500', 'S&P 500'],
         ['USAIND', 'DOW JONES']
       ];
-      $('#indicesStrip').innerHTML = keys.map(([k, lbl]) => {
+      $('#indicesStrip').innerHTML = marketBadge + keys.map(([k, lbl]) => {
         const d = state.dados[k];
         if (!d) return `<div class="idx-chip"><span class="name">${lbl}</span><span class="muted">—</span></div>`;
         const rawV = d.variacao;
@@ -5131,6 +5172,12 @@
       if (savedTheme === 'light') applyTheme('light');
     } catch (e) {}
 
+    setInterval(() => {
+      if (!isGasEnvironment && !isCloudApiMode && $('#content')?.style.display !== 'none') {
+        renderIndices();
+      }
+    }, 30000);
+
     restoreSavedHandlesAndAuto();
   </script>
 <!-- ===================== ADAPTADOR GOOGLE DRIVE + FINNHUB (GAS OU GITHUB PAGES) ===================== -->
@@ -5699,8 +5746,10 @@
         }
       };
 
-      // 3. Sobrescreve: Auto-atualização a cada 2 minutos via Finnhub
+      // 3. Sobrescreve: Auto-atualização a cada 2 minutos via Finnhub (pausa enquanto mercado fechado e dispara imediato na abertura)
       let cloudAutoTimer = null;
+      let marketWatcherTimer = null;
+      let lastKnownMarketOpen = isUSRegularHoursNow();
       let cloudAutoOn = true;
 
       function updateCloudAutoUI() {
@@ -5711,13 +5760,49 @@
       }
       updateCloudAutoUI();
 
+      function startCloudAutoLoop() {
+        if (cloudAutoTimer) clearInterval(cloudAutoTimer);
+        cloudAutoTimer = setInterval(() => {
+          if (cloudAutoOn && isUSRegularHoursNow()) {
+            updatePricesFromDados(false, true);
+          }
+        }, 120000);
+
+        if (marketWatcherTimer) clearInterval(marketWatcherTimer);
+        marketWatcherTimer = setInterval(() => {
+          const nowOpen = isUSRegularHoursNow();
+          if (nowOpen !== lastKnownMarketOpen) {
+            lastKnownMarketOpen = nowOpen;
+            renderIndices();
+            if (cloudAutoOn && state.finnhubKey) {
+              if (nowOpen) {
+                toast('🟢 Mercado dos EUA aberto! Atualizando preços e índices...', 'info');
+                updatePricesFromDados(false, true);
+                if (cloudAutoTimer) clearInterval(cloudAutoTimer);
+                cloudAutoTimer = setInterval(() => {
+                  if (cloudAutoOn && isUSRegularHoursNow()) {
+                    updatePricesFromDados(false, true);
+                  }
+                }, 120000);
+              } else {
+                // Faz uma última atualização logo após o fechamento às 16:00 NY
+                updatePricesFromDados(false, true);
+              }
+            }
+          }
+        }, 15000);
+      }
+
       window.toggleAutoPrices = function () {
         cloudAutoOn = !cloudAutoOn;
         if (cloudAutoTimer) { clearInterval(cloudAutoTimer); cloudAutoTimer = null; }
+        if (marketWatcherTimer) { clearInterval(marketWatcherTimer); marketWatcherTimer = null; }
         if (cloudAutoOn) {
           updatePricesFromDados(false, true);
-          cloudAutoTimer = setInterval(() => updatePricesFromDados(false, true), 120000);
-          toast('⏱️ Auto-Finnhub ativado (a cada 2 minutos).');
+          startCloudAutoLoop();
+          toast(isUSRegularHoursNow()
+            ? '⏱️ Auto-Finnhub ativado (a cada 2 minutos).'
+            : '⏱️ Auto-Finnhub ativado (aguardando abertura do mercado).');
         } else {
           toast('⏱️ Auto-Finnhub desativado.', 'warn');
         }
@@ -5953,13 +6038,13 @@
             window.fetchAgendaEBalancos(true);
           }
 
-          // Busca cotações na Finnhub logo na abertura e liga o timer de 2 min
+          // Busca cotações na Finnhub logo na abertura e liga o monitoramento automático
           if (state.finnhubKey) {
             cloudAutoOn = true;
+            lastKnownMarketOpen = isUSRegularHoursNow();
             updateCloudAutoUI();
             updatePricesFromDados(false, true);
-            if (cloudAutoTimer) clearInterval(cloudAutoTimer);
-            cloudAutoTimer = setInterval(() => updatePricesFromDados(false, true), 120000);
+            startCloudAutoLoop();
           } else {
             cloudAutoOn = false;
             updateCloudAutoUI();
