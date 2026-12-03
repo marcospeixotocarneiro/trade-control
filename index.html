@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Controle de Operações | Mercado Americano (US$)</title>
-  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=kFbDMf83HQ6vTOU_R6dNcB7SrULgYdas2CIO-Uy17znoAiePO1JxzZsquPhiG1mzRS0g1sWYwWTrFGis6gvhshR9FvDHxbZg6lajoFUktSnOq-tHglDqv2LmegVJr7UY1eDm8bUvwq8VtGyaTXq3OVVrDaL9i8HxOyg3tVPPxbdndNBtQiy85uEtFVue7JdgUDM3GFsJCsLLc8Ijg0djlrqumW2oEPIxhXbwo33jJKcOblvatQAS8SB5u5HIxAeO2_sHqEhUpJqS67V-aQ6pM_B2_236hbt3Kk23Wp57EVRMYC-YxKffvbw5k0pf42MX" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBeE9EWmtOakV6Wm1ZME1HWTRaRFJsTURBd05qWXhZams1Wm1RME5XVmxZVEE0TkRRek5HWXdNR1l3TUdFM05qZ1NDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4LXYyNy5odG1sJm9waT0xMDMxMzUwNTA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=8RoJIKHAS0LUSRn7Ark3XjK0K6EEIFlUaV2ELIYp6-EulL4gjnYTx0K5yoQ0L8P7jQw2TP-W3UpQcWsGnogrAxi_D1VuqaH2dnd89jYIB5_2ioU5_CcRvYf3D__gkt07yEZenNvY9hXWUY5vWQg0bKytypfmEz2DNWBQZ3PePfImlVxVR0g2iy4uDTjVjPtUShoQz8JrcllKGMEOuFGiicTSOWop349nEu9s2rHLV_eMAT4OeVkbTo0BCsjQ4YRbdI8Hg7qPTQSE2q2UKgNCEu97O0WTHloEwoN4nhOlA4H__-xMpM5xzUQzL8WvnKVe" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBd05USmhOREJtT0RKaVpHTmhNbVZqTURBd05qWXhZamxpWTJReU1HTXhNVEE0TkRRellUUXpOamt3T1RsaE1XVVNDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4LXYyOC5odG1sJm9waT0xMDMxMzUwNTA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #090d16;
@@ -895,7 +895,7 @@
         <span class="nav-left">💰 Financeiro</span>
       </button>
       <button class="nav-btn" data-view="dados">
-        <span class="nav-left">📡 Preços Atuais (RTD)</span>
+        <span class="nav-left">📡 Preços Atuais</span>
         <span class="nav-pill" id="pillDados">0</span>
       </button>
 
@@ -4139,7 +4139,7 @@
       comparativo: 'Comparativo Real vs. Setup',
       operacoes: 'Registro de Operações',
       financeiro: 'Controle Financeiro',
-      dados: 'Preços Atuais (RTD)',
+      dados: 'Preços Atuais',
       agenda: 'Agenda Econômica & Balanços'
     };
 
@@ -5555,7 +5555,7 @@
         } catch (e) {}
 
         if (Object.keys(quotes).length === 3) {
-          return { quotes, count: 3, source: 'CNBC (direto)' };
+          return { quotes, count: 3, source: 'CNBC' };
         }
 
         // 2. Fallback leve no Apps Script (apenas os 3 índices: CNBC -> Yahoo -> GOOGLEFINANCE)
@@ -5667,11 +5667,11 @@
           if (badge) {
             badge.style.display = 'inline-flex';
             if (plan.hasRotation) {
-              badge.textContent = `📡 Preços Atualizados: ${fetchedAt} (${gotCount}/${plan.totalAll} • rodízio • ${idxCount}/3 índ.)`;
-              badge.title = `Atualização (${modeLabel}) às ${fetchedAt} • Lote: ${gotCount}/${reqCount} (${plan.priorityCount} abertas/aguardando + ${plan.selectedRestCount}/${plan.restCount} no rodízio • ciclo em ${plan.roundsForFullCycle} rodadas) • Índices (${idxRes.source}): ${idxCount}/3`;
+              badge.textContent = `📡 Atualização: ${fetchedAt} (${gotCount}/${plan.totalAll} • rodízio • ${idxCount}/3 índ.)`;
+              badge.title = `Atualização de preços às ${fetchedAt} • Lote: ${gotCount}/${reqCount} (${plan.priorityCount} abertas/aguardando + ${plan.selectedRestCount}/${plan.restCount} no rodízio • ciclo em ${plan.roundsForFullCycle} rodadas) • Índices (${idxRes.source}): ${idxCount}/3`;
             } else {
-              badge.textContent = `📡 Preços Atualizados: ${fetchedAt} (${gotCount}/${reqCount} • ${idxCount}/3 índ.)`;
-              badge.title = `Atualização (${modeLabel}) às ${fetchedAt} • Ativos: ${gotCount}/${reqCount} • Índices (${idxRes.source}): ${idxCount}/3`;
+              badge.textContent = `📡 Atualização: ${fetchedAt} (${gotCount}/${reqCount} • ${idxCount}/3 índ.)`;
+              badge.title = `Atualização de preços às ${fetchedAt} • Ativos: ${gotCount}/${reqCount} • Índices (${idxRes.source}): ${idxCount}/3`;
             }
           }
           state.lastUpdate = new Date().toLocaleString('pt-BR');
