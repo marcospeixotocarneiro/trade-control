@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Controle de Operações | Mercado Americano (US$)</title>
-  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=HEeA9r3vggyLFwaP28YAWia2WopkCzAqec6eKbZ5b4wzICIeKEHCC6yqwf-fVYJa1BoTNuPsD0V3tKOE_mkLaxGYD27ORZscY_nQZ_e3zBmFvj5WBGsV8eaXap2kNkP2i25YnVzwxFD-OfuBAlUsZPydxADRc7soIMbp1bYeMvyczLUk7rHSG8W4Yq9euMALm1pXOsoB1rkABK8e1h0MCQ4e8APKf-VDiiGHomMgIbSUlWnzriBk6hmomDtAAkKIp7PaDuP1uJEx9HY-3wTuUQlNsUK2jXTSXzm1yOR3r2SVdgcVC7u6Zz2NFRtu50SA" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBd05tTTVaak0zWkdSaU0yUXdNekkyTURBd05qWXhZbUppWldGa09ERTRaakF4WldVNU5qSmpNbUl4TW1OalpUUVNDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4LXYzMi5odG1sJm9waT0xMDMxMzUwNTA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=uGoIoUrIUhfp7ktN943SIKYMxykvp62oCkh7eM5ODGZTjEoDcwMLt601viuLKll9tsOr8GUZjBCmqILTyKogLYsI-xdTBC-0Q55zUoL3OknDGWzLyADdEiJ4BSpRX6KUUEDHtaWQICBNJZCz9iMO_SQzPg8PXRkNc6yxJ2cIsNFqNVKNWDekXpBHKoNOyqTocQ5XgzEL3GyiitiCwEoVsshSqpZclgXuXljGct81IaKxjYPacuA2BmGj08v40NrydJ5r1puLxM-YRb4xzPRWJmjc7WhLrN3RSX5P9RB0_XRxAZ8w9fOMrvnkdpjcwu5e" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pCa1ltWmxaREprTkdJME9HVTVNVE00TURBd05qWXhZekJqTVRka05qazVOREF4WW1Nd09HSXpaVEV6TW1NeU5UVVNDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4LXYzMy5odG1sJm9waT0xMDMxMzUwNTA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #090d16;
@@ -3535,6 +3535,13 @@
       });
     });
 
+    $('#fEntrei').addEventListener('change', () => {
+      if ($('#fEntrei').value === '') {
+        $('#fDataEntrada').value = '';
+        $('#fDataSaida').value = '';
+      }
+    });
+
     $('#lnkUseGain2x').addEventListener('click', e => {
       e.preventDefault();
       const g2 = calcGain2xValue();
@@ -3567,10 +3574,11 @@
         else state.dados[ativo].preco = precoInput;
       }
 
+      const entreiVal = $('#fEntrei').value;
       const obj = {
-        entrei: $('#fEntrei').value,
-        dataEntrada: $('#fDataEntrada').value,
-        dataSaida: $('#fDataSaida').value,
+        entrei: entreiVal,
+        dataEntrada: entreiVal === '' ? '' : $('#fDataEntrada').value,
+        dataSaida: entreiVal === '' ? '' : $('#fDataSaida').value,
         ativo,
         tipo: $('#fTipo').value,
         qtd: toNum($('#fQtd').value),
