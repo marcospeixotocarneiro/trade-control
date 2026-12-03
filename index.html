@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Controle de Operações | Mercado Americano (US$)</title>
-  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=mTIcBhTja5gW-zz7xIqUhEZlyhy5Hhmde6X2t0Rkfn7P8P3SjjMefJBOea458qtE3Wpt5XYz70AifxbcDh9TJOa3rzQSOD6wpcPm5FCAvFBsi0jIzTl18kO2KtRdozQwkj5RmDxIhg-nEs8cVMCwFoUmUYlef-dGr_SDMmnPbfrvjJBh33r9SOCHS5qijhRMG5VEhLrUEo-nrFi1Y7qTS6dW8D4NqKvKEJkhM4DqlNHOzP_e_-DJsv28WMvq6pjEXHJa6Yub1-5WDTbyw_xUmf6SPWjjdmpAgx5J1o4Hmvp1aixZ7SFhVuXtc_aXXjZX" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBelltWm1OVGc1TXpVNU5qVTJOVEF6TURBd05qWXhZVGcwTWpabE1XTm1aVEF4TXpBM01HUTNZek16WW1FMlpqSVNDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4LXYyNi5odG1sJm9waT0xMDMxMzUwNTA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=kFbDMf83HQ6vTOU_R6dNcB7SrULgYdas2CIO-Uy17znoAiePO1JxzZsquPhiG1mzRS0g1sWYwWTrFGis6gvhshR9FvDHxbZg6lajoFUktSnOq-tHglDqv2LmegVJr7UY1eDm8bUvwq8VtGyaTXq3OVVrDaL9i8HxOyg3tVPPxbdndNBtQiy85uEtFVue7JdgUDM3GFsJCsLLc8Ijg0djlrqumW2oEPIxhXbwo33jJKcOblvatQAS8SB5u5HIxAeO2_sHqEhUpJqS67V-aQ6pM_B2_236hbt3Kk23Wp57EVRMYC-YxKffvbw5k0pf42MX" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBeE9EWmtOakV6Wm1ZME1HWTRaRFJsTURBd05qWXhZams1Wm1RME5XVmxZVEE0TkRRek5HWXdNR1l3TUdFM05qZ1NDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4LXYyNy5odG1sJm9waT0xMDMxMzUwNTA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #090d16;
@@ -5667,10 +5667,10 @@
           if (badge) {
             badge.style.display = 'inline-flex';
             if (plan.hasRotation) {
-              badge.textContent = `📡 Finnhub: ${fetchedAt} (${gotCount}/${plan.totalAll} • rodízio • ${idxCount}/3 índ.)`;
+              badge.textContent = `📡 Preços Atualizados: ${fetchedAt} (${gotCount}/${plan.totalAll} • rodízio • ${idxCount}/3 índ.)`;
               badge.title = `Atualização (${modeLabel}) às ${fetchedAt} • Lote: ${gotCount}/${reqCount} (${plan.priorityCount} abertas/aguardando + ${plan.selectedRestCount}/${plan.restCount} no rodízio • ciclo em ${plan.roundsForFullCycle} rodadas) • Índices (${idxRes.source}): ${idxCount}/3`;
             } else {
-              badge.textContent = `📡 Finnhub: ${fetchedAt} (${gotCount}/${reqCount} • ${idxCount}/3 índ.)`;
+              badge.textContent = `📡 Preços Atualizados: ${fetchedAt} (${gotCount}/${reqCount} • ${idxCount}/3 índ.)`;
               badge.title = `Atualização (${modeLabel}) às ${fetchedAt} • Ativos: ${gotCount}/${reqCount} • Índices (${idxRes.source}): ${idxCount}/3`;
             }
           }
