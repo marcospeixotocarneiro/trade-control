@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Controle de Operações | Mercado Americano (US$)</title>
-  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=mljy9TVgwzgROpnuCVI7tN-VMxT2seGKYvaGTnz8Q4RPJUxYFrtPhOb8-fnzfwhin4arZ--oY4fnrZjrGu3qZ6L58a2Om0HzBEpYct2u6v3hO5yiFsjFNK7Df8HHX1OwATeqL3S1xcOmwgfhBaE4wxS9oiFChkaYpe4ZLMHtWapoJzC5ojsUFzD9R4uXOHSA7zR9N-Rya8cAunB-71Qi0bCB_pZc_r5sGfXi-0sAAIkJ_GYbLOOGvBlL5qrlx1fDobCT8MLJ2Z-UKQc69mc3TnqUY7vdzYEu7SAD9IIiu8PMZGaAPDwAZEs2cFhTHw31" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pCbE1HVmhOemhtTXpnell6VXhZV0kwTURBd05qWXhZbUkyWXpRNFpXTTJaVEE0TkRRd01EQTFZamN3TlRJd1lqWVNDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4LXYyOS5odG1sJm9waT0xMDMxMzUwNTA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=W3_0o1loGuCW6InrVKQCwKMrgFDhtgx_1vFrl6HD6iMrti-ZNL9U82gOGTxhVpcFckiiIOJ609oc_g4Jp22xKgfGF3mqQ4JQ3mfnw13LDNI0aIABHkkhXR9H0ljuCnBFRTkFFxNOUOCUCc1u8oaVW4iPQJmDSbS_TCBON-LpgCySFsnxaG15XpPa8mbiYra2ZOgdu-WBA4_RVnRfusJhiRzrYyinmki1q_JhzNR2cD8U2rA9ers_UXarx0knnS5YgMu_En4zq4OraI8Fsm97yzsa1bfPUAQnKWCTxOHkpqvbHH93N24Tgn7MN12baeps" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBek1XVTJOMlZrWXpVeE1XWm1OakptTURBd05qWXhZbUk1TXpFNE16YzNOVEE0TkRReU5HRmpNV1l4TjJZM056a1NDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4LXYzMC5odG1sJm9waT0xMDMxMzUwNTA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #090d16;
@@ -2030,6 +2030,54 @@
       return { isOpen, openBRStr, nextOpenWhen };
     }
 
+    function getBRTDateParts(dateObj) {
+      try {
+        const parts = new Intl.DateTimeFormat('en-US', {
+          timeZone: 'America/Sao_Paulo',
+          year: 'numeric', month: '2-digit', day: '2-digit',
+          hour: '2-digit', minute: '2-digit', hour12: false
+        }).formatToParts(dateObj);
+        const map = {};
+        parts.forEach(p => { if (p.type !== 'literal') map[p.type] = p.value; });
+        const h = Number(map.hour) === 24 ? 0 : Number(map.hour);
+        const m = Number(map.minute) || 0;
+        return { date: `${map.year}-${map.month}-${map.day}`, mins: h * 60 + m };
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function getEffectiveVariacao(d) {
+      if (!d) return null;
+      const rawV = d.variacao;
+      if (rawV === null || rawV === undefined || isNaN(Number(rawV))) return null;
+
+      const now = new Date();
+      const nowNY = getNYDateParts(now);
+      const nowBRT = getBRTDateParts(now);
+      if (nowNY && nowBRT) {
+        const isWeekend = nowNY.weekday === 'Sat' || nowNY.weekday === 'Sun';
+        const openMinsNY = 9 * 60 + 30;
+        const closeMinsNY = 16 * 60;
+        const isOpenNow = !isWeekend && nowNY.mins >= openMinsNY && nowNY.mins < closeMinsNY;
+        const isSameDayAfterClose = !isWeekend && nowNY.mins >= closeMinsNY && nowBRT.mins >= 12 * 60;
+
+        if (!isOpenNow && !isSameDayAfterClose) {
+          return 0;
+        }
+
+        if (d.quoteTime) {
+          const qNY = getNYDateParts(new Date(Number(d.quoteTime) * 1000));
+          if (qNY && qNY.date !== nowNY.date) {
+            return 0;
+          }
+        }
+      }
+
+      const v = Number(rawV);
+      return Math.abs(v) < 0.005 ? 0 : v;
+    }
+
     function getStalePriceBadgeHTML(ativo) {
       if (!ativo) return '';
       const key = String(ativo).trim().toUpperCase();
@@ -2527,8 +2575,8 @@
     function renderIndices() {
       const session = getUSMarketSessionInfo();
       const marketBadge = session.isOpen
-        ? `<span class="badge badge-green" title="Pregão regular dos EUA em andamento (abertura ${session.openBRStr} BRT) • Atualizando automaticamente">🟢 Mercado Aberto</span>`
-        : `<span class="badge badge-red" title="Pregão regular dos EUA fechado (valores do último fechamento) • Próxima abertura: ${session.nextOpenWhen} às ${session.openBRStr} (BRT)">🔴 Mercado Fechado</span>`;
+        ? `<span style="display:inline-flex;align-items:center;justify-content:center;font-size:13px;line-height:1;cursor:default" title="Mercado Aberto (preços atualizando em tempo real)">🟢</span>`
+        : `<span style="display:inline-flex;align-items:center;justify-content:center;font-size:13px;line-height:1;cursor:default" title="Mercado Fechado • Próxima abertura: ${session.nextOpenWhen} às ${session.openBRStr} (BRT)">🔴</span>`;
 
       const keys = [
         ['USATEC', 'NASDAQ'],
@@ -2538,10 +2586,7 @@
       $('#indicesStrip').innerHTML = marketBadge + keys.map(([k, lbl]) => {
         const d = state.dados[k];
         if (!d) return `<div class="idx-chip"><span class="name">${lbl}</span><span class="muted">—</span></div>`;
-        const rawV = d.variacao;
-        const v = (rawV !== null && rawV !== undefined && !isNaN(rawV))
-          ? (Math.abs(Number(rawV)) < 0.005 ? 0 : Number(rawV))
-          : null;
+        const v = getEffectiveVariacao(d);
         const pctStr = v !== null ? `${v > 0 ? '+' : ''}${fmt(v, 2)}%` : '';
         return `<div class="idx-chip">
           <span class="name">${lbl}</span>
@@ -3206,10 +3251,11 @@
       }
       tb.innerHTML = keys.map(k => {
         const d = state.dados[k];
+        const v = getEffectiveVariacao(d);
         return `<tr>
           <td><strong>${k}</strong></td>
           <td class="num"><input type="number" step="0.01" value="${d.preco ?? ''}" style="width:120px;text-align:center" onchange="updateTickerPrice('${k}', this.value)" /></td>
-          <td class="num ${valCls(d.variacao)}">${d.variacao !== null && d.variacao !== undefined ? fmt(d.variacao, 2) + '%' : '—'}</td>
+          <td class="num ${valCls(v)}">${v !== null ? `${v > 0 ? '+' : ''}${fmt(v, 2)}%` : '—'}</td>
           <td><button class="btn sm danger" onclick="deleteTicker('${k}')">🗑️</button></td>
         </tr>`;
       }).join('');
@@ -5175,6 +5221,7 @@
     setInterval(() => {
       if (!isGasEnvironment && !isCloudApiMode && $('#content')?.style.display !== 'none') {
         renderIndices();
+        if (currentView === 'dados') renderDados();
       }
     }, 30000);
 
@@ -5750,6 +5797,7 @@
       let cloudAutoTimer = null;
       let marketWatcherTimer = null;
       let lastKnownMarketOpen = isUSRegularHoursNow();
+      let lastKnownBRTDate = getBRTDateParts(new Date())?.date || '';
       let cloudAutoOn = true;
 
       function updateCloudAutoUI() {
@@ -5771,9 +5819,16 @@
         if (marketWatcherTimer) clearInterval(marketWatcherTimer);
         marketWatcherTimer = setInterval(() => {
           const nowOpen = isUSRegularHoursNow();
+          const nowBRTDate = getBRTDateParts(new Date())?.date || '';
+          if (nowBRTDate && nowBRTDate !== lastKnownBRTDate) {
+            lastKnownBRTDate = nowBRTDate;
+            renderIndices();
+            if (currentView === 'dados') renderDados();
+          }
           if (nowOpen !== lastKnownMarketOpen) {
             lastKnownMarketOpen = nowOpen;
             renderIndices();
+            if (currentView === 'dados') renderDados();
             if (cloudAutoOn && state.finnhubKey) {
               if (nowOpen) {
                 toast('🟢 Mercado dos EUA aberto! Atualizando preços e índices...', 'info');
