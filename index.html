@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Controle de Operações | Mercado Americano (US$)</title>
-  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=b69vjuh8Sk1qMJOAWC6zZrMie9fK_MNuhsKVc5WVGmGW6Mn-qideI8WOWnimaCYiYso0KkW1DbTKQcl2otA1bJSVb50FVcfDrkeDmR0EYLbJTNHTpD4RdkgQMGVxKZwLi3iL2E8anVJAvHypDIt2BwTXSWXs8LPJnwK7Jbo0jg_xjxDgWdaaiHjfE5qKFCOhYj8GC7hJI-uag7AGSZuzk2ilFeL6wsOB2TOixSUEq2qysszmMTPh3ai7hubDN2RqeRb6XTJS5p4TJXtBtXmMZaqasTGgwOM2Tojt6tOx8oQwABLD26htr_e5XdpPpt-p" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pCbVlUYzNNakZpTVRFeFl6SXdaalJtTURBd05qWXhaRFUxTUdJNE5UWTJNekE0TkRRelkyVTVabUl3WlRsa1pHTVNDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4LXYzNi5odG1sJm9waT0xMDMxMzUwNTA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=kz1DcfTS2X4omeGzZ5GDSeGXk_oPKM9EUiFVmUL8XUeafzHidKBnSWyC1iRaeh5_hxy9sXJ1RB6zqlKxl06ak4dXyN7MJ7-nwptQj0wFErHNo4xAKiDKsn36x9Mbd3bFObVxntln_2D1AJSj5jceuh3j1KYwGx9xLsdpX_STpTBvgx2Ffr-xhsOz3qNxVspLUVCeNQLOc8ETQ8nmNY_kweY9kqOTvOLsyOGZcxl0bub4XaE88N0IBDehNjM51gc_P3FE6bwB0NiajfrWJWOjgWuDnshZ0j07HRp0wA6p2NP4ZVV3n2tOdjTQK4ouPvL_" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBMk56WTNZV1U0TldJNFlqa3lNRGcxTURBd05qWXhaRFl4T1dabU1qRTNNREF5WldZd1lqUmlNREV4TldVMk1qZ1NDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4LXYzNy5odG1sJm9waT0xMDMxMzUwNTA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #090d16;
@@ -1460,7 +1460,10 @@
         <div class="form-grid">
           <div class="field">
             <label>Ativo (Ticker) *</label>
-            <input type="text" id="fAtivo" placeholder="Ex: AAPL, GS, PYPL" style="text-transform:uppercase" list="tickersList" />
+            <div style="display:flex;gap:6px;align-items:center">
+              <input type="text" id="fAtivo" placeholder="Ex: AAPL, GS, PYPL" style="text-transform:uppercase;flex:1" list="tickersList" />
+              <button type="button" class="btn sm primary" id="btnAddTickerFromOp" title="Cadastrar novo ativo na lista de preços" style="padding:8px 11px;font-size:15px;line-height:1">+</button>
+            </div>
             <datalist id="tickersList"></datalist>
           </div>
           <div class="field">
@@ -1607,7 +1610,7 @@
   </div>
 
   <!-- ===================== MODAL: NOVO ATIVO (LISTA DE PREÇOS) ===================== -->
-  <div class="modal-backdrop" id="tickerModal">
+  <div class="modal-backdrop" id="tickerModal" style="z-index:220">
     <div class="modal" style="max-width:500px">
       <div class="modal-header">
         <h3>📡 Novo Ativo — Lista de Preços</h3>
@@ -2946,7 +2949,7 @@
       const totAb = m.openOps.length;
       $(`#${prefix}StatusAbertas`).innerHTML = [
         ['Total em aberto', totAb, ''],
-        ['Gain / Loss / 0x0', `${m.abertasGain} / ${m.abertasLoss} / ${m.abertas0x0}`, ''],
+        ['Gain / Loss', `${m.abertasGain} / ${m.abertasLoss}`, ''],
         ['% no Gain', totAb ? fmtPct(m.abertasGain/totAb, 1) : '—', 'positive'],
         ['% no Loss', totAb ? fmtPct(m.abertasLoss/totAb, 1) : '—', 'negative'],
         ['Lucro flutuante (Gain)', fmtUSD(m.lucroFlut, true), 'positive'],
@@ -4433,6 +4436,7 @@
     let tkLookupTimer = null;
     let tkLookupAbort = null;
     let tkLastVerified = null; // { ticker, preco, variacao, abertura, quoteTime }
+    let tickerModalFromOp = false;
 
     function setTkStatus(msg, tone = 'muted') {
       const box = $('#tkLookupStatus');
@@ -4457,16 +4461,20 @@
       }
     }
 
-    function openTickerModal() {
+    function openTickerModal(prefillTicker = '') {
       if (tkLookupTimer) { clearTimeout(tkLookupTimer); tkLookupTimer = null; }
       if (tkLookupAbort) { try { tkLookupAbort.abort(); } catch (e) {} tkLookupAbort = null; }
       tkLastVerified = null;
-      $('#tkAtivo').value = '';
+      const cleanPrefill = String(prefillTicker || '').trim().toUpperCase();
+      $('#tkAtivo').value = cleanPrefill;
       $('#tkPreco').value = '';
       $('#tkVariacao').value = '';
       setTkStatus('Digite o código do ativo para buscar e validar automaticamente o preço atual na Finnhub.', 'muted');
       $('#tickerModal').classList.add('open');
       setTimeout(() => $('#tkAtivo').focus(), 25);
+      if (cleanPrefill) {
+        lookupTickerQuote(cleanPrefill);
+      }
     }
 
     async function lookupTickerQuote(rawTicker) {
@@ -4578,14 +4586,37 @@
       markDirty();
       toast(`✅ ${tk} (${fmtUSD(preco)}) ${alreadyExisted ? 'atualizado' : 'adicionado'}!`);
 
+      if (tickerModalFromOp && $('#opModal')?.classList.contains('open')) {
+        $('#fAtivo').value = tk;
+        $('#fPrecoAtual').value = preco;
+        updateOpModalPreview();
+      }
+
       if (keepOpenForNext) {
-        openTickerModal();
+        openTickerModal('');
       } else {
+        const wasFromOp = tickerModalFromOp;
+        tickerModalFromOp = false;
         closeModal('tickerModal');
+        if (wasFromOp && $('#opModal')?.classList.contains('open')) {
+          setTimeout(() => {
+            if (!$('#fEntrada').value) $('#fEntrada').focus();
+            else $('#fAtivo').focus();
+          }, 25);
+        }
       }
     }
 
-    $('#btnAddTicker').addEventListener('click', openTickerModal);
+    $('#btnAddTicker').addEventListener('click', () => {
+      tickerModalFromOp = false;
+      openTickerModal('');
+    });
+
+    $('#btnAddTickerFromOp').addEventListener('click', () => {
+      tickerModalFromOp = true;
+      const typed = ($('#fAtivo').value || '').trim().toUpperCase();
+      openTickerModal(typed);
+    });
 
     $('#tkAtivo').addEventListener('input', () => {
       const tk = ($('#tkAtivo').value || '').trim().toUpperCase();
