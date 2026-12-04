@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Controle de Operações | Mercado Americano (US$)</title>
-  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=kz1DcfTS2X4omeGzZ5GDSeGXk_oPKM9EUiFVmUL8XUeafzHidKBnSWyC1iRaeh5_hxy9sXJ1RB6zqlKxl06ak4dXyN7MJ7-nwptQj0wFErHNo4xAKiDKsn36x9Mbd3bFObVxntln_2D1AJSj5jceuh3j1KYwGx9xLsdpX_STpTBvgx2Ffr-xhsOz3qNxVspLUVCeNQLOc8ETQ8nmNY_kweY9kqOTvOLsyOGZcxl0bub4XaE88N0IBDehNjM51gc_P3FE6bwB0NiajfrWJWOjgWuDnshZ0j07HRp0wA6p2NP4ZVV3n2tOdjTQK4ouPvL_" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBMk56WTNZV1U0TldJNFlqa3lNRGcxTURBd05qWXhaRFl4T1dabU1qRTNNREF5WldZd1lqUmlNREV4TldVMk1qZ1NDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4LXYzNy5odG1sJm9waT0xMDMxMzUwNTA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=x7_LIUlcUQG3bAZb2i_UedUYfdH8n_6rCC3XzIGotYiQehhxXu0FTFubvwCgYu8Aej789AKLszojUf_o1n5lW0QRBNg0DReVv4QvDrT2lvutG9Q5bLeDN8zlhkpGpTXmOvM3mObYxNkhRxDgNs2-cuKE6iEYkaRNHoX95rlR8j9csJ0-Sloju3rRfAFzXwkMOVn12BQKZN7-OSOR_VDUzjPd1HMr92cSbD_SO4_7DM4n60AHIWMeyiX3RPBz6_i00VjD3TnIwnkXcQ4S0D2dMQDytxo5NkQwL1P9FCUswVTEylTa1ojgj00SS26HK412" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pCbVkyTXdOV1U1WldWbU9HRmhPV0U1TURBd05qWXhaRFppWmpFNE1UWmxaakE0TkRReVpqazJZV0V5WkdabU9EWVNDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4LXYzOC5odG1sJm9waT0xMDMxMzUwNTA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #090d16;
@@ -1009,7 +1009,7 @@
           <!-- 1. ABERTAS REAL -->
           <div class="section">
             <div class="section-head">
-              <div class="section-title">🟢 1. Operações em Aberto — Real (Entrei = "Sim")</div>
+              <div class="section-title">🟢 1. Operações em Aberto — Real (Entrei = "Sim") <span class="badge badge-green" id="countPainelReal" style="font-size:11.5px;padding:2px 9px">0</span></div>
               <div class="actions">
                 <select id="openSortSelect" title="Ordena simultaneamente as tabelas Real e Apenas Setup" style="width:auto;padding:5px 10px;font-size:12px">
                   <option value="date_desc">Ordenar: Data (mais recente)</option>
@@ -1039,7 +1039,7 @@
           <!-- 2. ABERTAS SETUP -->
           <div class="section">
             <div class="section-head">
-              <div class="section-title">🔵 2. Operações em Aberto — Apenas Setup (Entrei = "Não")</div>
+              <div class="section-title">🔵 2. Operações em Aberto — Apenas Setup (Entrei = "Não") <span class="badge badge-blue" id="countPainelSetup" style="font-size:11.5px;padding:2px 9px">0</span></div>
               <button class="btn sm primary" onclick="openOpModal(null, {entrei:'Não', dataEntrada: todayISO()})">➕ Nova Aberta (Setup)</button>
             </div>
             <div class="table-wrap">
@@ -1061,7 +1061,7 @@
           <!-- 3. AGUARDANDO ENTRADA -->
           <div class="section">
             <div class="section-head">
-              <div class="section-title">⏳ 3. Aguardando Entrada — Fila Pendente</div>
+              <div class="section-title">⏳ 3. Aguardando Entrada — Fila Pendente <span class="badge badge-yellow" id="countPainelAguardando" style="font-size:11.5px;padding:2px 9px">0</span></div>
               <div class="actions">
                 <select id="painelPendingSortSelect" title="Ordena a fila de ordens pendentes" style="width:auto;padding:5px 10px;font-size:12px">
                   <option value="dist">Ordenar: Menor dist. de entrada</option>
@@ -2771,6 +2771,13 @@
         });
       };
 
+      const cReal = $('#countPainelReal');
+      const cSetup = $('#countPainelSetup');
+      const cAgu = $('#countPainelAguardando');
+      if (cReal) cReal.textContent = openReal.length;
+      if (cSetup) cSetup.textContent = openSetupOnly.length;
+      if (cAgu) cAgu.textContent = pendingOps.length;
+
       renderOpenRows('#tblPainelReal tbody', sortOpenOps(openReal));
       renderOpenRows('#tblPainelSetup tbody', sortOpenOps(openSetupOnly));
 
@@ -3604,6 +3611,21 @@
     function saveOpFromModal(keepOpenForNext = false) {
       const ativo = ($('#fAtivo').value || '').trim().toUpperCase();
       if (!ativo) { alert('Informe o ativo (ticker).'); return; }
+
+      const editIdNum = $('#opEditId').value ? Number($('#opEditId').value) : null;
+      const conflictOp = state.ops
+        .map(enrichOp)
+        .find(o => o.ativo === ativo && (o.isOpen || o.isPending) && (editIdNum === null || o.id !== editIdNum));
+
+      if (conflictOp) {
+        const etapa = conflictOp.isOpen
+          ? (conflictOp.entrei === 'Sim' ? 'Aberta — Real' : 'Aberta — Apenas Setup')
+          : 'Aguardando Entrada';
+        const msg = `⚠️ O ativo ${ativo} já possui uma operação em andamento (${etapa}). Finalize ou exclua a atual antes de cadastrar outra.`;
+        toast(msg, 'warn');
+        $('#fAtivo').focus();
+        return;
+      }
 
       const precoInput = toNum($('#fPrecoAtual').value);
       if (precoInput !== null) {
