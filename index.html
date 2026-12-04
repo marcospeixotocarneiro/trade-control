@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Controle de Operações | Mercado Americano (US$)</title>
-  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=uGoIoUrIUhfp7ktN943SIKYMxykvp62oCkh7eM5ODGZTjEoDcwMLt601viuLKll9tsOr8GUZjBCmqILTyKogLYsI-xdTBC-0Q55zUoL3OknDGWzLyADdEiJ4BSpRX6KUUEDHtaWQICBNJZCz9iMO_SQzPg8PXRkNc6yxJ2cIsNFqNVKNWDekXpBHKoNOyqTocQ5XgzEL3GyiitiCwEoVsshSqpZclgXuXljGct81IaKxjYPacuA2BmGj08v40NrydJ5r1puLxM-YRb4xzPRWJmjc7WhLrN3RSX5P9RB0_XRxAZ8w9fOMrvnkdpjcwu5e" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pCa1ltWmxaREprTkdJME9HVTVNVE00TURBd05qWXhZekJqTVRka05qazVOREF4WW1Nd09HSXpaVEV6TW1NeU5UVVNDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4LXYzMy5odG1sJm9waT0xMDMxMzUwNTA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=HRvPsoPpfQIFBNqQZv4u_PFd_ZKeKFkNfBO-GLRDkRAab3Tglzs5ClvjkiQe11Nui1LqKsm4OlZExpyMymFXxeQDEZUWoBjGrSu0mI7pO9nDujBZXbaeLkDOM7YYqcsObPHmFSW0PnicBaQK040BNC2wf-pwGmeaIqP5wpWAtnTqYNqCwiNmWSGNQaz--jQ2RN6aIoT3jjSMELicMxT9c4_4ce4eiTN7DXa0EOJ0vpJgF_4HTS2vOJ9xDGLq9cGwT44YQEsJuXVNLZ1fSNGTJ8OMxmkZZZIJzgKlgmzCBjcTMCVJUn6vxfAxw0SSirhT" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBMU5URmlNRFkxWlRnMU5qQmtZVFF6TURBd05qWXhZMlE0WXpWa09UY3laVEF4WW1Nd09XWXhOek13WW1NMVpUQVNDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4LXYzNS5odG1sJm9waT0xMDMxMzUwNTA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #090d16;
@@ -4882,6 +4882,100 @@
       return 'tomorrow';
     }
 
+    function getNewsTitlePT(ev) {
+      if (!ev) return 'Evento de Alto Impacto';
+      const title = String(ev.title || '').trim();
+      const orig = String(ev.titleOrig || '').trim();
+      if (title && orig && title.toLowerCase() !== orig.toLowerCase()) return title;
+      const raw = title || orig;
+      if (!raw) return 'Evento de Alto Impacto';
+
+      let working = raw;
+      let periodSuffix = '';
+      const parenMatch = working.match(/\s*\(([^)]+)\)\s*$/);
+      if (parenMatch) {
+        const monthMap = {
+          jan: 'Jan', feb: 'Fev', mar: 'Mar', apr: 'Abr', may: 'Mai', jun: 'Jun',
+          jul: 'Jul', aug: 'Ago', sep: 'Set', oct: 'Out', nov: 'Nov', dec: 'Dez',
+          q1: '1º Tri', q2: '2º Tri', q3: '3º Tri', q4: '4º Tri'
+        };
+        const token = parenMatch[1].trim();
+        periodSuffix = ` (${monthMap[token.toLowerCase()] || token})`;
+        working = working.slice(0, parenMatch.index).trim();
+      }
+
+      const tags = [];
+      let changed = true;
+      while (changed) {
+        changed = false;
+        const m = working.match(/\s+(MoM|QoQ|YoY|Prel|Preliminary|Flash|Adv|Advance|Final|Est)$/i);
+        if (m) {
+          const k = m[1].toLowerCase();
+          if (k === 'mom') tags.unshift('Mensal');
+          else if (k === 'qoq') tags.unshift('Trimestral');
+          else if (k === 'yoy') tags.unshift('Anual');
+          else if (k === 'prel' || k === 'preliminary' || k === 'flash') tags.unshift('Prévia');
+          else if (k === 'adv' || k === 'advance') tags.unshift('1ª Prévia');
+          else if (k === 'final') tags.unshift('Final');
+          working = working.slice(0, m.index).trim();
+          changed = true;
+        }
+      }
+
+      const c = String(ev.country || '').toUpperCase();
+      const dict = {
+        'non farm payrolls': 'Payroll (Folha de Pagamento Não Agrícola)',
+        'non-farm payrolls': 'Payroll (Folha de Pagamento Não Agrícola)',
+        'initial jobless claims': 'Pedidos Iniciais de Seguro-Desemprego',
+        'continuing jobless claims': 'Pedidos Contínuos de Seguro-Desemprego',
+        'unemployment rate': 'Taxa de Desemprego',
+        'average hourly earnings': 'Ganho Médio por Hora Trabalhada',
+        'adp employment change': 'Variação de Empregos Privados ADP',
+        'jolts job openings': 'Ofertas de Emprego JOLTS',
+        'core inflation rate': c === 'BR' ? 'Núcleo do IPCA (Inflação)' : 'Núcleo do IPC (Inflação ao Consumidor)',
+        'inflation rate': c === 'BR' ? 'IPCA (Inflação ao Consumidor)' : 'IPC (Inflação ao Consumidor)',
+        'mid-month inflation rate': 'IPCA-15 (Prévia da Inflação)',
+        'core ppi': 'Núcleo do IPP (Inflação ao Produtor)',
+        'ppi': 'IPP (Inflação ao Produtor)',
+        'core pce price index': 'Núcleo do Índice de Preços PCE',
+        'pce price index': 'Índice de Preços PCE',
+        'fed interest rate decision': 'Decisão da Taxa de Juros do Fed',
+        'interest rate decision': c === 'BR' ? 'Decisão da Taxa Selic (COPOM)' : 'Decisão da Taxa de Juros',
+        'fomc press conference': 'Coletiva de Imprensa do FOMC',
+        'fomc minutes': 'Ata do FOMC',
+        'fomc economic projections': 'Projeções Econômicas do FOMC',
+        'fed chair powell speech': 'Discurso de Jerome Powell (Presidente do Fed)',
+        'gdp growth rate': 'Crescimento do PIB',
+        'gdp price index': 'Índice de Preços do PIB',
+        'retail sales': 'Vendas no Varejo',
+        'core retail sales': 'Núcleo das Vendas no Varejo',
+        'ism manufacturing pmi': 'PMI Industrial ISM',
+        'ism services pmi': 'PMI de Serviços ISM',
+        'ism non-manufacturing pmi': 'PMI de Serviços ISM',
+        's&p global manufacturing pmi': 'PMI Industrial S&P Global',
+        's&p global services pmi': 'PMI de Serviços S&P Global',
+        's&p global composite pmi': 'PMI Composto S&P Global',
+        'michigan consumer sentiment': 'Sentimento do Consumidor (Univ. Michigan)',
+        'cb consumer confidence': 'Confiança do Consumidor (Conference Board)',
+        'durable goods orders': 'Pedidos de Bens Duráveis',
+        'industrial production': 'Produção Industrial',
+        'building permits': 'Licenças de Construção',
+        'housing starts': 'Construção de Novas Moradias',
+        'existing home sales': 'Vendas de Casas Usadas',
+        'new home sales': 'Vendas de Casas Novas',
+        'balance of trade': 'Balança Comercial',
+        'personal income': 'Renda Pessoal',
+        'personal spending': 'Gastos Pessoais',
+        'crude oil stocks change': 'Estoques de Petróleo Bruto',
+        'eia crude oil stocks change': 'Estoques de Petróleo Bruto (EIA)'
+      };
+
+      const translated = dict[working.toLowerCase()];
+      if (!translated) return raw;
+      const suffixStr = (tags.length ? ' — ' + tags.join(', ') : '') + periodSuffix;
+      return translated + suffixStr;
+    }
+
     function renderAgendaEBalancos(enriched) {
       const monitored = getMonitoredAssetsMap(enriched);
       const tickers = Object.keys(monitored).sort();
@@ -4935,16 +5029,19 @@
 
       const nextNewsEl = $('#nextNewsBadge');
       if (nextNewsEl) {
-        const nextEv = allEvents.find(e => e._mins !== null) || allEvents[0] || null;
-        if (nextEv) {
+        const todayTimedEvents = allEvents.filter(e => e._dayKey === 'today' && e._mins !== null && e._mins >= nowBRT.mins);
+        const nextEv = todayTimedEvents[0] || null;
+        const diffMins = nextEv ? (nextEv._mins - nowBRT.mins) : null;
+        if (nextEv && diffMins !== null && diffMins >= 0 && diffMins <= 30) {
           const paisLbl = nextEv.country === 'BR' ? 'BR' : 'EUA';
-          const quando = nextEv._dayKey === 'today'
-            ? (nextEv.timeBR || 'Hoje')
-            : `Amanhã ${nextEv.timeBR || ''}`.trim();
+          const sameTimeTitles = todayTimedEvents
+            .filter(e => e._mins === nextEv._mins)
+            .map(e => getNewsTitlePT(e));
+          const titlesStr = [...new Set(sameTimeTitles)].join(' • ');
           nextNewsEl.style.display = 'inline-flex';
-          nextNewsEl.className = 'badge ' + (nextEv._dayKey === 'today' ? 'badge-red' : 'badge-yellow');
-          nextNewsEl.textContent = `🔥 Próx. Notícia: ${quando} (${paisLbl})`;
-          nextNewsEl.title = `${nextEv.title || nextEv.titleOrig || 'Evento de Alto Impacto'} — Clique para abrir a Agenda`;
+          nextNewsEl.className = 'badge badge-red';
+          nextNewsEl.textContent = `🔥 Próx. Notícia: ${nextEv.timeBR} (${paisLbl})`;
+          nextNewsEl.title = `🔥 ${nextEv.timeBR} (${paisLbl}): ${titlesStr} — Clique para abrir a Agenda`;
         } else {
           nextNewsEl.style.display = 'none';
         }
@@ -5065,7 +5162,7 @@
           <td class="num"><strong>${e.timeBR || '—'}</strong></td>
           <td>${countryBadge}</td>
           <td>${impBadge}</td>
-          <td class="left" style="white-space:normal;min-width:260px" title="${origTip}"><strong>${e.title || e.titleOrig}</strong></td>
+          <td class="left" style="white-space:normal;min-width:260px" title="${origTip}"><strong>${getNewsTitlePT(e)}</strong></td>
           <td class="num">${e.forecast || '—'}</td>
           <td class="num muted">${e.previous || '—'}</td>
           <td class="num"><strong>${e.actual || '—'}</strong></td>
@@ -5230,6 +5327,7 @@
       if (!isGasEnvironment && !isCloudApiMode && $('#content')?.style.display !== 'none') {
         renderIndices();
         if (currentView === 'dados') renderDados();
+        renderAgendaEBalancos(state.ops.map(enrichOp));
       }
     }, 30000);
 
@@ -5820,6 +5918,8 @@
         cloudAutoTimer = setInterval(() => {
           if (cloudAutoOn && isUSRegularHoursNow()) {
             updatePricesFromDados(false, true);
+          } else if ($('#content')?.style.display !== 'none') {
+            renderAgendaEBalancos(state.ops.map(enrichOp));
           }
         }, 120000);
 
