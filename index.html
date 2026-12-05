@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Controle de Operações | Mercado Americano (US$)</title>
-  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=Q2QXBE1EJEotL5nR0RV2JZ8LJWDXf-qDW2NwyMpQXI0w2vC6UlLUYILuceU8T7QL2aYC6DMg3riIYWHkqM4R9aitzmP1m2m7r1yeW5Dy-sp-HRnBVkLJsJUuFiIfboj6LF5tqwQAbF4Gz-wauai7NspTUbHbJtm0QgMBcv2Ri3LMT3REhFhiNMio8iQTLz7uaQshrEQm1kjlEU5tWAJVc3v0gTRykKfOChbdL2i6l92t8kMnn1lGrlJwxCKHxbiSK51e52sN0j-25bQ7jJnS9n1TTLSBk95XCQYn6qSz_5uBt0I-JoEkfoEfkMoS43XCGwht8PuzlxDq1pX_aaDjNw" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBek5qZGxNRE5tTnpoa05XVXpNakEzTURBd05qWXhaVFJpWlRreE9XUmtOekE0TkRReFpHWmxPV1l6WkRaaE5qSVNDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4X2ZpbmFsLmh0bWwmb3BpPTEwMzEzNTA1MA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=350HDUHY6-Wz9Ui7iIB7gvaQvgMn9MtRQkf6PbpWVptKtLRggT3eKILAZXvpsT_twXum63Uo6wKdhGd_tSj28syQoK3SXIfNZCEXO4lqlK1k5aieg37ugfjyz580Pl7qNLTPLIbbpfFc-F_FUlAkoF01ZTWitTHveNqV6L4VNx8-J-a07v3uFCD_l2y5GrwKCKFXFAaxQzNaru3b6P4UzFOYQucztKnIs3zmLMq0twgD1xvRyl6QRXsq51xsijM97_0kP8uhXCY0uXwYc-U3277Azj734x7eBmN6EolNqfRn-vT_YeGH7K9GjnWvdKYG" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBMU9EaG1NMkptWm1GbVpqazBZemcxTURBd05qWXhaVFJtTWpobE1ESmhPVEF4WldVNVlUWmpPVFF5TlRGalpEZ1NDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4Lmh0bWwmb3BpPTEwMzEzNTA1MA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #090d16;
@@ -1545,6 +1545,14 @@
           </div>
         </div>
 
+        <div id="opMissingTickerBox" style="display:none;margin-top:14px;padding:10px 13px;border-radius:9px;background:var(--yellow-bg);border:1px solid rgba(234,179,8,0.45);color:var(--yellow);font-size:12.5px;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap">
+          <span id="opMissingTickerMsg"></span>
+          <div style="display:flex;gap:6px;align-items:center">
+            <button type="button" class="btn sm primary" id="btnOpAddMissingTicker">➕ Adicionar e Validar</button>
+            <button type="button" class="btn sm" id="btnOpDismissMissingTicker">Ignorar</button>
+          </div>
+        </div>
+
         <div class="calc-preview" id="opCalcPreview">
           <div><div class="cp-label">Qtd Ideal Sugerida</div><div class="cp-val" id="pvQtdIdeal">—</div></div>
           <div><div class="cp-label">Stop (%)</div><div class="cp-val" id="pvStopPct">—</div></div>
@@ -1735,6 +1743,24 @@
       <div class="modal-footer">
         <button class="btn" id="btnDeleteOpCancel">Cancelar</button>
         <button class="btn danger" id="btnDeleteOpConfirm">🗑️ Excluir</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL: CONFIRMAR EXCLUSÃO DE ATIVO ===================== -->
+  <div class="modal-backdrop" id="deleteTickerModal">
+    <div class="modal" style="max-width:430px">
+      <div class="modal-header">
+        <h3>🗑️ Excluir Ativo</h3>
+        <button class="btn sm" id="btnDeleteTickerClose">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="deleteTickerMsg" style="font-size:13.5px;line-height:1.55;margin-bottom:8px"></p>
+        <p class="muted" style="font-size:12px">Essa ação remove o ativo da tabela de preços. Lembre-se de salvar na planilha se quiser gravar a alteração.</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" id="btnDeleteTickerCancel">Cancelar</button>
+        <button class="btn danger" id="btnDeleteTickerConfirm">🗑️ Excluir</button>
       </div>
     </div>
   </div>
@@ -3751,11 +3777,31 @@
       }
     }
 
-    function deleteTicker(ticker) {
-      if (!confirm(`Remover ${ticker} da tabela de preços?`)) return;
+    let pendingDeleteTicker = null;
+
+    function closeDeleteTickerModal() {
+      pendingDeleteTicker = null;
+      $('#deleteTickerModal')?.classList.remove('open');
+    }
+
+    function confirmDeleteTicker() {
+      if (!pendingDeleteTicker) return;
+      const ticker = pendingDeleteTicker;
+      closeDeleteTickerModal();
+      if (!state.dados[ticker]) return;
       delete state.dados[ticker];
       markDirty();
-      toast(`${ticker} removido da lista de preços.`);
+      toast(`${ticker} removido da lista de preços.`, 'warn');
+    }
+
+    function deleteTicker(ticker) {
+      if (!state.dados[ticker]) return;
+      pendingDeleteTicker = ticker;
+      const preco = state.dados[ticker]?.preco;
+      const precoInfo = (preco !== null && preco !== undefined && !isNaN(preco)) ? ` (Preço atual: ${fmtUSD(preco)})` : '';
+      $('#deleteTickerMsg').innerHTML = `Deseja realmente remover o ativo <strong>${ticker}</strong>${precoInfo} da tabela de preços?`;
+      $('#deleteTickerModal').classList.add('open');
+      setTimeout(() => $('#btnDeleteTickerConfirm')?.focus(), 30);
     }
 
     let pendingDeleteOpId = null;
@@ -3916,6 +3962,8 @@
       $('#fSpread').value = data.spread ?? '';
       $('#fObs').value = data.obs || '';
 
+      opDismissedMissingTicker = '';
+      checkOpModalMissingTicker(true);
       updateOpModalPreview();
       $('#opModal').classList.add('open');
       if (data.ativo) {
@@ -3994,6 +4042,44 @@
     }
 
     let opModalAtrTimer = null;
+    let opMissingCheckTimer = null;
+    let opDismissedMissingTicker = '';
+
+    function checkOpModalMissingTicker(immediate = false) {
+      const box = $('#opMissingTickerBox');
+      const msg = $('#opMissingTickerMsg');
+      if (!box || !msg) return;
+      const tk = ($('#fAtivo').value || '').trim().toUpperCase();
+      if (!tk || state.dados[tk] || tk === opDismissedMissingTicker) {
+        box.style.display = 'none';
+        return;
+      }
+      const showPrompt = () => {
+        const curTk = ($('#fAtivo').value || '').trim().toUpperCase();
+        if (!curTk || state.dados[curTk] || curTk === opDismissedMissingTicker) {
+          box.style.display = 'none';
+          return;
+        }
+        msg.innerHTML = `⚠️ O ativo <strong>${curTk}</strong> não está na lista de preços. Deseja adicionar e validar na Finnhub?`;
+        box.style.display = 'flex';
+      };
+      if (opMissingCheckTimer) { clearTimeout(opMissingCheckTimer); opMissingCheckTimer = null; }
+      if (immediate) showPrompt();
+      else opMissingCheckTimer = setTimeout(showPrompt, 500);
+    }
+
+    $('#btnOpAddMissingTicker')?.addEventListener('click', () => {
+      const tk = ($('#fAtivo').value || '').trim().toUpperCase();
+      if (!tk) return;
+      tickerModalFromOp = true;
+      openTickerModal(tk);
+    });
+
+    $('#btnOpDismissMissingTicker')?.addEventListener('click', () => {
+      opDismissedMissingTicker = ($('#fAtivo').value || '').trim().toUpperCase();
+      const box = $('#opMissingTickerBox');
+      if (box) box.style.display = 'none';
+    });
     $('#btnRefreshModalAtr')?.addEventListener('click', async () => {
       const tk = ($('#fAtivo').value || '').trim().toUpperCase();
       if (!tk) { toast('Informe o ativo primeiro.', 'warn'); return; }
@@ -4005,10 +4091,13 @@
     ['fAtivo','fTipo','fEntrada','fLoss','fGain','fStopIni','fQtd','fSpread'].forEach(id => {
       $('#' + id).addEventListener('input', () => {
         if (id === 'fAtivo') {
-          const p = getPrice($('#fAtivo').value);
-          if (p !== null) $('#fPrecoAtual').value = p;
-          if (opModalAtrTimer) clearTimeout(opModalAtrTimer);
           const tkNow = ($('#fAtivo').value || '').trim().toUpperCase();
+          if (tkNow !== opDismissedMissingTicker) opDismissedMissingTicker = '';
+          const p = getPrice(tkNow);
+          if (p !== null) $('#fPrecoAtual').value = p;
+          else $('#fPrecoAtual').value = '';
+          checkOpModalMissingTicker(false);
+          if (opModalAtrTimer) clearTimeout(opModalAtrTimer);
           if (tkNow.length >= 1) {
             opModalAtrTimer = setTimeout(() => fetchWeeklyAtrForTicker(tkNow, { force: false, allowSaturdayCycle: isSaturdayInSP() }), 650);
           }
@@ -4853,6 +4942,19 @@
       }
     });
 
+    $('#btnDeleteTickerConfirm')?.addEventListener('click', confirmDeleteTicker);
+    $('#btnDeleteTickerCancel')?.addEventListener('click', closeDeleteTickerModal);
+    $('#btnDeleteTickerClose')?.addEventListener('click', closeDeleteTickerModal);
+    $('#deleteTickerModal')?.addEventListener('click', e => {
+      if (e.target === $('#deleteTickerModal')) closeDeleteTickerModal();
+    });
+    document.addEventListener('keydown', e => {
+      if ($('#deleteTickerModal')?.classList.contains('open')) {
+        if (e.key === 'Escape') { e.preventDefault(); closeDeleteTickerModal(); }
+        else if (e.key === 'Enter') { e.preventDefault(); confirmDeleteTicker(); }
+      }
+    });
+
     $('#nextNewsBadge')?.addEventListener('click', () => {
       const agendaBtn = document.querySelector('.nav-btn[data-view="agenda"]');
       if (agendaBtn) agendaBtn.click();
@@ -5080,6 +5182,7 @@
       if (tickerModalFromOp && $('#opModal')?.classList.contains('open')) {
         $('#fAtivo').value = tk;
         $('#fPrecoAtual').value = preco;
+        checkOpModalMissingTicker(true);
         updateOpModalPreview();
       }
 
