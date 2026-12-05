@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Controle de Operações | Mercado Americano (US$)</title>
-  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=x7_LIUlcUQG3bAZb2i_UedUYfdH8n_6rCC3XzIGotYiQehhxXu0FTFubvwCgYu8Aej789AKLszojUf_o1n5lW0QRBNg0DReVv4QvDrT2lvutG9Q5bLeDN8zlhkpGpTXmOvM3mObYxNkhRxDgNs2-cuKE6iEYkaRNHoX95rlR8j9csJ0-Sloju3rRfAFzXwkMOVn12BQKZN7-OSOR_VDUzjPd1HMr92cSbD_SO4_7DM4n60AHIWMeyiX3RPBz6_i00VjD3TnIwnkXcQ4S0D2dMQDytxo5NkQwL1P9FCUswVTEylTa1ojgj00SS26HK412" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pCbVkyTXdOV1U1WldWbU9HRmhPV0U1TURBd05qWXhaRFppWmpFNE1UWmxaakE0TkRReVpqazJZV0V5WkdabU9EWVNDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4LXYzOC5odG1sJm9waT0xMDMxMzUwNTA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=-YXB1c9t44FhYcwojaFcdUBd-oP31_w9C2hbbNK0b9V8ri_VnZPqMh8mhSkstXBqUqexTbqly8d_6fXKU6j737GRDAAdDvGTfy3fQWSTDUy4HLWfNZdKqiCaz2-AfafMC32KK5xg-a23EiLM2dNdDgVym4IrCTL0imV3jFSUgWNSN7UseIjcfnroDGzNHVXn6UVrlzUIF5m-cOXDR_NNLHeitetaw5wTAaXwnuzWug0oYVMc4nVuXrjdlny23-RjxxkMmB49uX7Z1U-ILLBEtaxXAeoPR8At39_KRyzsVq9u5qTeCAF6j5pLrs9bEFHC" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBek1XWXlaR05pTmpZellXWTBOakE1TURBd05qWXhaVEkyTWpFMU1HTmpOakE0TkRRd05qRmlPRFl3TTJOa1pHTVNDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4LXYzOS5odG1sJm9waT0xMDMxMzUwNTA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #090d16;
@@ -793,9 +793,25 @@
       grid-template-columns: repeat(4, 1fr);
       gap: 12px;
     }
-    @media (max-width: 600px) { .calc-preview { grid-template-columns: repeat(2, 1fr); } }
+    #opCalcPreview {
+      grid-template-columns: repeat(5, 1fr);
+    }
+    @media (max-width: 640px) { .calc-preview, #opCalcPreview { grid-template-columns: repeat(2, 1fr); } }
     .calc-preview .cp-label { font-size: 10.5px; color: var(--muted); text-transform: uppercase; }
     .calc-preview .cp-val { font-size: 15px; font-weight: 800; margin-top: 2px; }
+
+    .viab-battery {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      vertical-align: middle;
+      margin-left: 5px;
+      cursor: help;
+      line-height: 1;
+    }
+    .viab-battery svg {
+      display: block;
+    }
 
     /* ===== CHART BOX ===== */
     .chart-box {
@@ -1360,6 +1376,7 @@
             <div class="section-title" style="margin:0">📡 Tabela de Preços Atuais (ActivTrades / RTD)</div>
             <div class="actions">
               <input type="text" id="dadosSearch" placeholder="🔍 Filtrar ticker..." style="width:170px" />
+              <button class="btn" id="btnFetchPendingAtr" title="Buscar ATR(14) semanal sob demanda para as ordens Aguardando Entrada">🔋 ATR (Pendentes)</button>
               <button class="btn cyan" id="btnDadosImport">📡 Importar Planilha de Preços</button>
               <button class="btn" id="btnDadosPaste">📋 Colar do Excel (Ctrl+V)</button>
               <button class="btn primary" id="btnAddTicker">➕ Novo Ativo</button>
@@ -1369,7 +1386,7 @@
             <table id="tblDados">
               <thead>
                 <tr>
-                  <th>Ativo</th><th class="num">Preço Atual (US$)</th><th class="num">Variação (%)</th><th>Ações</th>
+                  <th>Ativo</th><th class="num">Preço Atual (US$)</th><th class="num">Variação (%)</th><th class="num">ATR Sem. (%)</th><th>Ações</th>
                 </tr>
               </thead>
               <tbody></tbody>
@@ -1536,6 +1553,7 @@
           <div><div class="cp-label">Stop (%)</div><div class="cp-val" id="pvStopPct">—</div></div>
           <div><div class="cp-label">Risco Total ($)</div><div class="cp-val negative" id="pvRisco">—</div></div>
           <div><div class="cp-label">Lucro Potencial ($)</div><div class="cp-val positive" id="pvLucro">—</div></div>
+          <div><div class="cp-label">Viabilidade (1m) <button type="button" id="btnRefreshModalAtr" title="Buscar/Atualizar ATR(14) semanal deste ativo" style="background:none;border:none;color:var(--cyan);cursor:pointer;font-size:11px;padding:0 2px;vertical-align:middle">🔄</button></div><div class="cp-val" id="pvViabilidade" style="display:flex;align-items:center;gap:6px;min-height:22px">—</div></div>
         </div>
       </div>
       <div class="modal-footer">
@@ -2113,6 +2131,224 @@
 
       const v = Number(rawV);
       return Math.abs(v) < 0.005 ? 0 : v;
+    }
+
+    const ATR_VIABILITY_LIMIT = 1.5;
+    const ATR_REFRESH_MS = 7 * 24 * 60 * 60 * 1000;
+    const atrInFlight = new Map();
+
+    function toYahooSymbol(tk) {
+      let clean = String(tk || '').trim().toUpperCase().replace(/[-.]US$/, '');
+      const map = { 'BRKB': 'BRK-B', 'BRK.B': 'BRK-B', 'BRKA': 'BRK-A', 'BRK.A': 'BRK-A', 'BFB': 'BF-B', 'BF.B': 'BF-B', 'BFA': 'BF-A', 'BF.A': 'BF-A' };
+      return map[clean] || clean.replace(/\./g, '-');
+    }
+
+    function getWeeklyAtr(ativo) {
+      if (!ativo) return null;
+      const key = String(ativo).trim().toUpperCase();
+      const val = toNum(state.dados[key]?.atrSemanal);
+      return (val !== null && val > 0) ? val : null;
+    }
+
+    function evalAtrViability(ativo, entrada, gain) {
+      const atrPct = getWeeklyAtr(ativo);
+      const ent = toNum(entrada);
+      const gn = toNum(gain);
+      const alvoPct = (ent !== null && ent > 0 && gn !== null && gn > 0)
+        ? (Math.abs(gn - ent) / ent) * 100
+        : null;
+      if (atrPct === null || alvoPct === null || alvoPct <= 0) {
+        return { atrPct, alvoPct, ratio: null, viable: null, label: '' };
+      }
+      const ratio = alvoPct / atrPct;
+      const viable = ratio <= ATR_VIABILITY_LIMIT;
+      return {
+        atrPct,
+        alvoPct,
+        ratio,
+        viable,
+        label: viable ? 'Possível' : 'Improvável'
+      };
+    }
+
+    function getBatterySVG(viable, large = false) {
+      const w = large ? 26 : 22;
+      const h = large ? 15 : 13;
+      if (viable) {
+        return `<svg width="${w}" height="${h}" viewBox="0 0 24 14" aria-hidden="true">
+          <rect x="1" y="2" width="19" height="10" rx="2.2" fill="rgba(34,197,94,0.16)" stroke="var(--green)" stroke-width="1.5"/>
+          <rect x="20.5" y="4.5" width="2.5" height="5" rx="1" fill="var(--green)"/>
+          <rect x="3.2" y="4.1" width="4.2" height="5.8" rx="0.9" fill="var(--green)"/>
+          <rect x="8.4" y="4.1" width="4.2" height="5.8" rx="0.9" fill="var(--green)"/>
+          <rect x="13.6" y="4.1" width="4.2" height="5.8" rx="0.9" fill="var(--green)"/>
+        </svg>`;
+      }
+      return `<svg width="${w}" height="${h}" viewBox="0 0 24 14" aria-hidden="true">
+        <rect x="1" y="2" width="19" height="10" rx="2.2" fill="rgba(239,68,68,0.16)" stroke="var(--red)" stroke-width="1.5"/>
+        <rect x="20.5" y="4.5" width="2.5" height="5" rx="1" fill="var(--red)"/>
+        <rect x="3.2" y="4.1" width="4.2" height="5.8" rx="0.9" fill="var(--red)"/>
+      </svg>`;
+    }
+
+    function getViabilityBadgeHTML(op) {
+      if (!op) return '';
+      const v = evalAtrViability(op.ativo, op.entrada, op.gain);
+      if (v.ratio === null) return '';
+      const tip = `${v.label} (~1 mês) • Alvo: ${fmt(v.alvoPct, 2)}% | ATR(14) sem.: ${fmt(v.atrPct, 2)}% | Razão: ${fmt(v.ratio, 2)}x (limite ${fmt(ATR_VIABILITY_LIMIT, 2)}x)`;
+      return `<span class="viab-battery" title="${tip}">${getBatterySVG(v.viable, false)}</span>`;
+    }
+
+    function calcWilderAtr14Pct(highs, lows, closes) {
+      const bars = [];
+      const n = Math.min(highs?.length || 0, lows?.length || 0, closes?.length || 0);
+      for (let i = 0; i < n; i++) {
+        const h = Number(highs[i]);
+        const l = Number(lows[i]);
+        const c = Number(closes[i]);
+        if (isFinite(h) && isFinite(l) && isFinite(c) && h > 0 && l > 0 && c > 0) {
+          bars.push({ h, l, c });
+        }
+      }
+      if (bars.length < 16) return null;
+      const trs = [];
+      for (let i = 1; i < bars.length; i++) {
+        const prevC = bars[i - 1].c;
+        const tr = Math.max(
+          bars[i].h - bars[i].l,
+          Math.abs(bars[i].h - prevC),
+          Math.abs(bars[i].l - prevC)
+        );
+        trs.push(tr);
+      }
+      if (trs.length < 14) return null;
+      let atr = trs.slice(0, 14).reduce((a, b) => a + b, 0) / 14;
+      for (let i = 14; i < trs.length; i++) {
+        atr = ((atr * 13) + trs[i]) / 14;
+      }
+      const lastClose = bars[bars.length - 1].c;
+      if (!(lastClose > 0) || !(atr > 0)) return null;
+      return Math.round((atr / lastClose) * 10000) / 100;
+    }
+
+    async function fetchWithTimeout(url, timeoutMs = 6500) {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), timeoutMs);
+      try {
+        return await fetch(url, { cache: 'no-store', signal: ctrl.signal });
+      } finally {
+        clearTimeout(t);
+      }
+    }
+
+    async function fetchWeeklyAtrForTicker(rawTicker, force = false) {
+      const tk = String(rawTicker || '').trim().toUpperCase();
+      if (!tk || ['USATEC', 'USA500', 'USAIND'].includes(tk)) return null;
+
+      const existing = state.dados[tk];
+      if (!force && existing && toNum(existing.atrSemanal) > 0 && existing.atrUpdatedAt && (Date.now() - existing.atrUpdatedAt) < ATR_REFRESH_MS) {
+        return Number(existing.atrSemanal);
+      }
+      if (!force && existing && toNum(existing.atrSemanal) > 0 && !existing.atrUpdatedAt) {
+        return Number(existing.atrSemanal);
+      }
+      if (atrInFlight.has(tk)) return atrInFlight.get(tk);
+
+      const promise = (async () => {
+        let atrPct = null;
+        const ySym = toYahooSymbol(tk);
+        const yUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ySym)}?interval=1wk&range=1y`;
+        const yahooCandidates = [
+          `https://corsproxy.io/?${encodeURIComponent(yUrl)}`,
+          `https://api.allorigins.win/raw?url=${encodeURIComponent(yUrl)}`,
+          yUrl
+        ];
+
+        for (const u of yahooCandidates) {
+          try {
+            const resp = await fetchWithTimeout(u, 6500);
+            if (!resp.ok) continue;
+            const json = await resp.json();
+            const q = json?.chart?.result?.[0]?.indicators?.quote?.[0];
+            if (q && Array.isArray(q.high) && Array.isArray(q.low) && Array.isArray(q.close)) {
+              const calc = calcWilderAtr14Pct(q.high, q.low, q.close);
+              if (calc !== null && calc > 0) {
+                atrPct = calc;
+                break;
+              }
+            }
+          } catch (e) {}
+        }
+
+        // Fallback Finnhub weekly candles (se a chave suportar /stock/candle)
+        if (atrPct === null) {
+          const key = (state.finnhubKey || ($('#finnhubKeyInput')?.value || '').trim() || localStorage.getItem('trade_control_finnhub_key') || '').trim();
+          if (key) {
+            try {
+              const toTs = Math.floor(Date.now() / 1000);
+              const fromTs = toTs - (365 * 86400);
+              const fSym = toFinnhubSymbol(tk);
+              const fUrl = `https://finnhub.io/api/v1/stock/candle?symbol=${encodeURIComponent(fSym)}&resolution=W&from=${fromTs}&to=${toTs}&token=${encodeURIComponent(key)}`;
+              const resp = await fetchWithTimeout(fUrl, 6000);
+              if (resp.ok) {
+                const data = await resp.json();
+                if (data && data.s === 'ok' && Array.isArray(data.h)) {
+                  const calc = calcWilderAtr14Pct(data.h, data.l, data.c);
+                  if (calc !== null && calc > 0) atrPct = calc;
+                }
+              }
+            } catch (e) {}
+          }
+        }
+
+        if (atrPct !== null && atrPct > 0) {
+          if (!state.dados[tk]) {
+            state.dados[tk] = { preco: null, variacao: 0, atrSemanal: atrPct, atrUpdatedAt: Date.now() };
+          } else {
+            state.dados[tk].atrSemanal = atrPct;
+            state.dados[tk].atrUpdatedAt = Date.now();
+          }
+          state.dirty = true;
+          saveCache();
+          if ($('#opModal')?.classList.contains('open')) updateOpModalPreview();
+          renderAll();
+        }
+        return atrPct;
+      })().finally(() => {
+        atrInFlight.delete(tk);
+        if ($('#opModal')?.classList.contains('open')) updateOpModalPreview();
+      });
+
+      atrInFlight.set(tk, promise);
+      if ($('#opModal')?.classList.contains('open')) updateOpModalPreview();
+      return promise;
+    }
+
+    async function fetchAtrForPendingOps() {
+      const pendingTickers = [...new Set(
+        state.ops.map(enrichOp).filter(o => o.isPending && o.ativo).map(o => o.ativo)
+      )];
+      if (!pendingTickers.length) {
+        toast('Nenhuma ordem em Aguardando Entrada para consultar ATR.', 'info');
+        return;
+      }
+      const btn = $('#btnFetchPendingAtr');
+      const prevTxt = btn ? btn.textContent : '';
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ Buscando ATR...'; }
+      let okCount = 0;
+      try {
+        for (const tk of pendingTickers) {
+          const val = await fetchWeeklyAtrForTicker(tk, true);
+          if (val !== null) okCount++;
+          await new Promise(r => setTimeout(r, 250));
+        }
+        if (okCount > 0) {
+          toast(`🔋 ATR(14) semanal atualizado para ${okCount}/${pendingTickers.length} ativo(s) pendente(s)!`);
+        } else {
+          toast('Não foi possível obter o ATR(14) semanal agora. Você pode preenchê-lo manualmente na coluna ATR Sem. (%).', 'warn');
+        }
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = prevTxt; }
+      }
     }
 
     function getStalePriceBadgeHTML(ativo) {
@@ -2789,7 +3025,7 @@
         tbP.innerHTML = '<tr><td colspan="12" class="empty-row">Nenhuma ordem aguardando entrada.</td></tr>';
       } else {
         tbP.innerHTML = sortedP.map(o => `<tr>
-          <td><strong>${o.ativo}</strong>${getStalePriceBadgeHTML(o.ativo)}${getEarningsBadgeHTML(o.ativo)}</td>
+          <td><strong>${o.ativo}</strong>${getViabilityBadgeHTML(o)}${getStalePriceBadgeHTML(o.ativo)}${getEarningsBadgeHTML(o.ativo)}</td>
           <td>${badgeDir(o.tipo)}</td>
           <td class="num">${fmt(o.precoAtual)}</td>
           <td class="num">${fmt(o.entrada)}</td>
@@ -3078,7 +3314,7 @@
       tb.innerHTML = sorted.map(o => {
         const riscoCap = (capRef > 0 && o.riscoTotal !== null) ? (-Math.abs(o.riscoTotal) / capRef) : null;
         return `<tr>
-          <td><strong>${o.ativo}</strong></td>
+          <td><strong>${o.ativo}</strong>${getViabilityBadgeHTML(o)}${getStalePriceBadgeHTML(o.ativo)}${getEarningsBadgeHTML(o.ativo)}</td>
           <td>${badgeDir(o.tipo)}</td>
           <td class="num">${fmt(o.precoAtual)}</td>
           <td class="num">${fmt(o.entrada)}</td>
@@ -3290,16 +3526,18 @@
       const keys = Object.keys(state.dados).sort().filter(k => !q || k.includes(q));
       const tb = $('#tblDados tbody');
       if (!keys.length) {
-        tb.innerHTML = '<tr><td colspan="4" class="empty-row">Nenhum ativo encontrado. Importe sua planilha de preços ou cole do Excel.</td></tr>';
+        tb.innerHTML = '<tr><td colspan="5" class="empty-row">Nenhum ativo encontrado. Importe sua planilha de preços ou cole do Excel.</td></tr>';
         return;
       }
       tb.innerHTML = keys.map(k => {
         const d = state.dados[k];
         const v = getEffectiveVariacao(d);
+        const atrVal = toNum(d.atrSemanal);
         return `<tr>
           <td><strong>${k}</strong></td>
           <td class="num"><input type="number" step="0.01" value="${d.preco ?? ''}" style="width:120px;text-align:center" onchange="updateTickerPrice('${k}', this.value)" /></td>
           <td class="num ${valCls(v)}">${v !== null ? `${v > 0 ? '+' : ''}${fmt(v, 2)}%` : '—'}</td>
+          <td class="num"><input type="number" step="0.01" value="${atrVal !== null ? atrVal : ''}" placeholder="—" style="width:92px;text-align:center" title="ATR(14) semanal em %" onchange="updateTickerAtr('${k}', this.value)" /></td>
           <td><button class="btn sm danger" onclick="deleteTicker('${k}')">🗑️</button></td>
         </tr>`;
       }).join('');
@@ -3333,6 +3571,15 @@
         state.dados[ticker].preco = n;
         state.dados[ticker].updatedAt = Date.now();
         state.dados[ticker].fetchFailedSince = null;
+        markDirty();
+      }
+    }
+
+    function updateTickerAtr(ticker, val) {
+      const n = toNum(val);
+      if (state.dados[ticker]) {
+        state.dados[ticker].atrSemanal = (n !== null && n > 0) ? n : null;
+        state.dados[ticker].atrUpdatedAt = (n !== null && n > 0) ? Date.now() : null;
         markDirty();
       }
     }
@@ -3504,6 +3751,9 @@
 
       updateOpModalPreview();
       $('#opModal').classList.add('open');
+      if (data.ativo) {
+        fetchWeeklyAtrForTicker(data.ativo, false);
+      }
     }
 
     function closeModal(id) {
@@ -3555,13 +3805,47 @@
       $('#pvStopPct').textContent = fmtPct(stopPct);
       $('#pvRisco').textContent = risco !== null ? fmtUSD(-risco) : '—';
       $('#pvLucro').textContent = lucro !== null ? fmtUSD(lucro, true) : '—';
+
+      const pvViab = $('#pvViabilidade');
+      if (pvViab) {
+        const ativoModal = ($('#fAtivo').value || '').trim().toUpperCase();
+        if (!ativoModal) {
+          pvViab.innerHTML = '—';
+        } else if (atrInFlight.has(ativoModal)) {
+          pvViab.innerHTML = '<span class="muted" style="font-size:12px">⏳ ATR...</span>';
+        } else {
+          const v = evalAtrViability(ativoModal, entrada, gain);
+          if (v.ratio !== null) {
+            const tip = `${v.label} (~1 mês) • Alvo: ${fmt(v.alvoPct, 2)}% | ATR(14) sem.: ${fmt(v.atrPct, 2)}% | Razão: ${fmt(v.ratio, 2)}x (limite ${fmt(ATR_VIABILITY_LIMIT, 2)}x)`;
+            pvViab.innerHTML = `<span class="viab-battery" style="margin-left:0" title="${tip}">${getBatterySVG(v.viable, true)}</span><span class="muted" style="font-size:11.5px;font-weight:600" title="${tip}">${fmt(v.atrPct, 1)}%</span>`;
+          } else if (v.atrPct !== null) {
+            pvViab.innerHTML = `<span class="muted" style="font-size:12px" title="Preencha Entrada e Alvo (Gain) para avaliar viabilidade">ATR ${fmt(v.atrPct, 1)}%</span>`;
+          } else {
+            pvViab.innerHTML = '<span class="muted" style="font-size:12px" title="Clique em 🔄 para buscar o ATR(14) semanal">—</span>';
+          }
+        }
+      }
     }
+
+    let opModalAtrTimer = null;
+    $('#btnRefreshModalAtr')?.addEventListener('click', async () => {
+      const tk = ($('#fAtivo').value || '').trim().toUpperCase();
+      if (!tk) { toast('Informe o ativo primeiro.', 'warn'); return; }
+      const val = await fetchWeeklyAtrForTicker(tk, true);
+      if (val !== null) toast(`🔋 ATR(14) semanal de ${tk}: ${fmt(val, 2)}%`);
+      else toast(`Não foi possível obter o ATR(14) semanal de ${tk}.`, 'warn');
+    });
 
     ['fAtivo','fTipo','fEntrada','fLoss','fGain','fStopIni','fQtd','fSpread'].forEach(id => {
       $('#' + id).addEventListener('input', () => {
         if (id === 'fAtivo') {
           const p = getPrice($('#fAtivo').value);
           if (p !== null) $('#fPrecoAtual').value = p;
+          if (opModalAtrTimer) clearTimeout(opModalAtrTimer);
+          const tkNow = ($('#fAtivo').value || '').trim().toUpperCase();
+          if (tkNow.length >= 1) {
+            opModalAtrTimer = setTimeout(() => fetchWeeklyAtrForTicker(tkNow, false), 650);
+          }
         }
         if (id === 'fStopIni') {
           stopIniManuallyEdited = $('#fStopIni').value.trim() !== '';
@@ -3725,7 +4009,10 @@
             if (!tk || tk === 'ASSET' || tk === 'ATIVO') continue;
             const preco = toNum(r[1]);
             const vari = toNum(r[2]);
-            if (preco !== null) state.dados[tk] = { preco, variacao: vari ?? 0 };
+            const atrSem = toNum(r[3]);
+            if (preco !== null || (atrSem !== null && atrSem > 0)) {
+              state.dados[tk] = { preco, variacao: vari ?? 0, ...(atrSem !== null && atrSem > 0 ? { atrSemanal: atrSem } : {}) };
+            }
           }
         }
 
@@ -3876,7 +4163,15 @@
             const p = toNum(r[1]);
             const v = toNum(r[2]);
             if (p !== null && p > 0) {
-              state.dados[tk] = { preco: p, variacao: v ?? (state.dados[tk]?.variacao ?? 0), updatedAt: Date.now(), fetchFailedSince: null };
+              const atrCol = toNum(r[3]);
+              state.dados[tk] = {
+                ...(state.dados[tk] || {}),
+                preco: p,
+                variacao: v ?? (state.dados[tk]?.variacao ?? 0),
+                ...(atrCol !== null && atrCol > 0 ? { atrSemanal: atrCol } : {}),
+                updatedAt: Date.now(),
+                fetchFailedSince: null
+              };
               count++;
             }
           }
@@ -3920,7 +4215,13 @@
         const p = toNum(parts[1]);
         const v = parts.length >= 3 ? toNum(parts[2]) : null;
         if (p !== null && p > 0) {
-          state.dados[tk] = { preco: p, variacao: v ?? (state.dados[tk]?.variacao ?? 0), updatedAt: Date.now(), fetchFailedSince: null };
+          state.dados[tk] = {
+            ...(state.dados[tk] || {}),
+            preco: p,
+            variacao: v ?? (state.dados[tk]?.variacao ?? 0),
+            updatedAt: Date.now(),
+            fetchFailedSince: null
+          };
           count++;
         }
       });
@@ -4040,11 +4341,11 @@
       const dadosAOA = [
         ['DADOS EM TEMPO REAL (PREÇOS ATUAIS)'],
         [],
-        ['Ativo', 'Preço Atual (US$)', 'Variação (%)'],
-        ['Asset', 'Último', 'Variação']
+        ['Ativo', 'Preço Atual (US$)', 'Variação (%)', 'ATR Sem. (%)'],
+        ['Asset', 'Último', 'Variação', 'ATR(14) Sem. %']
       ];
       Object.keys(state.dados).sort().forEach(k => {
-        dadosAOA.push([k, state.dados[k].preco, state.dados[k].variacao ?? 0]);
+        dadosAOA.push([k, state.dados[k].preco, state.dados[k].variacao ?? 0, state.dados[k].atrSemanal ?? null]);
       });
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(dadosAOA), 'Dados');
 
@@ -4426,6 +4727,7 @@
     $('#btnImportPricesTop').addEventListener('click', () => updatePricesFromDados(false));
     $('#btnAutoPricesTop').addEventListener('click', toggleAutoPrices);
     $('#btnSidePickPrices').addEventListener('click', () => updatePricesFromDados(true));
+    $('#btnFetchPendingAtr')?.addEventListener('click', fetchAtrForPendingOps);
     $('#btnDadosImport').addEventListener('click', () => updatePricesFromDados(false));
     $('#filePricesInput').addEventListener('change', e => {
       if (e.target.files.length) importPricesFile(e.target.files[0]);
@@ -4597,6 +4899,7 @@
       const verifiedMatch = tkLastVerified && tkLastVerified.ticker === tk ? tkLastVerified : null;
 
       state.dados[tk] = {
+        ...(state.dados[tk] || {}),
         preco,
         variacao,
         abertura: verifiedMatch ? verifiedMatch.abertura : (state.dados[tk]?.abertura ?? null),
@@ -6130,7 +6433,7 @@
 
           const syncNowMs = Date.now();
           Object.keys(quotes).forEach(tk => {
-            state.dados[tk] = { ...quotes[tk], updatedAt: syncNowMs, fetchFailedSince: null };
+            state.dados[tk] = { ...(state.dados[tk] || {}), ...quotes[tk], updatedAt: syncNowMs, fetchFailedSince: null };
           });
           if (!rateLimited) {
             tickers.forEach(tk => {
@@ -6471,7 +6774,23 @@
           if (Array.isArray(data.financeiro) && data.financeiro.length === 12) {
             state.financeiro = data.financeiro;
           }
-          state.dados = data.dados || {};
+          let prevCachedDados = {};
+          try {
+            const cachedRaw = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
+            if (cachedRaw && cachedRaw.dados) prevCachedDados = cachedRaw.dados;
+          } catch (e) {}
+          const mergedDados = data.dados || {};
+          Object.keys(prevCachedDados).forEach(tk => {
+            const cachedAtr = toNum(prevCachedDados[tk]?.atrSemanal);
+            if (cachedAtr !== null && cachedAtr > 0) {
+              if (!mergedDados[tk]) mergedDados[tk] = { preco: prevCachedDados[tk].preco ?? null, variacao: prevCachedDados[tk].variacao ?? 0 };
+              if (toNum(mergedDados[tk].atrSemanal) === null) {
+                mergedDados[tk].atrSemanal = cachedAtr;
+                if (prevCachedDados[tk].atrUpdatedAt) mergedDados[tk].atrUpdatedAt = prevCachedDados[tk].atrUpdatedAt;
+              }
+            }
+          });
+          state.dados = mergedDados;
           state.dirty = false;
           state.lastUpdate = new Date().toLocaleString('pt-BR');
           alertsSeeded = false;
