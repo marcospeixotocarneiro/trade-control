@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Controle de Operações | Mercado Americano (US$)</title>
-  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=-YXB1c9t44FhYcwojaFcdUBd-oP31_w9C2hbbNK0b9V8ri_VnZPqMh8mhSkstXBqUqexTbqly8d_6fXKU6j737GRDAAdDvGTfy3fQWSTDUy4HLWfNZdKqiCaz2-AfafMC32KK5xg-a23EiLM2dNdDgVym4IrCTL0imV3jFSUgWNSN7UseIjcfnroDGzNHVXn6UVrlzUIF5m-cOXDR_NNLHeitetaw5wTAaXwnuzWug0oYVMc4nVuXrjdlny23-RjxxkMmB49uX7Z1U-ILLBEtaxXAeoPR8At39_KRyzsVq9u5qTeCAF6j5pLrs9bEFHC" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBek1XWXlaR05pTmpZellXWTBOakE1TURBd05qWXhaVEkyTWpFMU1HTmpOakE0TkRRd05qRmlPRFl3TTJOa1pHTVNDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4LXYzOS5odG1sJm9waT0xMDMxMzUwNTA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=r87AB1tQ3p35KDwF9X6aGrBRO0euETxTHtsAS-79dapa25vZal9HQWSbCPZh2MiXIy1kQYLSsNseC4pSWrbvAFCF1NSpn5TR99CNDbKTGD3IjW84MRq27UJ4C26DN16ZD1eaiUaZVYCieU5s2pRv2m-5NAXRoudJ1AVHlFgByPI59wZ86PwzxDWryO83ym6z1MBXNkHKoe7xkbVe5GiDQHQ3xkPddDOXDhTw8k1y3jSLG9ge4qW66MFQ9_VPt-eNRLTG2xxW4GslhAN1TPD1EPO9Ex7jddQ9xgzwIGztxOLVbDW34KCAYWSOoYS7f3Hx" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pCak9HTTFORGN5WXpsaVkyUTJOVGxoTURBd05qWXhaVEk0TjJKaFpHUmtOakF4WldVNU5UbGtPR1F5WTJJMk5HRVNDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4LXY0MC5odG1sJm9waT0xMDMxMzUwNTA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #090d16;
@@ -2255,6 +2255,15 @@
 
       const promise = (async () => {
         let atrPct = null;
+
+        // 1. Preferência: buscar via Google Apps Script (sem bloqueio de CORS do navegador)
+        if (typeof window.fetchWeeklyAtrCloud === 'function') {
+          try {
+            const cloudAtr = await window.fetchWeeklyAtrCloud(tk);
+            if (cloudAtr !== null && cloudAtr > 0) atrPct = cloudAtr;
+          } catch (e) {}
+        }
+
         const ySym = toYahooSymbol(tk);
         const yUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ySym)}?interval=1wk&range=1y`;
         const yahooCandidates = [
@@ -2263,7 +2272,7 @@
           yUrl
         ];
 
-        for (const u of yahooCandidates) {
+        for (const u of (atrPct === null ? yahooCandidates : [])) {
           try {
             const resp = await fetchWithTimeout(u, 6500);
             if (!resp.ok) continue;
@@ -6150,6 +6159,7 @@
         else if (fnName === 'fetchFinnhubQuotes') { body.apiKey = args[0]; body.tickers = args[1]; }
         else if (fnName === 'fetchFinnhubEarnings') { body.apiKey = args[0]; body.tickers = args[1]; body.daysEarnings = args[2]; }
         else if (fnName === 'changePassword') { body.newSecret = args[0]; }
+        else if (fnName === 'fetchWeeklyAtr') { body.ticker = args[0]; }
 
         const res = await fetch(cfg.url, {
           method: 'POST',
@@ -6160,6 +6170,14 @@
         const json = await res.json();
         if (json && json.error && json.ok === false) throw new Error(json.error);
         return json;
+      };
+
+      window.fetchWeeklyAtrCloud = async function (tk) {
+        const res = await gasCall('fetchWeeklyAtr', tk);
+        if (res && res.ok && typeof res.atrPct === 'number' && res.atrPct > 0) {
+          return res.atrPct;
+        }
+        return null;
       };
 
       function replaceBtn(selector, handler) {
