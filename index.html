@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Controle de Operações | Mercado Americano (US$)</title>
-  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=OZuYWoifvstlqSlpeJN6djQc-0BkylKeQfGUuecgmOILQ91wy4uipKOcga2kf58xd42zlGth6dvIX6xHxfEai7wNqtogJQDQZsLbtA4tdKnz5QYZKOlFfjOF60TLSg_qRVk-s-zGBmDHDprqgLopEf6U5bq3LCopu7GwE8_dq749eJUk5BRUGUoR3Bt9kyqDJvDXLbKGpVFHGkuN3DbctbHLqgB0p0q5ac9uu2jrmKWgFgqMpiL_yAfGzthGR5r0ffTmymTrDOWR5aB54RQWwrsquuSJUh1_w5Sm4NC-ycAzX5BK5VO5Kq2Fof7arGcV" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pCaU9ESTFZVEkzT1RJd09ETmhOekZrTURBd05qWXhaVE00T0RVNU4ySTNPREF4WldVNFpXWTBZbVl4TURKbU5XTVNDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4LXYzLmh0bWwmb3BpPTEwMzEzNTA1MA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=ssjZiBXkl2TuKuboXDbQcDYKS_d1-n-OHAHo3mjVqeGd-mgsvjI7iX9d0NxBV7JDK2uhx7ELsZR_QHUUNPYF2grVsn2Y4-pzqbiHAs8Hr9TgYIquYkYHAEREwpwV3UKyn9eVrGVI0hh_VfSJpuY7gIcLQvHbY9I_ZLvBsHKiDpdbxxqCcvpb1DihBtqyKnZNp3gB5O5PBfBZnVmf0T61latkzQC9A4ettKdWuUvCzzG5-4oBT-WoTCxri1wBUyAyr6SNzJUHyLS1UYG0jsuRw1bHE5-5M_Q7msoCzAFG_oMbF1cUfbwHGVNbgz9yds4L" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBME1ETTVZVFE0WWpkbE9USmhaRE14TURBd05qWXhaVE01WkRneE5HWXhZVEF5WldZeFlqaGhZV013TVROak1EY1NDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4Lmh0bWwmb3BpPTEwMzEzNTA1MA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #090d16;
@@ -2415,6 +2415,20 @@
       if ($('#opModal')?.classList.contains('open')) updateOpModalPreview();
       return promise;
     }
+
+    try {
+      const savedNCache = JSON.parse(localStorage.getItem(FINNHUB_CACHE_STORAGE) || 'null');
+      if (savedNCache && typeof savedNCache === 'object') {
+        noticiasCache = {
+          fetchedAt: savedNCache.fetchedAt || null,
+          earnings: savedNCache.earnings || {}
+        };
+      }
+      const savedACache = JSON.parse(localStorage.getItem(AGENDA_CACHE_STORAGE) || 'null');
+      if (savedACache && Array.isArray(savedACache.events)) {
+        agendaCache = savedACache;
+      }
+    } catch (e) {}
 
     let pendingVolAutoRan = false;
     let isBatchFetchingPendingVol = false;
