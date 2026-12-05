@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Controle de Operações | Mercado Americano (US$)</title>
-  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=sF7SrGTXwRvPsut0lGC-7s5wAjS2w37cbMSVi3P0Aggwj7MlC-aStLv-KEjaxK-XYY9Pw21VN7amzDqB2qypl-ygVhL6DsVmIK0yEQQ9sYwTKP0lt0DB5mgBzXWkBYX1MCYc8Mb1zeiMoPwBwdL__6tpI_MV_i44vGn1AYE9X_T-66o5k0pb_4eIQLnYGp1FRcmAxWMuoK56Feg3TgTm-XthZ6g8ni0RMewTkMtfl-qnsWYHRmvm8OSsub2cvYWk8b3M6I5q9-4I3vtvwupl7JG7JfM-C9ArHjyFr3O60LQwKYOEQ2GXHmc-9EVCCEGI" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBeU1tVm1NR0V6TURRMk1UVTVNMkUwTURBd05qWXhaVE5pTjJVeVltVmpNakE0TkRReE1EUXlZV015TkdWaU5XTVNDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4Lmh0bWwmb3BpPTEwMzEzNTA1MA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=QCRsLVcKrqXo91DJGi9U5kFltvHkKdWWV02nQmXy07QBkxXds_3yL1pFJy6XA6iOj_nHPy29nnQq8z9QArJrkn5hLMICVG9opsnh4zyy0-5iwsgcHHukMf2ublTIuiEhzW_3ZiHFNlTtbtk9y7LNlA8bpy3Cly295Vf0KXE04gKmFJxMpc4hAWS5PFTe5zca4k6PGCClZRqWu0DzZAv60gb5aIHG_z71bQRoQi5hXrUXVpQxNE-mXNdmGszbrm9-6J6HcVcYgjOtoDfMPLnXzfzIZ4SK126jlDQsAcVu9bOrDxoHDyJWe-JzkMrW_XjkF19seReWAVu3Bny2XEP39Q" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBMFpEYzNZakV4TjJFNE5UY3paV1ExTURBd05qWXhaVEpsTlRVeE5EVmhNakF4WldVNFpHVmtPR014WldJeFpEZ1NDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4X3Byb250by5odG1sJm9waT0xMDMxMzUwNTA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #090d16;
@@ -930,7 +930,12 @@
       <button class="nav-btn" id="btnSideTestAlert" style="color:var(--orange)">
         <span class="nav-left">🔔 Testar Alerta (Som/Win)</span>
       </button>
-
+      <button class="nav-btn" id="btnSidePickPrices" style="color:var(--muted)">
+        <span class="nav-left">📂 Trocar arquivo de preços</span>
+      </button>
+      <button class="nav-btn" id="btnSidePastePrices" style="color:var(--yellow)">
+        <span class="nav-left">📋 Colar Preços (Ctrl+V)</span>
+      </button>
       <button class="nav-btn" id="btnSideExport" style="color:var(--muted)">
         <span class="nav-left">⬇️ Exportar Cópia (.xlsx)</span>
       </button>
@@ -1368,14 +1373,12 @@
         <!-- ===================== 8. DADOS (PREÇOS ATUAIS) ===================== -->
         <div class="view" id="view-dados">
           <div class="filter-bar">
-            <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-              <div class="section-title" style="margin:0">📡 Tabela de Preços Atuais</div>
-              <span class="badge badge-muted" id="dadosPriceCountBadge" title="Ativos com preço atual preenchido">Preços: 0/0</span>
-              <span class="badge badge-muted" id="dadosVolCountBadge" title="Ativos com volatilidade semanal preenchida">Volatilidade: 0/0</span>
-            </div>
+            <div class="section-title" style="margin:0">📡 Tabela de Preços Atuais (ActivTrades / RTD)</div>
             <div class="actions">
               <input type="text" id="dadosSearch" placeholder="🔍 Filtrar ticker..." style="width:170px" />
-              <button class="btn" id="btnFetchPendingAtr" title="Atualizar volatilidade semanal em sequência para os ativos Aguardando Entrada (em branco ou > 6 dias / obrigatório no sábado)">🔋 Volatilidade (Pendentes)</button>
+              <button class="btn" id="btnFetchPendingAtr" title="Buscar ATR(14) semanal sob demanda para as ordens Aguardando Entrada">🔋 ATR (Pendentes)</button>
+              <button class="btn cyan" id="btnDadosImport">📡 Importar Planilha de Preços</button>
+              <button class="btn" id="btnDadosPaste">📋 Colar do Excel (Ctrl+V)</button>
               <button class="btn primary" id="btnAddTicker">➕ Novo Ativo</button>
             </div>
           </div>
@@ -1383,7 +1386,7 @@
             <table id="tblDados">
               <thead>
                 <tr>
-                  <th>Ativo</th><th class="num">Preço Atual (US$)</th><th class="num">Variação (%)</th><th class="num">Volatilidade Sem. (%)</th><th>Ações</th>
+                  <th>Ativo</th><th class="num">Preço Atual (US$)</th><th class="num">Variação (%)</th><th class="num">ATR Sem. (%)</th><th>Ações</th>
                 </tr>
               </thead>
               <tbody></tbody>
@@ -1550,7 +1553,7 @@
           <div><div class="cp-label">Stop (%)</div><div class="cp-val" id="pvStopPct">—</div></div>
           <div><div class="cp-label">Risco Total ($)</div><div class="cp-val negative" id="pvRisco">—</div></div>
           <div><div class="cp-label">Lucro Potencial ($)</div><div class="cp-val positive" id="pvLucro">—</div></div>
-          <div><div class="cp-label" style="font-size:9.8px;letter-spacing:0.2px;white-space:nowrap">Volatilidade Média <button type="button" id="btnRefreshModalAtr" title="Atualizar volatilidade semanal deste ativo" style="background:none;border:none;color:var(--cyan);cursor:pointer;font-size:11px;padding:0 1px;vertical-align:middle">🔄</button></div><div class="cp-val" id="pvViabilidade" style="display:flex;align-items:center;gap:6px;min-height:22px">—</div></div>
+          <div><div class="cp-label">Viabilidade (1m) <button type="button" id="btnRefreshModalAtr" title="Buscar/Atualizar ATR(14) semanal deste ativo" style="background:none;border:none;color:var(--cyan);cursor:pointer;font-size:11px;padding:0 2px;vertical-align:middle">🔄</button></div><div class="cp-val" id="pvViabilidade" style="display:flex;align-items:center;gap:6px;min-height:22px">—</div></div>
         </div>
       </div>
       <div class="modal-footer">
@@ -2130,95 +2133,9 @@
       return Math.abs(v) < 0.005 ? 0 : v;
     }
 
-    const VOL_VIABILITY_LIMIT = 1.5;
-    const VOL_MAX_AGE_MS = 6 * 24 * 60 * 60 * 1000;
-    const VOL_LAST_RUN_KEY = 'trade_control_vol_last_run_v1';
+    const ATR_VIABILITY_LIMIT = 1.5;
+    const ATR_REFRESH_MS = 7 * 24 * 60 * 60 * 1000;
     const atrInFlight = new Map();
-
-    function getVolTooltipMessage(viable) {
-      return viable
-        ? 'Alvo de acordo com a volatilidade do ativo. ( Prazo 30 dias )'
-        : 'Alvo muito longo para a volatilidade do ativo ( Prazo 30 dias )';
-    }
-
-    function getLastVolRunInfo() {
-      try {
-        const raw = JSON.parse(localStorage.getItem(VOL_LAST_RUN_KEY) || 'null');
-        if (raw && raw.ts) return raw;
-      } catch (e) {}
-      let latestTs = null;
-      let latestTicker = '';
-      Object.entries(state.dados || {}).forEach(([tk, d]) => {
-        if (toNum(d?.atrSemanal) > 0 && d?.atrUpdatedAt) {
-          const ts = Number(d.atrUpdatedAt);
-          if (isFinite(ts) && ts > 0 && (!latestTs || ts > latestTs)) {
-            latestTs = ts;
-            latestTicker = tk;
-          }
-        }
-      });
-      return latestTs ? { ts: latestTs, count: 1, sampleTicker: latestTicker } : null;
-    }
-
-    function recordVolRunInfo(count, sampleTicker = '') {
-      const info = { ts: Date.now(), count: Number(count) || 0, sampleTicker: sampleTicker || '' };
-      try {
-        localStorage.setItem(VOL_LAST_RUN_KEY, JSON.stringify(info));
-      } catch (e) {}
-      return info;
-    }
-
-    function isSaturdayInSP(dateObj = new Date()) {
-      try {
-        const wd = new Intl.DateTimeFormat('en-US', {
-          timeZone: 'America/Sao_Paulo',
-          weekday: 'short'
-        }).format(dateObj);
-        return wd === 'Sat';
-      } catch (e) {
-        return dateObj.getDay() === 6;
-      }
-    }
-
-    function getSPDateKey(dateObj = new Date()) {
-      try {
-        const parts = new Intl.DateTimeFormat('en-US', {
-          timeZone: 'America/Sao_Paulo',
-          year: 'numeric', month: '2-digit', day: '2-digit'
-        }).formatToParts(dateObj);
-        const map = {};
-        parts.forEach(p => { if (p.type !== 'literal') map[p.type] = p.value; });
-        return `${map.year}-${map.month}-${map.day}`;
-      } catch (e) {
-        return todayISO();
-      }
-    }
-
-    function needsVolUpdate(entry, { force = false, allowSaturdayCycle = false } = {}) {
-      if (force) return true;
-      const val = toNum(entry?.atrSemanal);
-      if (val === null || val <= 0) return true;
-
-      const updTs = Number(entry?.atrUpdatedAt || 0);
-      if (!updTs || !isFinite(updTs) || updTs <= 0) {
-        return true;
-      }
-
-      const ageMs = Date.now() - updTs;
-      if (ageMs > VOL_MAX_AGE_MS) {
-        return true;
-      }
-
-      if (allowSaturdayCycle && isSaturdayInSP(new Date())) {
-        const updDayKey = getSPDateKey(new Date(updTs));
-        const todayKey = getSPDateKey(new Date());
-        if (updDayKey !== todayKey && ageMs >= (5 * 24 * 60 * 60 * 1000)) {
-          return true;
-        }
-      }
-
-      return false;
-    }
 
     function toYahooSymbol(tk) {
       let clean = String(tk || '').trim().toUpperCase().replace(/[-.]US$/, '');
@@ -2241,16 +2158,16 @@
         ? (Math.abs(gn - ent) / ent) * 100
         : null;
       if (atrPct === null || alvoPct === null || alvoPct <= 0) {
-        return { atrPct, alvoPct, ratio: null, viable: null, message: '' };
+        return { atrPct, alvoPct, ratio: null, viable: null, label: '' };
       }
       const ratio = alvoPct / atrPct;
-      const viable = ratio <= VOL_VIABILITY_LIMIT;
+      const viable = ratio <= ATR_VIABILITY_LIMIT;
       return {
         atrPct,
         alvoPct,
         ratio,
         viable,
-        message: getVolTooltipMessage(viable)
+        label: viable ? 'Possível' : 'Improvável'
       };
     }
 
@@ -2277,7 +2194,8 @@
       if (!op) return '';
       const v = evalAtrViability(op.ativo, op.entrada, op.gain);
       if (v.ratio === null) return '';
-      return `<span class="viab-battery" title="${v.message}">${getBatterySVG(v.viable, false)}</span>`;
+      const tip = `${v.label} (~1 mês) • Alvo: ${fmt(v.alvoPct, 2)}% | ATR(14) sem.: ${fmt(v.atrPct, 2)}% | Razão: ${fmt(v.ratio, 2)}x (limite ${fmt(ATR_VIABILITY_LIMIT, 2)}x)`;
+      return `<span class="viab-battery" title="${tip}">${getBatterySVG(v.viable, false)}</span>`;
     }
 
     function calcWilderAtr14Pct(highs, lows, closes) {
@@ -2322,15 +2240,15 @@
       }
     }
 
-    async function fetchWeeklyAtrForTicker(rawTicker, opts = {}) {
-      const force = Boolean(opts.force);
-      const allowSaturdayCycle = Boolean(opts.allowSaturdayCycle);
-      const recordRun = opts.recordRun !== false;
+    async function fetchWeeklyAtrForTicker(rawTicker, force = false) {
       const tk = String(rawTicker || '').trim().toUpperCase();
       if (!tk || ['USATEC', 'USA500', 'USAIND'].includes(tk)) return null;
 
       const existing = state.dados[tk];
-      if (!needsVolUpdate(existing, { force, allowSaturdayCycle })) {
+      if (!force && existing && toNum(existing.atrSemanal) > 0 && existing.atrUpdatedAt && (Date.now() - existing.atrUpdatedAt) < ATR_REFRESH_MS) {
+        return Number(existing.atrSemanal);
+      }
+      if (!force && existing && toNum(existing.atrSemanal) > 0 && !existing.atrUpdatedAt) {
         return Number(existing.atrSemanal);
       }
       if (atrInFlight.has(tk)) return atrInFlight.get(tk);
@@ -2338,6 +2256,7 @@
       const promise = (async () => {
         let atrPct = null;
 
+        // 1. Preferência: buscar via Google Apps Script (sem bloqueio de CORS do navegador)
         if (typeof window.fetchWeeklyAtrCloud === 'function') {
           try {
             const cloudAtr = await window.fetchWeeklyAtrCloud(tk);
@@ -2369,6 +2288,7 @@
           } catch (e) {}
         }
 
+        // Fallback Finnhub weekly candles (se a chave suportar /stock/candle)
         if (atrPct === null) {
           const key = (state.finnhubKey || ($('#finnhubKeyInput')?.value || '').trim() || localStorage.getItem('trade_control_finnhub_key') || '').trim();
           if (key) {
@@ -2390,15 +2310,11 @@
         }
 
         if (atrPct !== null && atrPct > 0) {
-          const nowTs = Date.now();
           if (!state.dados[tk]) {
-            state.dados[tk] = { preco: null, variacao: 0, atrSemanal: atrPct, atrUpdatedAt: nowTs };
+            state.dados[tk] = { preco: null, variacao: 0, atrSemanal: atrPct, atrUpdatedAt: Date.now() };
           } else {
             state.dados[tk].atrSemanal = atrPct;
-            state.dados[tk].atrUpdatedAt = nowTs;
-          }
-          if (recordRun) {
-            recordVolRunInfo(1, tk);
+            state.dados[tk].atrUpdatedAt = Date.now();
           }
           state.dirty = true;
           saveCache();
@@ -2416,98 +2332,32 @@
       return promise;
     }
 
-    try {
-      const savedNCache = JSON.parse(localStorage.getItem(FINNHUB_CACHE_STORAGE) || 'null');
-      if (savedNCache && typeof savedNCache === 'object') {
-        noticiasCache = {
-          fetchedAt: savedNCache.fetchedAt || null,
-          earnings: savedNCache.earnings || {}
-        };
-      }
-      const savedACache = JSON.parse(localStorage.getItem(AGENDA_CACHE_STORAGE) || 'null');
-      if (savedACache && Array.isArray(savedACache.events)) {
-        agendaCache = savedACache;
-      }
-    } catch (e) {}
-
-    let pendingVolAutoRan = false;
-    let isBatchFetchingPendingVol = false;
-
-    async function fetchAtrForPendingOps(opts = {}) {
-      const silent = Boolean(opts.silent);
-      const force = opts.force !== undefined ? Boolean(opts.force) : true;
-      const allowSaturdayCycle = Boolean(opts.allowSaturdayCycle);
-
-      if (isBatchFetchingPendingVol) return 0;
-
+    async function fetchAtrForPendingOps() {
       const pendingTickers = [...new Set(
         state.ops.map(enrichOp).filter(o => o.isPending && o.ativo).map(o => o.ativo)
-      )].filter(tk => needsVolUpdate(state.dados[tk], { force, allowSaturdayCycle }));
-
+      )];
       if (!pendingTickers.length) {
-        if (!silent) {
-          const satMsg = isSaturdayInSP() ? ' (volatilidade deste sábado já atualizada)' : ' (em branco ou > 6 dias)';
-          toast(`Nenhuma volatilidade pendente de atualização${satMsg}.`, 'info');
-        }
-        return 0;
-      }
-
-      isBatchFetchingPendingVol = true;
-      const btn = $('#btnFetchPendingAtr');
-      const prevTxt = btn ? btn.textContent : '';
-      let okCount = 0;
-
-      try {
-        for (let idx = 0; idx < pendingTickers.length; idx++) {
-          const tk = pendingTickers[idx];
-          if (btn) {
-            btn.disabled = true;
-            btn.textContent = `⏳ ${idx + 1}/${pendingTickers.length} (${tk})...`;
-          }
-          const val = await fetchWeeklyAtrForTicker(tk, { force: true, recordRun: false });
-          if (val !== null) okCount++;
-          if (idx < pendingTickers.length - 1) {
-            await new Promise(r => setTimeout(r, 350));
-          }
-        }
-
-        if (okCount > 0) {
-          recordVolRunInfo(okCount, pendingTickers[pendingTickers.length - 1]);
-          renderAll();
-        }
-
-        if (!silent) {
-          if (okCount > 0) {
-            toast(`🔋 Volatilidade semanal atualizada em sequência para ${okCount}/${pendingTickers.length} ativo(s)!`);
-          } else {
-            toast('Não foi possível obter a volatilidade semanal agora. Você pode preenchê-la na coluna Volatilidade Sem. (%).', 'warn');
-          }
-        }
-      } finally {
-        isBatchFetchingPendingVol = false;
-        if (btn) {
-          btn.disabled = false;
-          btn.textContent = prevTxt || '🔋 Volatilidade (Pendentes)';
-        }
-      }
-      return okCount;
-    }
-
-    function maybeAutoFetchPendingVol() {
-      if (pendingVolAutoRan || isBatchFetchingPendingVol) return;
-      if ($('#content')?.style.display === 'none') return;
-      const satCycle = isSaturdayInSP();
-      const hasDue = state.ops.map(enrichOp).some(o =>
-        o.isPending && o.ativo && needsVolUpdate(state.dados[o.ativo], { force: false, allowSaturdayCycle: satCycle })
-      );
-      if (!hasDue) {
-        pendingVolAutoRan = true;
+        toast('Nenhuma ordem em Aguardando Entrada para consultar ATR.', 'info');
         return;
       }
-      pendingVolAutoRan = true;
-      setTimeout(() => {
-        fetchAtrForPendingOps({ silent: true, force: false, allowSaturdayCycle: satCycle });
-      }, 450);
+      const btn = $('#btnFetchPendingAtr');
+      const prevTxt = btn ? btn.textContent : '';
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ Buscando ATR...'; }
+      let okCount = 0;
+      try {
+        for (const tk of pendingTickers) {
+          const val = await fetchWeeklyAtrForTicker(tk, true);
+          if (val !== null) okCount++;
+          await new Promise(r => setTimeout(r, 250));
+        }
+        if (okCount > 0) {
+          toast(`🔋 ATR(14) semanal atualizado para ${okCount}/${pendingTickers.length} ativo(s) pendente(s)!`);
+        } else {
+          toast('Não foi possível obter o ATR(14) semanal agora. Você pode preenchê-lo manualmente na coluna ATR Sem. (%).', 'warn');
+        }
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = prevTxt; }
+      }
     }
 
     function getStalePriceBadgeHTML(ativo) {
@@ -3683,31 +3533,9 @@
     function renderDados() {
       const q = ($('#dadosSearch').value || '').trim().toUpperCase();
       const keys = Object.keys(state.dados).sort().filter(k => !q || k.includes(q));
-      const totalCount = keys.length;
-      let filledPriceCount = 0;
-      let filledVolCount = 0;
-      keys.forEach(k => {
-        const d = state.dados[k] || {};
-        const p = toNum(d.preco);
-        if (p !== null && p > 0) filledPriceCount++;
-        const vSem = toNum(d.atrSemanal);
-        if (vSem !== null && vSem > 0) filledVolCount++;
-      });
-
-      const priceBadge = $('#dadosPriceCountBadge');
-      if (priceBadge) {
-        priceBadge.textContent = `Preços: ${filledPriceCount}/${totalCount}`;
-        priceBadge.className = 'badge ' + (totalCount > 0 && filledPriceCount === totalCount ? 'badge-green' : 'badge-muted');
-      }
-      const volBadge = $('#dadosVolCountBadge');
-      if (volBadge) {
-        volBadge.textContent = `Volatilidade: ${filledVolCount}/${totalCount}`;
-        volBadge.className = 'badge ' + (totalCount > 0 && filledVolCount === totalCount ? 'badge-blue' : 'badge-muted');
-      }
-
       const tb = $('#tblDados tbody');
       if (!keys.length) {
-        tb.innerHTML = '<tr><td colspan="5" class="empty-row">Nenhum ativo encontrado. Clique em "+ Novo Ativo" para cadastrar.</td></tr>';
+        tb.innerHTML = '<tr><td colspan="5" class="empty-row">Nenhum ativo encontrado. Importe sua planilha de preços ou cole do Excel.</td></tr>';
         return;
       }
       tb.innerHTML = keys.map(k => {
@@ -3718,7 +3546,7 @@
           <td><strong>${k}</strong></td>
           <td class="num"><input type="number" step="0.01" value="${d.preco ?? ''}" style="width:120px;text-align:center" onchange="updateTickerPrice('${k}', this.value)" /></td>
           <td class="num ${valCls(v)}">${v !== null ? `${v > 0 ? '+' : ''}${fmt(v, 2)}%` : '—'}</td>
-          <td class="num"><input type="number" step="0.01" value="${atrVal !== null ? atrVal : ''}" placeholder="—" style="width:92px;text-align:center" title="Volatilidade semanal em % (ATR 14)" onchange="updateTickerAtr('${k}', this.value)" /></td>
+          <td class="num"><input type="number" step="0.01" value="${atrVal !== null ? atrVal : ''}" placeholder="—" style="width:92px;text-align:center" title="ATR(14) semanal em %" onchange="updateTickerAtr('${k}', this.value)" /></td>
           <td><button class="btn sm danger" onclick="deleteTicker('${k}')">🗑️</button></td>
         </tr>`;
       }).join('');
@@ -3933,7 +3761,7 @@
       updateOpModalPreview();
       $('#opModal').classList.add('open');
       if (data.ativo) {
-        fetchWeeklyAtrForTicker(data.ativo, { force: false, allowSaturdayCycle: isSaturdayInSP() });
+        fetchWeeklyAtrForTicker(data.ativo, false);
       }
     }
 
@@ -3993,15 +3821,16 @@
         if (!ativoModal) {
           pvViab.innerHTML = '—';
         } else if (atrInFlight.has(ativoModal)) {
-          pvViab.innerHTML = '<span class="muted" style="font-size:12px">⏳...</span>';
+          pvViab.innerHTML = '<span class="muted" style="font-size:12px">⏳ ATR...</span>';
         } else {
           const v = evalAtrViability(ativoModal, entrada, gain);
           if (v.ratio !== null) {
-            pvViab.innerHTML = `<span class="viab-battery" style="margin-left:0" title="${v.message}">${getBatterySVG(v.viable, true)}</span><span class="muted" style="font-size:12px;font-weight:700" title="${v.message}">${fmt(v.atrPct, 1)}%</span>`;
+            const tip = `${v.label} (~1 mês) • Alvo: ${fmt(v.alvoPct, 2)}% | ATR(14) sem.: ${fmt(v.atrPct, 2)}% | Razão: ${fmt(v.ratio, 2)}x (limite ${fmt(ATR_VIABILITY_LIMIT, 2)}x)`;
+            pvViab.innerHTML = `<span class="viab-battery" style="margin-left:0" title="${tip}">${getBatterySVG(v.viable, true)}</span><span class="muted" style="font-size:11.5px;font-weight:600" title="${tip}">${fmt(v.atrPct, 1)}%</span>`;
           } else if (v.atrPct !== null) {
-            pvViab.innerHTML = `<span class="muted" style="font-size:12px;font-weight:700" title="Preencha Entrada e Alvo (Gain) para avaliar a volatilidade">${fmt(v.atrPct, 1)}%</span>`;
+            pvViab.innerHTML = `<span class="muted" style="font-size:12px" title="Preencha Entrada e Alvo (Gain) para avaliar viabilidade">ATR ${fmt(v.atrPct, 1)}%</span>`;
           } else {
-            pvViab.innerHTML = '<span class="muted" style="font-size:12px" title="Clique em 🔄 para buscar a volatilidade semanal">—</span>';
+            pvViab.innerHTML = '<span class="muted" style="font-size:12px" title="Clique em 🔄 para buscar o ATR(14) semanal">—</span>';
           }
         }
       }
@@ -4011,9 +3840,9 @@
     $('#btnRefreshModalAtr')?.addEventListener('click', async () => {
       const tk = ($('#fAtivo').value || '').trim().toUpperCase();
       if (!tk) { toast('Informe o ativo primeiro.', 'warn'); return; }
-      const val = await fetchWeeklyAtrForTicker(tk, { force: true });
-      if (val !== null) toast(`🔋 Volatilidade semanal de ${tk}: ${fmt(val, 2)}%`);
-      else toast(`Não foi possível obter a volatilidade semanal de ${tk}.`, 'warn');
+      const val = await fetchWeeklyAtrForTicker(tk, true);
+      if (val !== null) toast(`🔋 ATR(14) semanal de ${tk}: ${fmt(val, 2)}%`);
+      else toast(`Não foi possível obter o ATR(14) semanal de ${tk}.`, 'warn');
     });
 
     ['fAtivo','fTipo','fEntrada','fLoss','fGain','fStopIni','fQtd','fSpread'].forEach(id => {
@@ -4024,7 +3853,7 @@
           if (opModalAtrTimer) clearTimeout(opModalAtrTimer);
           const tkNow = ($('#fAtivo').value || '').trim().toUpperCase();
           if (tkNow.length >= 1) {
-            opModalAtrTimer = setTimeout(() => fetchWeeklyAtrForTicker(tkNow, { force: false, allowSaturdayCycle: isSaturdayInSP() }), 650);
+            opModalAtrTimer = setTimeout(() => fetchWeeklyAtrForTicker(tkNow, false), 650);
           }
         }
         if (id === 'fStopIni') {
@@ -4787,9 +4616,6 @@
         $('#view-' + currentView).classList.add('active');
         $('#pageTitle').textContent = viewTitles[currentView];
         $('#sidebar').classList.remove('open');
-        if (currentView === 'aguardando' || currentView === 'painel') {
-          maybeAutoFetchPendingVol();
-        }
         // Agenda e Balanços atualizam somente quando o usuário clicar no botão
       });
     });
@@ -4910,7 +4736,7 @@
     $('#btnImportPricesTop').addEventListener('click', () => updatePricesFromDados(false));
     $('#btnAutoPricesTop').addEventListener('click', toggleAutoPrices);
     $('#btnSidePickPrices').addEventListener('click', () => updatePricesFromDados(true));
-    $('#btnFetchPendingAtr')?.addEventListener('click', () => fetchAtrForPendingOps({ silent: false, force: true }));
+    $('#btnFetchPendingAtr')?.addEventListener('click', fetchAtrForPendingOps);
     $('#btnDadosImport').addEventListener('click', () => updatePricesFromDados(false));
     $('#filePricesInput').addEventListener('change', e => {
       if (e.target.files.length) importPricesFile(e.target.files[0]);
@@ -4937,7 +4763,8 @@
       $('#swTaxa').value = '8.5';
       updateSwapCalc();
     });
-
+    $('#btnSidePastePrices').addEventListener('click', openPasteModal);
+    $('#btnDadosPaste').addEventListener('click', openPasteModal);
 
     let tkLookupTimer = null;
     let tkLookupAbort = null;
@@ -5565,10 +5392,8 @@
     const FINNHUB_CACHE_STORAGE = 'trade_control_finnhub_cache_v1';
     const AGENDA_CACHE_STORAGE = 'trade_control_agenda_cache_v2';
     let agendaFilter = 'all';
-    var noticiasCache = window.noticiasCache || { fetchedAt: null, earnings: {} };
-    window.noticiasCache = noticiasCache;
-    var agendaCache = window.agendaCache || { fetchedAt: null, today: null, tomorrow: null, source: null, events: [] };
-    window.agendaCache = agendaCache;
+    let noticiasCache = { fetchedAt: null, earnings: {} };
+    let agendaCache = { fetchedAt: null, today: null, tomorrow: null, source: null, events: [] };
 
     try {
       const savedKey = state.finnhubKey || localStorage.getItem(FINNHUB_KEY_STORAGE) || '';
@@ -6557,6 +6382,8 @@
       // 1. Atualiza textos e oculta botões exclusivos de arquivo local
       const btnLoad = document.querySelector('#btnLoadMain');
       if (btnLoad) btnLoad.style.display = 'none';
+      const btnPick = document.querySelector('#btnSidePickPrices');
+      if (btnPick) btnPick.style.display = 'none';
 
       const btnPrices = document.querySelector('#btnImportPricesTop');
       if (btnPrices) btnPrices.textContent = '📡 Atualizar Preços (Finnhub)';
@@ -6647,14 +6474,10 @@
           if (badge) {
             badge.style.display = 'inline-flex';
             badge.textContent = `📡 Atualização: ${fetchedAt}`;
-            const volInfo = getLastVolRunInfo();
-            const volSuffix = volInfo
-              ? ` • Volatilidade semanal: ${new Date(volInfo.ts).toLocaleString('pt-BR')}`
-              : ' • Volatilidade semanal: ainda não consultada';
             if (plan.hasRotation) {
-              badge.title = `Atualização de preços às ${fetchedAt} (${gotCount}/${plan.totalAll} • rodízio • ${idxCount}/3 índ.) • Lote: ${gotCount}/${reqCount} (${plan.priorityCount} abertas/aguardando + ${plan.selectedRestCount}/${plan.restCount} no rodízio • ciclo em ${plan.roundsForFullCycle} rodadas) • Índices (${idxRes.source}): ${idxCount}/3${volSuffix}`;
+              badge.title = `Atualização de preços às ${fetchedAt} (${gotCount}/${plan.totalAll} • rodízio • ${idxCount}/3 índ.) • Lote: ${gotCount}/${reqCount} (${plan.priorityCount} abertas/aguardando + ${plan.selectedRestCount}/${plan.restCount} no rodízio • ciclo em ${plan.roundsForFullCycle} rodadas) • Índices (${idxRes.source}): ${idxCount}/3`;
             } else {
-              badge.title = `Atualização de preços às ${fetchedAt} (${gotCount}/${reqCount} • ${idxCount}/3 índ.) • Índices (${idxRes.source}): ${idxCount}/3${volSuffix}`;
+              badge.title = `Atualização de preços às ${fetchedAt} (${gotCount}/${reqCount} • ${idxCount}/3 índ.) • Índices (${idxRes.source}): ${idxCount}/3`;
             }
           }
           state.lastUpdate = new Date().toLocaleString('pt-BR');
@@ -6993,7 +6816,6 @@
           showApp();
           renderAll();
           updateCloudAutoUI();
-          maybeAutoFetchPendingVol();
           toast(`☁️ Planilha carregada: ${state.ops.length} operações.`);
 
           // Atualiza Agenda & Balanços automaticamente 1x na abertura (depois só quando clicar)
