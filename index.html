@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Controle de Operações | Mercado Americano (US$)</title>
-  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=350HDUHY6-Wz9Ui7iIB7gvaQvgMn9MtRQkf6PbpWVptKtLRggT3eKILAZXvpsT_twXum63Uo6wKdhGd_tSj28syQoK3SXIfNZCEXO4lqlK1k5aieg37ugfjyz580Pl7qNLTPLIbbpfFc-F_FUlAkoF01ZTWitTHveNqV6L4VNx8-J-a07v3uFCD_l2y5GrwKCKFXFAaxQzNaru3b6P4UzFOYQucztKnIs3zmLMq0twgD1xvRyl6QRXsq51xsijM97_0kP8uhXCY0uXwYc-U3277Azj734x7eBmN6EolNqfRn-vT_YeGH7K9GjnWvdKYG" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pBMU9EaG1NMkptWm1GbVpqazBZemcxTURBd05qWXhaVFJtTWpobE1ESmhPVEF4WldVNVlUWmpPVFF5TlRGalpEZ1NDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4Lmh0bWwmb3BpPTEwMzEzNTA1MA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=jEv7dCWTTa809oExQd4JWTf6l2-b4QPsdElbW6zYm-ySXcDf80GjlfqJMvx3wqLjlqwmPG-3TfNsQDQVrVhApj7iIT9d1iegFgjyw311xwuB0PDF6fe1-304pyvFG2nxc2vrWOoSntvYIHWaoRkB1G4-pKeTBdKxpBa-HmfW-z5iUY5WkoubFGNTsVO3NHKNPK8pmpqpimItYLvAafEJFaSpGfQjNgFFRUmGoXX461nl-wyO_rqustFC_DqzOCxZrOzgK-2adQVhxxBT46wtDwcxmxhwmLGMkbglCKBLXbSi-NwX0SVl7Vck9OfqVuYR" charset="UTF-8"></script><link rel="stylesheet" crossorigin="anonymous" href="https://gc.kis.v2.scr.kaspersky-labs.com/E3E8934C-235A-4B0E-825A-35A08381A191/abn/main.css?attr=aHR0cHM6Ly9jb250cmlidXRpb24udXNlcmNvbnRlbnQuZ29vZ2xlLmNvbS9kb3dubG9hZD9jPUNneGlZWEprWDNOMGIzSmhaMlVTVUJJTmNtVnpjRzl1YzJWZlpHRjBZUm9fQ2pCbU9EWmhaamhpTURGak16STRNRFU0TURBd05qWXhaVFV4Wm1JM1pHTTVNekF5WldZeFlqSTJZVGN3TUdaaU1HTVNDeElIRVA3TnRKcVhFaGdCJmZpbGVuYW1lPWluZGV4Lmh0bWwmb3BpPTEwMzEzNTA1MA"/><script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #090d16;
@@ -2444,22 +2444,33 @@
 
     let pendingVolAutoRan = false;
     let isBatchFetchingPendingVol = false;
+    const VOL_EXTRA_BATCH_SIZE = 5;
 
     async function fetchAtrForPendingOps(opts = {}) {
       const silent = Boolean(opts.silent);
-      const force = opts.force !== undefined ? Boolean(opts.force) : true;
-      const allowSaturdayCycle = Boolean(opts.allowSaturdayCycle);
+      const force = opts.force !== undefined ? Boolean(opts.force) : false;
+      const allowSaturdayCycle = opts.allowSaturdayCycle !== undefined ? Boolean(opts.allowSaturdayCycle) : isSaturdayInSP();
+      const extraBatchSize = opts.extraBatchSize !== undefined ? Number(opts.extraBatchSize) : VOL_EXTRA_BATCH_SIZE;
 
       if (isBatchFetchingPendingVol) return 0;
 
-      const pendingTickers = [...new Set(
+      const excludedIdx = new Set(['USATEC', 'USA500', 'USAIND']);
+      const pendingDue = [...new Set(
         state.ops.map(enrichOp).filter(o => o.isPending && o.ativo).map(o => o.ativo)
-      )].filter(tk => needsVolUpdate(state.dados[tk], { force, allowSaturdayCycle }));
+      )].filter(tk => !excludedIdx.has(tk) && needsVolUpdate(state.dados[tk], { force, allowSaturdayCycle }));
 
-      if (!pendingTickers.length) {
+      const pendingSet = new Set(pendingDue);
+      const otherDue = Object.keys(state.dados || {})
+        .sort()
+        .filter(tk => !excludedIdx.has(tk) && !pendingSet.has(tk) && needsVolUpdate(state.dados[tk], { force, allowSaturdayCycle }))
+        .slice(0, Math.max(0, extraBatchSize));
+
+      const queueTickers = [...pendingDue, ...otherDue];
+
+      if (!queueTickers.length) {
         if (!silent) {
-          const satMsg = isSaturdayInSP() ? ' (volatilidade deste sábado já atualizada)' : ' (em branco ou > 6 dias)';
-          toast(`Nenhuma volatilidade pendente de atualização${satMsg}.`, 'info');
+          const satMsg = isSaturdayInSP() ? ' (todos já atualizados neste sábado ou dentro de 6 dias)' : ' (todos atualizados há menos de 6 dias)';
+          toast(`Nenhuma volatilidade precisa ser atualizada${satMsg}.`, 'info');
         }
         return 0;
       }
@@ -2470,27 +2481,28 @@
       let okCount = 0;
 
       try {
-        for (let idx = 0; idx < pendingTickers.length; idx++) {
-          const tk = pendingTickers[idx];
+        for (let idx = 0; idx < queueTickers.length; idx++) {
+          const tk = queueTickers[idx];
           if (btn) {
             btn.disabled = true;
-            btn.textContent = `⏳ ${idx + 1}/${pendingTickers.length} (${tk})...`;
+            btn.textContent = `⏳ ${idx + 1}/${queueTickers.length} (${tk})...`;
           }
           const val = await fetchWeeklyAtrForTicker(tk, { force: true, recordRun: false });
           if (val !== null) okCount++;
-          if (idx < pendingTickers.length - 1) {
+          if (idx < queueTickers.length - 1) {
             await new Promise(r => setTimeout(r, 350));
           }
         }
 
         if (okCount > 0) {
-          recordVolRunInfo(okCount, pendingTickers[pendingTickers.length - 1]);
+          recordVolRunInfo(okCount, queueTickers[queueTickers.length - 1]);
           renderAll();
         }
 
         if (!silent) {
           if (okCount > 0) {
-            toast(`🔋 Volatilidade semanal atualizada em sequência para ${okCount}/${pendingTickers.length} ativo(s)!`);
+            const extraMsg = otherDue.length ? ` (${pendingDue.length} pendente(s) + ${otherDue.length} da base)` : '';
+            toast(`🔋 Volatilidade semanal atualizada para ${okCount}/${queueTickers.length} ativo(s)${extraMsg}!`);
           } else {
             toast('Não foi possível obter a volatilidade semanal agora. Você pode preenchê-la na coluna Volatilidade Sem. (%).', 'warn');
           }
@@ -2509,16 +2521,20 @@
       if (pendingVolAutoRan || isBatchFetchingPendingVol) return;
       if ($('#content')?.style.display === 'none') return;
       const satCycle = isSaturdayInSP();
-      const hasDue = state.ops.map(enrichOp).some(o =>
-        o.isPending && o.ativo && needsVolUpdate(state.dados[o.ativo], { force: false, allowSaturdayCycle: satCycle })
+      const excludedIdx = new Set(['USATEC', 'USA500', 'USAIND']);
+      const hasPendingDue = state.ops.map(enrichOp).some(o =>
+        o.isPending && o.ativo && !excludedIdx.has(o.ativo) && needsVolUpdate(state.dados[o.ativo], { force: false, allowSaturdayCycle: satCycle })
       );
-      if (!hasDue) {
+      const hasOtherDue = Object.keys(state.dados || {}).some(tk =>
+        !excludedIdx.has(tk) && needsVolUpdate(state.dados[tk], { force: false, allowSaturdayCycle: satCycle })
+      );
+      if (!hasPendingDue && !hasOtherDue) {
         pendingVolAutoRan = true;
         return;
       }
       pendingVolAutoRan = true;
       setTimeout(() => {
-        fetchAtrForPendingOps({ silent: true, force: false, allowSaturdayCycle: satCycle });
+        fetchAtrForPendingOps({ silent: true, force: false, allowSaturdayCycle: satCycle, extraBatchSize: VOL_EXTRA_BATCH_SIZE });
       }, 450);
     }
 
@@ -4265,8 +4281,21 @@
             const preco = toNum(r[1]);
             const vari = toNum(r[2]);
             const atrSem = toNum(r[3]);
+            const atrUpdRaw = r[4];
+            let atrUpdTs = null;
+            if (atrUpdRaw instanceof Date && !isNaN(atrUpdRaw)) atrUpdTs = atrUpdRaw.getTime();
+            else if (typeof atrUpdRaw === 'number' && atrUpdRaw > 1000000000000) atrUpdTs = Math.round(atrUpdRaw);
+            else if (atrUpdRaw) {
+              const parsedTs = Date.parse(String(atrUpdRaw).trim().replace(' ', 'T'));
+              if (!isNaN(parsedTs)) atrUpdTs = parsedTs;
+            }
             if (preco !== null || (atrSem !== null && atrSem > 0)) {
-              state.dados[tk] = { preco, variacao: vari ?? 0, ...(atrSem !== null && atrSem > 0 ? { atrSemanal: atrSem } : {}) };
+              state.dados[tk] = {
+                preco,
+                variacao: vari ?? 0,
+                ...(atrSem !== null && atrSem > 0 ? { atrSemanal: atrSem } : {}),
+                ...(atrUpdTs ? { atrUpdatedAt: atrUpdTs } : {})
+              };
             }
           }
         }
@@ -4596,11 +4625,13 @@
       const dadosAOA = [
         ['DADOS EM TEMPO REAL (PREÇOS ATUAIS)'],
         [],
-        ['Ativo', 'Preço Atual (US$)', 'Variação (%)', 'ATR Sem. (%)'],
-        ['Asset', 'Último', 'Variação', 'ATR(14) Sem. %']
+        ['Ativo', 'Preço Atual (US$)', 'Variação (%)', 'Volatilidade Sem. (%)', 'Atualiz. Volat.'],
+        ['Asset', 'Último', 'Variação', 'Volatilidade Sem. %', 'Data Atualização']
       ];
       Object.keys(state.dados).sort().forEach(k => {
-        dadosAOA.push([k, state.dados[k].preco, state.dados[k].variacao ?? 0, state.dados[k].atrSemanal ?? null]);
+        const ts = Number(state.dados[k].atrUpdatedAt || 0);
+        const dtStr = (state.dados[k].atrSemanal && ts > 0) ? new Date(ts).toISOString().slice(0, 19).replace('T', ' ') : null;
+        dadosAOA.push([k, state.dados[k].preco, state.dados[k].variacao ?? 0, state.dados[k].atrSemanal ?? null, dtStr]);
       });
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(dadosAOA), 'Dados');
 
@@ -4997,7 +5028,7 @@
 
     $('#btnImportPricesTop').addEventListener('click', () => updatePricesFromDados(false));
     $('#btnAutoPricesTop').addEventListener('click', toggleAutoPrices);
-    $('#btnFetchPendingAtr')?.addEventListener('click', () => fetchAtrForPendingOps({ silent: false, force: true }));
+    $('#btnFetchPendingAtr')?.addEventListener('click', () => fetchAtrForPendingOps({ silent: false, force: false, allowSaturdayCycle: isSaturdayInSP() }));
     $('#filePricesInput').addEventListener('change', e => {
       if (e.target.files.length) importPricesFile(e.target.files[0]);
       e.target.value = '';
