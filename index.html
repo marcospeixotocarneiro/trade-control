@@ -1378,10 +1378,10 @@
 
       <div class="nav-section">Performance</div>
       <button class="nav-btn" data-view="dashboard">
-        <span class="nav-left">📊 Dashboard Real</span>
+        <span class="nav-left">📊 Conta Real</span>
       </button>
       <button class="nav-btn" data-view="setup">
-        <span class="nav-left">⚙️ Dashboard Setup</span>
+        <span class="nav-left">⚙️ Simulador Setup</span>
       </button>
       <button class="nav-btn" data-view="comparativo">
         <span class="nav-left">⚖️ Comparativo</span>
@@ -1594,14 +1594,6 @@
           <div class="grid grid-4" id="dashKpiMain"></div>
           <div class="grid grid-4" style="margin-top:14px" id="dashKpiSec"></div>
 
-          <div class="card" style="margin-top:16px;--accent:var(--cyan)">
-            <div class="label">
-              <span>📈 Curva de Capital — Real (Finalizadas)</span>
-              <span id="dashCurveSummary" class="muted"></span>
-            </div>
-            <div id="dashEquityChart" class="chart-box"></div>
-          </div>
-
           <div class="grid grid-2" style="margin-top:16px">
             <div class="card" style="--accent:var(--cyan)">
               <div class="label">Capital & Parâmetros (Editáveis)</div>
@@ -1661,14 +1653,6 @@
         <div class="view" id="view-setup">
           <div class="grid grid-4" id="setupKpiMain"></div>
           <div class="grid grid-4" style="margin-top:14px" id="setupKpiSec"></div>
-
-          <div class="card" style="margin-top:16px;--accent:var(--purple)">
-            <div class="label">
-              <span>📈 Curva de Capital — Setup Completo (Todos os Sinais)</span>
-              <span id="setupCurveSummary" class="muted"></span>
-            </div>
-            <div id="setupEquityChart" class="chart-box"></div>
-          </div>
 
           <div class="grid grid-2" style="margin-top:16px">
             <div class="card" style="--accent:var(--cyan)">
@@ -1817,6 +1801,10 @@
                 <option value="">Direção: Todas</option>
                 <option value="Compra">Compra (Long)</option>
                 <option value="Venda">Venda (Short)</option>
+              </select>
+              <select id="opsSortSelect" title="Ordenar operações">
+                <option value="date_desc">Ordenar: Data Entrada (mais recente)</option>
+                <option value="ticker_asc">Ordenar: Nome (A–Z)</option>
               </select>
               <button class="btn primary" onclick="openOpModal(null)">➕ Nova Operação</button>
             </div>
@@ -3757,7 +3745,7 @@
         ...a,
         riscoMed: a.riscos.length > 0 ? a.riscos.reduce((x,y)=>x+y,0)/a.riscos.length : null,
         geral: a.parc + a.final
-      })).sort((a,b) => b.geral - a.geral);
+      })).sort((a,b) => (a.ativo || '').localeCompare(b.ativo || '', 'pt-BR'));
 
       const comRTD = filtered.filter(o => (o.isOpen || o.isClosed) && o.precoAtual !== null).length;
       const totalComEntrada = filtered.filter(o => o.isOpen || o.isClosed).length;
@@ -4151,12 +4139,12 @@
         <div class="card" style="--accent:var(--blue)">
           <div class="label">🧾 Operações</div>
           <div class="value" style="font-size:18px">${m.openOps.length} abertas | ${m.closedOps.length} fechadas</div>
-          <div class="sub">RTD ativo: ${m.comRTD} / ${m.totalComEntrada}</div>
         </div>
       `;
 
-      $(`#${prefix}CurveSummary`).textContent = `Inicial: ${fmtUSD(m.capIni)} → Fechado: ${fmtUSD(m.saldoFechado)}`;
-      renderEquitySVG(`#${prefix}EquityChart`, m.curve, isReal ? '#06b6d4' : '#a855f7');
+      const curveSumEl = $(`#${prefix}CurveSummary`);
+      if (curveSumEl) curveSumEl.textContent = `Inicial: ${fmtUSD(m.capIni)} → Fechado: ${fmtUSD(m.saldoFechado)}`;
+      if ($(`#${prefix}EquityChart`)) renderEquitySVG(`#${prefix}EquityChart`, m.curve, isReal ? '#06b6d4' : '#a855f7');
 
       // Capital & Params
       const capHtml = isReal ? `
@@ -4426,7 +4414,7 @@
           <div class="card" style="--accent:var(--cyan)">
             <div class="label">🎯 Top Oportunidades (4★ e 5★)</div>
             <div class="value">${qualified.length}</div>
-            <div class="sub">de ${pendingOps.length} ordem(ns) pendente(s) • só pilha verde</div>
+            <div class="sub">de ${pendingOps.length} ordem(ns) pendente(s)</div>
           </div>
           <div class="card" style="--accent:var(--green)">
             <div class="label">⭐ Nota Máxima (5 Estrelas)</div>
@@ -4441,7 +4429,7 @@
           <div class="card" style="--accent:var(--red)">
             <div class="label">🚫 Filtradas de Fora</div>
             <div class="value muted">${totalExcl}</div>
-            <div class="sub">Gap: ${exclGap} • Verm.: ${exclRed}${exclYellow ? ` • Amar.: ${exclYellow}` : ''}${exclScore ? ` • <4★: ${exclScore}` : ''}${exclEarn ? ` • Bal.: ${exclEarn}` : ''}${exclNoAtr ? ` • S/Vol: ${exclNoAtr}` : ''}</div>
+            <div class="sub" style="display:flex;flex-wrap:wrap;align-items:center;gap:4px"><span>Gap: ${exclGap}</span><span>•</span><span style="display:inline-flex;align-items:center;gap:3px" title="Pilha vermelha (volatilidade insuficiente)">${getBatterySVG('red', false)} ${exclRed}</span>${exclYellow ? `<span>•</span><span style="display:inline-flex;align-items:center;gap:3px" title="Pilha amarela (margem de 10%)">${getBatterySVG('orange', false)} ${exclYellow}</span>` : ''}${exclScore ? `<span>• &lt;4★: ${exclScore}</span>` : ''}${exclEarn ? `<span>• Bal.: ${exclEarn}</span>` : ''}${exclNoAtr ? `<span>• S/Vol: ${exclNoAtr}</span>` : ''}</div>
           </div>
         `;
       }
@@ -4501,6 +4489,14 @@
         if (q && !o.ativo.includes(q)) return false;
         if (dir && o.tipo !== dir) return false;
         return true;
+      });
+
+      const opsSortMode = $('#opsSortSelect')?.value || 'date_desc';
+      list.sort((a, b) => {
+        if (opsSortMode === 'ticker_asc') {
+          return (a.ativo || '').localeCompare(b.ativo || '', 'pt-BR') || (b.dataEntrada || '').localeCompare(a.dataEntrada || '');
+        }
+        return (b.dataEntrada || '').localeCompare(a.dataEntrada || '') || (a.ativo || '').localeCompare(b.ativo || '', 'pt-BR');
       });
 
       const tb = $('#tblOperacoes tbody');
@@ -5852,8 +5848,8 @@
       painel: 'Painel Panorâmico',
       aguardando: 'Aguardando Entrada',
       radar: '👀 Fique de Olho',
-      dashboard: 'Dashboard Real',
-      setup: 'Dashboard Setup',
+      dashboard: 'Conta Real',
+      setup: 'Simulador Setup',
       comparativo: 'Comparativo Real vs. Setup',
       operacoes: 'Registro de Operações',
       financeiro: 'Controle Financeiro',
@@ -5977,6 +5973,7 @@
 
     $('#opsSearch').addEventListener('input', renderAll);
     $('#opsDirFilter').addEventListener('change', renderAll);
+    $('#opsSortSelect')?.addEventListener('change', renderAll);
     const OPEN_SORT_KEY = 'trade_control_open_sort';
     const openSortEl = $('#openSortSelect');
     if (openSortEl) {
