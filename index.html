@@ -868,6 +868,27 @@
       display: block;
     }
 
+    .ticker-logo {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      object-fit: contain;
+      background: #ffffff;
+      padding: 1.5px;
+      border: 1px solid var(--border);
+      vertical-align: middle;
+      margin-right: 6px;
+      flex-shrink: 0;
+      display: inline-block;
+    }
+    @media (max-width: 768px) {
+      .table-wrap.mobile-card-wrap .ticker-logo {
+        width: 22px;
+        height: 22px;
+        margin-right: 2px;
+      }
+    }
+
     /* ===== CHART BOX ===== */
     .chart-box {
       width: 100%;
@@ -1867,9 +1888,11 @@
               <div class="section-title" style="margin:0">📡 Tabela de Preços Atuais</div>
               <span class="badge badge-muted" id="dadosPriceCountBadge" title="Ativos com preço atual preenchido">Preços: 0/0</span>
               <span class="badge badge-muted" id="dadosVolCountBadge" title="Ativos com volatilidade semanal preenchida">Volatilidade: 0/0</span>
+              <span class="badge badge-muted" id="dadosLogoCountBadge" title="Ativos com logo preenchido">Logos: 0/0</span>
             </div>
             <div class="actions">
               <input type="text" id="dadosSearch" placeholder="🔍 Filtrar ticker..." style="width:170px" />
+              <button class="btn" id="btnFetchMissingLogos" title="Buscar logos faltantes na Finnhub (salva na coluna F da aba Dados)">🖼️ Buscar Logos</button>
               <button class="btn" id="btnFetchPendingAtr" title="Atualizar volatilidade semanal em sequência para os ativos Aguardando Entrada (em branco ou > 6 dias / obrigatório no sábado)">🔋 Volatilidade (Pendentes)</button>
               <button class="btn primary" id="btnAddTicker">➕ Novo Ativo</button>
             </div>
@@ -2853,6 +2876,142 @@
       return `<span class="viab-battery" title="${v.message}">${getBatterySVG(v.status, false)}</span>`;
     }
 
+    function getTickerLogoHTML(ativo) {
+      if (!ativo) return '';
+      const key = String(ativo).trim().toUpperCase();
+      const rawUrl = String(state.dados[key]?.logo || '').trim();
+      if (!rawUrl || rawUrl === '-' || !/^https?:\/\//i.test(rawUrl)) return '';
+      const safeUrl = rawUrl.replace(/"/g, '&quot;');
+      return `<img class="ticker-logo" src="${safeUrl}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'" />`;
+    }
+
+    let isBatchFetchingLogos = false;
+
+    async function fetchLogoForTicker(rawTicker, { force = false } = {}) {
+      const tk = String(rawTicker || '').trim().toUpperCase();
+      if (!tk || ['USATEC', 'USA500', 'USAIND'].includes(tk)) return { ok: false, skipped: true };
+
+      const existingLogo = String(state.dados[tk]?.logo || '').trim();
+      if (!force && existingLogo) return { ok: true, logo: existingLogo, cached: true };
+
+      const key = (state.finnhubKey || ($('#finnhubKeyInput')?.value || '').trim() || localStorage.getItem('trade_control_finnhub_key') || '').trim();
+      if (!key) return { ok: false, noKey: true };
+
+      try {
+        const apiSym = toFinnhubSymbol(tk);
+        const url = `https://finnhub.io/api/v1/stock/profile2?symbol=${encodeURIComponent(apiSym)}&token=${encodeURIComponent(key)}`;
+        const resp = await fetchWithTimeout(url, 6500);
+        if (resp.status === 429) return { ok: false, rateLimited: true };
+        if (!resp.ok) return { ok: false };
+        const data = await resp.json();
+        const logoUrl = (data && typeof data.logo === 'string' && /^https?:\/\//i.test(data.logo.trim()))
+          ? data.logo.trim()
+          : '-';
+        if (!state.dados[tk]) state.dados[tk] = { preco: null, variacao: 0, logo: logoUrl };
+        else state.dados[tk].logo = logoUrl;
+        return { ok: true, logo: logoUrl, found: logoUrl !== '-' };
+      } catch (e) {
+        return { ok: false, err: e.message };
+      }
+    }
+
+    async function fetchMissingLogos({ silent = false, maxBatch = 25 } = {}) {
+      if (isBatchFetchingLogos) {
+        if (!silent) toast('⏳ Busca de logos já está em andamento...', 'info');
+        return 0;
+      }
+      const key = (state.finnhubKey || ($('#finnhubKeyInput')?.value || '').trim() || localStorage.getItem('trade_control_finnhub_key') || '').trim();
+      if (!key) {
+        if (!silent) toast('Configure sua API Key da Finnhub na aba "Agenda & Balanços" para buscar logos.', 'warn');
+        return 0;
+      }
+
+      const excludedIdx = new Set(['USATEC', 'USA500', 'USAIND']);
+      const needsLogo = (tk) => {
+        if (!tk || excludedIdx.has(tk)) return false;
+        const lg = String(state.dados[tk]?.logo || '').trim();
+        return !lg;
+      };
+
+      const enriched = state.ops.map(enrichOp);
+      const priority = [];
+      const seen = new Set();
+      const addTk = (arr, tk) => {
+        const clean = String(tk || '').trim().toUpperCase();
+        if (!clean || seen.has(clean) || !needsLogo(clean)) return;
+        seen.add(clean);
+        arr.push(clean);
+      };
+
+      enriched.filter(o => o.isOpen).forEach(o => addTk(priority, o.ativo));
+      enriched.filter(o => o.isPending).forEach(o => addTk(priority, o.ativo));
+      const rest = [];
+      Object.keys(state.dados || {}).sort().forEach(tk => addTk(rest, tk));
+
+      const allMissing = [...priority, ...rest];
+      if (!allMissing.length) {
+        if (!silent) toast('✅ Todos os ativos já tiveram o logo consultado!', 'info');
+        return 0;
+      }
+
+      const queue = allMissing.slice(0, maxBatch);
+      const remainingAfter = allMissing.length - queue.length;
+
+      isBatchFetchingLogos = true;
+      const btn = $('#btnFetchMissingLogos');
+      const prevTxt = btn ? btn.textContent : '';
+      let foundCount = 0;
+      let checkedCount = 0;
+      let hitRateLimit = false;
+
+      try {
+        const chunkSize = 5;
+        for (let i = 0; i < queue.length; i += chunkSize) {
+          const chunk = queue.slice(i, i + chunkSize);
+          if (btn) {
+            btn.disabled = true;
+            btn.textContent = `⏳ Logos ${Math.min(i + chunk.length, queue.length)}/${queue.length}...`;
+          }
+          const results = await Promise.all(chunk.map(tk => fetchLogoForTicker(tk)));
+          for (const r of results) {
+            if (r.rateLimited) hitRateLimit = true;
+            if (r.ok) {
+              checkedCount++;
+              if (r.found) foundCount++;
+            }
+          }
+          if (hitRateLimit) break;
+          if (i + chunkSize < queue.length) {
+            await new Promise(r => setTimeout(r, 350));
+          }
+        }
+
+        if (checkedCount > 0) {
+          state.dirty = true;
+          saveCache();
+          renderAll();
+        }
+
+        if (!silent) {
+          const saveHint = (isGasEnvironment || isCloudApiMode) ? 'Clique em 💾 Salvar no Drive para gravar.' : 'Salve a planilha (Ctrl+S) para gravar.';
+          if (hitRateLimit) {
+            toast(`⚠️ Limite da Finnhub atingido (${foundCount} logo(s) salvo(s)). Aguarde 1 min e clique novamente.`, 'warn');
+          } else if (remainingAfter > 0) {
+            toast(`🖼️ ${foundCount} logo(s) carregado(s) (restam ${remainingAfter}). ${saveHint}`);
+          } else {
+            toast(`🖼️ ${foundCount} logo(s) carregado(s) de ${checkedCount} verificado(s)! ${saveHint}`);
+          }
+        }
+      } finally {
+        isBatchFetchingLogos = false;
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = prevTxt || '🖼️ Buscar Logos';
+        }
+      }
+      return foundCount;
+    }
+
     function calcWilderAtr14Pct(highs, lows, closes) {
       const bars = [];
       const n = Math.min(highs?.length || 0, lows?.length || 0, closes?.length || 0);
@@ -3741,7 +3900,7 @@
           return;
         }
         tb.innerHTML = list.map(o => `<tr>
-          <td><strong>${o.ativo}</strong>${getStalePriceBadgeHTML(o.ativo)}${getEarningsBadgeHTML(o.ativo)}</td>
+          <td>${getTickerLogoHTML(o.ativo)}<strong>${o.ativo}</strong>${getStalePriceBadgeHTML(o.ativo)}${getEarningsBadgeHTML(o.ativo)}</td>
           <td>${fmtEntryDateCell(o.dataEntrada)}</td>
           <td>${badgeDir(o.tipo)}</td>
           <td class="num">${fmt(o.precoAtual)}</td>
@@ -3802,7 +3961,7 @@
         tbP.innerHTML = '<tr><td colspan="12" class="empty-row">Nenhuma ordem aguardando entrada.</td></tr>';
       } else {
         tbP.innerHTML = sortedP.map(o => `<tr>
-          <td><strong>${o.ativo}</strong>${getViabilityBadgeHTML(o)}${getStalePriceBadgeHTML(o.ativo)}${getEarningsBadgeHTML(o.ativo)}</td>
+          <td>${getTickerLogoHTML(o.ativo)}<strong>${o.ativo}</strong>${getViabilityBadgeHTML(o)}${getStalePriceBadgeHTML(o.ativo)}${getEarningsBadgeHTML(o.ativo)}</td>
           <td>${badgeDir(o.tipo)}</td>
           <td class="num">${fmt(o.precoAtual)}</td>
           <td class="num">${fmt(o.entrada)}</td>
@@ -3998,7 +4157,7 @@
         tbA.innerHTML = `<tr><td colspan="${isReal ? 12 : 10}" class="empty-row">Sem dados por ativo.</td></tr>`;
       } else {
         tbA.innerHTML = m.ativos.map(a => `<tr>
-          <td><strong>${a.ativo}</strong></td>
+          <td>${getTickerLogoHTML(a.ativo)}<strong>${a.ativo}</strong></td>
           <td class="num">${a.total}</td>
           <td class="num">${a.abertos}</td>
           <td class="num">${a.finaliz}</td>
@@ -4091,7 +4250,7 @@
       tb.innerHTML = sorted.map(o => {
         const riscoCap = (capRef > 0 && o.riscoTotal !== null) ? (-Math.abs(o.riscoTotal) / capRef) : null;
         return `<tr>
-          <td><strong>${o.ativo}</strong>${getViabilityBadgeHTML(o)}${getStalePriceBadgeHTML(o.ativo)}${getEarningsBadgeHTML(o.ativo)}</td>
+          <td>${getTickerLogoHTML(o.ativo)}<strong>${o.ativo}</strong>${getViabilityBadgeHTML(o)}${getStalePriceBadgeHTML(o.ativo)}${getEarningsBadgeHTML(o.ativo)}</td>
           <td>${badgeDir(o.tipo)}</td>
           <td class="num">${fmt(o.precoAtual)}</td>
           <td class="num">${fmt(o.entrada)}</td>
@@ -4228,7 +4387,7 @@
         return `<tr>
           <td><strong>${idx + 1}º</strong></td>
           <td><span class="badge ${badgeCls}" title="Score ${sc.total}/100 (${sc.stars} estrelas)">${sc.total} pts • ${starsStr}</span></td>
-          <td><strong>${o.ativo}</strong>${getViabilityBadgeHTML(o)}${getStalePriceBadgeHTML(o.ativo)}${getEarningsBadgeHTML(o.ativo)}</td>
+          <td>${getTickerLogoHTML(o.ativo)}<strong>${o.ativo}</strong>${getViabilityBadgeHTML(o)}${getStalePriceBadgeHTML(o.ativo)}${getEarningsBadgeHTML(o.ativo)}</td>
           <td>${badgeDir(o.tipo)}</td>
           <td class="num">${fmt(o.precoAtual)}</td>
           <td class="num">${fmt(o.entrada)}</td>
@@ -4288,7 +4447,7 @@
           <td>${entreiBadge}</td>
           <td>${fmtDateBR(o.dataEntrada)}</td>
           <td>${fmtDateBR(o.dataSaida)}</td>
-          <td><strong>${o.ativo}</strong></td>
+          <td>${getTickerLogoHTML(o.ativo)}<strong>${o.ativo}</strong></td>
           <td>${badgeDir(o.tipo)}</td>
           <td class="num">${fmt(o.precoAtual)}</td>
           <td class="num">${fmt(o.qtd)}</td>
@@ -4437,6 +4596,7 @@
       let filledPriceCount = 0;
       let volTotalCount = 0;
       let filledVolCount = 0;
+      let filledLogoCount = 0;
       keys.forEach(k => {
         const d = state.dados[k] || {};
         const p = toNum(d.preco);
@@ -4445,6 +4605,8 @@
           volTotalCount++;
           const vSem = toNum(d.atrSemanal);
           if (vSem !== null && vSem > 0) filledVolCount++;
+          const lg = String(d.logo || '').trim();
+          if (lg && lg !== '-' && /^https?:\/\//i.test(lg)) filledLogoCount++;
         }
       });
 
@@ -4458,6 +4620,11 @@
         volBadge.textContent = `Volatilidade: ${filledVolCount}/${volTotalCount}`;
         volBadge.className = 'badge ' + (volTotalCount > 0 && filledVolCount === volTotalCount ? 'badge-blue' : 'badge-muted');
       }
+      const logoBadge = $('#dadosLogoCountBadge');
+      if (logoBadge) {
+        logoBadge.textContent = `Logos: ${filledLogoCount}/${volTotalCount}`;
+        logoBadge.className = 'badge ' + (volTotalCount > 0 && filledLogoCount === volTotalCount ? 'badge-green' : 'badge-muted');
+      }
 
       const tb = $('#tblDados tbody');
       if (!keys.length) {
@@ -4469,7 +4636,7 @@
         const v = getEffectiveVariacao(d);
         const atrVal = toNum(d.atrSemanal);
         return `<tr>
-          <td><strong>${k}</strong></td>
+          <td>${getTickerLogoHTML(k)}<strong>${k}</strong></td>
           <td class="num"><input type="number" step="0.01" value="${d.preco ?? ''}" style="width:120px;text-align:center" onchange="updateTickerPrice('${k}', this.value)" /></td>
           <td class="num ${valCls(v)}">${v !== null ? `${v > 0 ? '+' : ''}${fmt(v, 2)}%` : '—'}</td>
           <td class="num"><input type="number" step="0.01" value="${atrVal !== null ? atrVal : ''}" placeholder="—" style="width:92px;text-align:center" title="Volatilidade semanal em % (ATR 14)" onchange="updateTickerAtr('${k}', this.value)" /></td>
@@ -5008,6 +5175,7 @@
             const vari = toNum(r[2]);
             const atrSem = toNum(r[3]);
             const atrUpdRaw = r[4];
+            const logoRaw = r[5] ? String(r[5]).trim() : '';
             let atrUpdTs = null;
             if (atrUpdRaw instanceof Date && !isNaN(atrUpdRaw)) atrUpdTs = atrUpdRaw.getTime();
             else if (typeof atrUpdRaw === 'number' && atrUpdRaw > 1000000000000) atrUpdTs = Math.round(atrUpdRaw);
@@ -5015,12 +5183,13 @@
               const parsedTs = Date.parse(String(atrUpdRaw).trim().replace(' ', 'T'));
               if (!isNaN(parsedTs)) atrUpdTs = parsedTs;
             }
-            if (preco !== null || (atrSem !== null && atrSem > 0)) {
+            if (preco !== null || (atrSem !== null && atrSem > 0) || logoRaw) {
               state.dados[tk] = {
                 preco,
                 variacao: vari ?? 0,
                 ...(atrSem !== null && atrSem > 0 ? { atrSemanal: atrSem } : {}),
-                ...(atrUpdTs ? { atrUpdatedAt: atrUpdTs } : {})
+                ...(atrUpdTs ? { atrUpdatedAt: atrUpdTs } : {}),
+                ...(logoRaw ? { logo: logoRaw } : {})
               };
             }
           }
@@ -5351,13 +5520,13 @@
       const dadosAOA = [
         ['DADOS EM TEMPO REAL (PREÇOS ATUAIS)'],
         [],
-        ['Ativo', 'Preço Atual (US$)', 'Variação (%)', 'Volatilidade Sem. (%)', 'Atualiz. Volat.'],
-        ['Asset', 'Último', 'Variação', 'Volatilidade Sem. %', 'Data Atualização']
+        ['Ativo', 'Preço Atual (US$)', 'Variação (%)', 'Volatilidade Sem. (%)', 'Atualiz. Volat.', 'Logo URL'],
+        ['Asset', 'Último', 'Variação', 'Volatilidade Sem. %', 'Data Atualização', 'Logo']
       ];
       Object.keys(state.dados).sort().forEach(k => {
         const ts = Number(state.dados[k].atrUpdatedAt || 0);
         const dtStr = (state.dados[k].atrSemanal && ts > 0) ? new Date(ts).toISOString().slice(0, 19).replace('T', ' ') : null;
-        dadosAOA.push([k, state.dados[k].preco, state.dados[k].variacao ?? 0, state.dados[k].atrSemanal ?? null, dtStr]);
+        dadosAOA.push([k, state.dados[k].preco, state.dados[k].variacao ?? 0, state.dados[k].atrSemanal ?? null, dtStr, state.dados[k].logo || null]);
       });
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(dadosAOA), 'Dados');
 
@@ -5800,6 +5969,7 @@
     $('#btnImportPricesTop').addEventListener('click', () => updatePricesFromDados(false));
     $('#btnAutoPricesTop').addEventListener('click', toggleAutoPrices);
     $('#btnFetchPendingAtr')?.addEventListener('click', () => fetchAtrForPendingOps({ silent: false, force: false, allowSaturdayCycle: isSaturdayInSP() }));
+    $('#btnFetchMissingLogos')?.addEventListener('click', () => fetchMissingLogos({ silent: false, maxBatch: 25 }));
     $('#filePricesInput').addEventListener('change', e => {
       if (e.target.files.length) importPricesFile(e.target.files[0]);
       e.target.value = '';
@@ -5980,6 +6150,16 @@
 
       markDirty();
       toast(`✅ ${tk} (${fmtUSD(preco)}) ${alreadyExisted ? 'atualizado' : 'adicionado'}!`);
+
+      if (!String(state.dados[tk]?.logo || '').trim()) {
+        fetchLogoForTicker(tk).then(r => {
+          if (r && r.ok) {
+            state.dirty = true;
+            saveCache();
+            renderAll();
+          }
+        });
+      }
 
       if (tickerModalFromOp && $('#opModal')?.classList.contains('open')) {
         $('#fAtivo').value = tk;
@@ -6780,7 +6960,7 @@
             const cls = e.daysLeft <= 3 ? 'badge-red' : 'badge-orange';
             const faltam = e.daysLeft === 0 ? 'HOJE' : `${e.daysLeft} dia(s)`;
             return `<tr>
-              <td><strong>${e.ativo}</strong></td>
+              <td>${getTickerLogoHTML(e.ativo)}<strong>${e.ativo}</strong></td>
               <td>${badgeTradeScope(e.scope)}</td>
               <td><strong>${fmtDateBR(e.date)}</strong></td>
               <td class="num"><span class="badge ${cls}">${faltam}</span></td>
@@ -7871,11 +8051,15 @@
           const mergedDados = data.dados || {};
           Object.keys(prevCachedDados).forEach(tk => {
             const cachedAtr = toNum(prevCachedDados[tk]?.atrSemanal);
-            if (cachedAtr !== null && cachedAtr > 0) {
+            const cachedLogo = String(prevCachedDados[tk]?.logo || '').trim();
+            if ((cachedAtr !== null && cachedAtr > 0) || cachedLogo) {
               if (!mergedDados[tk]) mergedDados[tk] = { preco: prevCachedDados[tk].preco ?? null, variacao: prevCachedDados[tk].variacao ?? 0 };
-              if (toNum(mergedDados[tk].atrSemanal) === null) {
+              if (cachedAtr !== null && cachedAtr > 0 && toNum(mergedDados[tk].atrSemanal) === null) {
                 mergedDados[tk].atrSemanal = cachedAtr;
                 if (prevCachedDados[tk].atrUpdatedAt) mergedDados[tk].atrUpdatedAt = prevCachedDados[tk].atrUpdatedAt;
+              }
+              if (cachedLogo && !String(mergedDados[tk].logo || '').trim()) {
+                mergedDados[tk].logo = cachedLogo;
               }
             }
           });
