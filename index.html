@@ -2,7 +2,12 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#f7f4ec" id="metaThemeColor" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Trade Control" />
+  <meta name="mobile-web-app-capable" content="yes" />
   <title>Controle de Operações | Mercado Americano (US$)</title>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
@@ -900,19 +905,410 @@
     .toast.info { border-left-color: var(--blue); }
     @keyframes slideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
 
-    /* ===== RESPONSIVE SIDEBAR ===== */
+    /* ===== MOBILE BACKDROP & BOTTOM NAV (HIDDEN ON DESKTOP) ===== */
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 7, 15, 0.52);
+      backdrop-filter: blur(2px);
+      z-index: 45;
+    }
+    .sidebar-backdrop.open { display: block; }
+
+    .mobile-bottom-nav {
+      display: none;
+    }
+
+    /* ===== RESPONSIVE SIDEBAR & MOBILE APP ===== */
     @media (max-width: 960px) {
       .app { grid-template-columns: 1fr; }
       .menu-toggle { display: inline-flex; }
       .sidebar {
         position: fixed;
-        left: -260px;
-        width: 248px;
-        transition: left 0.25s;
-        box-shadow: 10px 0 30px rgba(0,0,0,0.5);
+        left: -270px;
+        width: 256px;
+        transition: left 0.25s ease;
+        box-shadow: 10px 0 30px rgba(0,0,0,0.45);
+        z-index: 120;
       }
       .sidebar.open { left: 0; }
+      .sidebar-backdrop { z-index: 110; }
       .main { padding: 14px 14px 60px; }
+    }
+
+    @media (max-width: 768px) {
+      .main {
+        padding: 12px 12px calc(86px + env(safe-area-inset-bottom, 0px));
+      }
+
+      /* Topbar enxuta */
+      .topbar {
+        margin-bottom: 12px;
+        gap: 10px;
+      }
+      .topbar-left {
+        width: 100%;
+        justify-content: flex-start;
+        gap: 10px;
+      }
+      .topbar h1 {
+        font-size: 17.5px;
+      }
+      .topbar .actions {
+        width: 100%;
+        gap: 6px;
+      }
+      .topbar .actions .btn {
+        padding: 7px 10px;
+        font-size: 11.8px;
+        flex: 1 1 auto;
+        justify-content: center;
+      }
+
+      /* Indices strip em faixa compacta */
+      .indices-bar {
+        padding: 10px 12px;
+        gap: 8px;
+        margin-bottom: 14px;
+      }
+      .status-left {
+        width: 100%;
+        gap: 6px;
+        font-size: 11.8px;
+      }
+      .indices-right {
+        width: 100%;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        gap: 6px;
+        padding-bottom: 2px;
+      }
+      .idx-chip {
+        flex-shrink: 0;
+        padding: 4px 8px;
+        font-size: 11.5px;
+      }
+
+      /* KPIs em grade 2x2 compacta */
+      .grid-4 {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 10px;
+      }
+      .card {
+        padding: 12px 13px;
+        border-radius: 12px;
+      }
+      .card .label {
+        font-size: 10px;
+        margin-bottom: 5px;
+      }
+      .card .value {
+        font-size: 18px;
+      }
+      .card .sub {
+        font-size: 11px;
+        line-height: 1.35;
+      }
+
+      /* Filtros e cabeçalhos de seção */
+      .section { margin-top: 18px; }
+      .section-head {
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+      .section-title {
+        font-size: 12px;
+      }
+      .section-head .actions,
+      .filter-bar,
+      .search-box {
+        width: 100%;
+      }
+      .search-box input,
+      .search-box select,
+      .section-head select {
+        flex: 1 1 140px;
+        min-height: 36px;
+      }
+      .pills {
+        width: 100%;
+        overflow-x: auto;
+        flex-wrap: nowrap;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 2px;
+      }
+      .pill {
+        flex-shrink: 0;
+      }
+
+      /* Tabelas de resumo mantêm rolagem suave */
+      .table-wrap {
+        -webkit-overflow-scrolling: touch;
+      }
+
+      /* ===== TABELAS PRINCIPAIS -> CARDS NO CELULAR ===== */
+      .table-wrap.mobile-card-wrap {
+        border: none;
+        background: transparent;
+        box-shadow: none !important;
+        overflow: visible;
+        max-height: none !important;
+      }
+      .table-wrap.mobile-card-wrap table,
+      .table-wrap.mobile-card-wrap tbody {
+        display: block;
+        width: 100%;
+        min-width: 0 !important;
+        table-layout: auto !important;
+      }
+      .table-wrap.mobile-card-wrap thead {
+        display: none;
+      }
+      .table-wrap.mobile-card-wrap tbody tr {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 7px 12px;
+        padding: 12px 14px;
+        margin-bottom: 10px;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 13px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+      }
+      .table-wrap.mobile-card-wrap tbody tr:last-child {
+        margin-bottom: 0;
+      }
+      .table-wrap.mobile-card-wrap tbody td {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        justify-content: center;
+        text-align: left !important;
+        padding: 2px 0;
+        border: none !important;
+        white-space: normal;
+        word-break: break-word;
+        min-width: 0;
+        font-size: 13px;
+      }
+      .table-wrap.mobile-card-wrap tbody td::before {
+        content: attr(data-label);
+        font-size: 9.8px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.45px;
+        color: var(--muted);
+        margin-bottom: 2px;
+      }
+      .table-wrap.mobile-card-wrap tbody td.empty-row {
+        grid-column: 1 / -1;
+        align-items: center;
+        text-align: center !important;
+        padding: 18px 8px !important;
+      }
+      .table-wrap.mobile-card-wrap tbody td.empty-row::before {
+        display: none;
+      }
+      .table-wrap.mobile-card-wrap tbody td.dist-gain-hi,
+      .table-wrap.mobile-card-wrap tbody td.dist-loss-hi {
+        border-radius: 7px;
+        padding: 4px 8px;
+      }
+
+      /* Cabeçalho do card: tabelas onde a coluna 1 é o Ativo */
+      #tblPainelReal tbody td:first-child,
+      #tblPainelSetup tbody td:first-child,
+      #tblPainelAguardando tbody td:first-child,
+      #tblAguardandoFull tbody td:first-child,
+      #tblNoticiasEarnings tbody td:first-child {
+        grid-column: 1 / -1;
+        flex-direction: row;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+        font-size: 15px;
+        padding-bottom: 8px;
+        margin-bottom: 2px;
+        border-bottom: 1px solid var(--row-border) !important;
+      }
+      #tblPainelReal tbody td:first-child::before,
+      #tblPainelSetup tbody td:first-child::before,
+      #tblPainelAguardando tbody td:first-child::before,
+      #tblAguardandoFull tbody td:first-child::before,
+      #tblNoticiasEarnings tbody td:first-child::before {
+        display: none;
+      }
+
+      /* Fique de Olho (#tblRadar): Ativo no topo como título + Score ao lado */
+      #tblRadar tbody td:nth-child(3) {
+        order: -3;
+        grid-column: 1 / -1;
+        flex-direction: row;
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 6px;
+        font-size: 15px;
+        padding-bottom: 8px;
+        margin-bottom: 2px;
+        border-bottom: 1px solid var(--row-border) !important;
+      }
+      #tblRadar tbody td:nth-child(3)::before { display: none; }
+      #tblRadar tbody td:nth-child(1) { order: -2; }
+      #tblRadar tbody td:nth-child(2) { order: -1; }
+
+      /* Registro de Operações (#tblOperacoes): Ativo no topo do card */
+      #tblOperacoes tbody td:nth-child(4) {
+        order: -2;
+        grid-column: 1 / -1;
+        flex-direction: row;
+        align-items: center;
+        gap: 6px;
+        font-size: 15px;
+        padding-bottom: 8px;
+        margin-bottom: 2px;
+        border-bottom: 1px solid var(--row-border) !important;
+      }
+      #tblOperacoes tbody td:nth-child(4)::before { display: none; }
+
+      /* Agenda Econômica (#tblAgendaEconomica): Evento em largura total */
+      #tblAgendaEconomica tbody td:nth-child(5) {
+        grid-column: 1 / -1;
+        min-width: 0 !important;
+        padding-top: 4px;
+        padding-bottom: 6px;
+        border-bottom: 1px solid var(--row-border) !important;
+      }
+
+      /* Rodapé de ações nos cards */
+      #tblPainelReal tbody td:last-child,
+      #tblPainelSetup tbody td:last-child,
+      #tblPainelAguardando tbody td:last-child,
+      #tblRadar tbody td:last-child,
+      #tblAguardandoFull tbody td:last-child,
+      #tblOperacoes tbody td:last-child {
+        grid-column: 1 / -1;
+        padding-top: 9px;
+        margin-top: 2px;
+        border-top: 1px solid var(--row-border) !important;
+      }
+      #tblPainelReal tbody td:last-child::before,
+      #tblPainelSetup tbody td:last-child::before,
+      #tblPainelAguardando tbody td:last-child::before,
+      #tblRadar tbody td:last-child::before,
+      #tblAguardandoFull tbody td:last-child::before,
+      #tblOperacoes tbody td:last-child::before {
+        display: none;
+      }
+      .table-wrap.mobile-card-wrap .row-actions {
+        width: 100%;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        gap: 7px;
+      }
+      .table-wrap.mobile-card-wrap .row-actions .btn.sm {
+        padding: 7px 11px;
+        font-size: 12px;
+        min-height: 34px;
+      }
+
+      /* Barra inferior fixa estilo app */
+      .mobile-bottom-nav {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: var(--bg2);
+        border-top: 1px solid var(--border);
+        padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+        z-index: 90;
+        box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.14);
+      }
+      .mbn-btn {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 2px;
+        padding: 5px 2px;
+        border: none;
+        background: transparent;
+        color: var(--muted);
+        font-size: 10.5px;
+        font-weight: 600;
+        cursor: pointer;
+        border-radius: 10px;
+        transition: background 0.15s, color 0.15s;
+      }
+      .mbn-btn .mbn-ico {
+        font-size: 18px;
+        line-height: 1.1;
+      }
+      .mbn-btn .mbn-badge {
+        position: absolute;
+        top: 1px;
+        right: 12%;
+        min-width: 17px;
+        height: 17px;
+        padding: 0 4px;
+        border-radius: 10px;
+        background: var(--blue);
+        color: #fff;
+        font-size: 9.5px;
+        font-weight: 800;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        line-height: 1;
+      }
+      .mbn-btn .mbn-badge.empty {
+        display: none;
+      }
+      .mbn-btn.active {
+        color: var(--blue);
+        background: var(--blue-bg);
+      }
+
+      /* Toasts acima da barra inferior */
+      .toast-wrap {
+        left: 12px;
+        right: 12px;
+        bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+      }
+      .toast {
+        font-size: 12.5px;
+      }
+
+      /* Modais confortáveis no celular (sem zoom do iOS) */
+      .modal-backdrop {
+        padding: 8px;
+        align-items: flex-end;
+      }
+      .modal {
+        max-height: 92dvh;
+        border-radius: 16px 16px 12px 12px;
+      }
+      .modal-header { padding: 14px 16px; }
+      .modal-body { padding: 14px 16px; }
+      .modal-footer {
+        padding: 12px 16px;
+        flex-wrap: wrap;
+      }
+      .modal-footer .btn {
+        flex: 1 1 auto;
+        justify-content: center;
+        padding: 10px 12px;
+      }
+      input, select, textarea {
+        font-size: 16px;
+      }
+      .inline-param {
+        font-size: 14px;
+      }
     }
   </style>
 </head>
@@ -991,6 +1387,7 @@
         </button>
       </div>
     </aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 
     <!-- MAIN -->
     <main class="main">
@@ -1877,6 +2274,34 @@
       </div>
     </div>
   </div>
+
+  <!-- MOBILE BOTTOM NAV -->
+  <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Navegação rápida">
+    <button type="button" class="mbn-btn active" data-mview="painel">
+      <span class="mbn-ico">🖥️</span>
+      <span>Painel</span>
+      <span class="mbn-badge empty" id="mPillPainel">0</span>
+    </button>
+    <button type="button" class="mbn-btn" data-mview="radar">
+      <span class="mbn-ico">👀</span>
+      <span>Olho</span>
+      <span class="mbn-badge empty" id="mPillRadar">0</span>
+    </button>
+    <button type="button" class="mbn-btn" data-mview="aguardando">
+      <span class="mbn-ico">⏳</span>
+      <span>Fila</span>
+      <span class="mbn-badge empty" id="mPillAguardando">0</span>
+    </button>
+    <button type="button" class="mbn-btn" data-mview="agenda">
+      <span class="mbn-ico">📆</span>
+      <span>Agenda</span>
+      <span class="mbn-badge empty" id="mPillAgenda">0</span>
+    </button>
+    <button type="button" class="mbn-btn" id="btnMobileMore">
+      <span class="mbn-ico">☰</span>
+      <span>Mais</span>
+    </button>
+  </nav>
 
   <!-- TOASTS -->
   <div class="toast-wrap" id="toastWrap"></div>
@@ -3145,6 +3570,48 @@
       renderAgendaEBalancos(enriched);
       refreshTickersDatalist();
       evaluateAlerts(enriched);
+      applyMobileTableLabels();
+      syncMobileBadges();
+    }
+
+    const MOBILE_CARD_TABLES = [
+      'tblPainelReal', 'tblPainelSetup', 'tblPainelAguardando',
+      'tblRadar', 'tblAguardandoFull', 'tblOperacoes',
+      'tblNoticiasEarnings', 'tblAgendaEconomica'
+    ];
+
+    function applyMobileTableLabels() {
+      MOBILE_CARD_TABLES.forEach(id => {
+        const tbl = document.getElementById(id);
+        if (!tbl) return;
+        const wrap = tbl.closest('.table-wrap');
+        if (wrap) wrap.classList.add('mobile-card-wrap');
+        const headers = [...tbl.querySelectorAll('thead th')].map(th => th.textContent.trim());
+        tbl.querySelectorAll('tbody tr').forEach(tr => {
+          const cells = tr.querySelectorAll('td');
+          if (cells.length === 1 && cells[0].classList.contains('empty-row')) return;
+          cells.forEach((td, i) => {
+            if (headers[i]) td.setAttribute('data-label', headers[i]);
+          });
+        });
+      });
+    }
+
+    function syncMobileBadges() {
+      const pairs = [
+        ['pillPainel', 'mPillPainel'],
+        ['pillRadar', 'mPillRadar'],
+        ['pillAguardando', 'mPillAguardando'],
+        ['pillAgenda', 'mPillAgenda']
+      ];
+      pairs.forEach(([srcId, dstId]) => {
+        const s = document.getElementById(srcId);
+        const d = document.getElementById(dstId);
+        if (!s || !d) return;
+        const val = parseInt(s.textContent, 10) || 0;
+        d.textContent = val;
+        d.classList.toggle('empty', val <= 0);
+      });
     }
 
     function renderIndices() {
@@ -5136,21 +5603,40 @@
       agenda: 'Agenda Econômica & Balanços'
     };
 
+    function setMobileSidebarOpen(open) {
+      $('#sidebar')?.classList.toggle('open', open);
+      $('#sidebarBackdrop')?.classList.toggle('open', open);
+    }
+
+    function navigateToView(viewName) {
+      if (!viewTitles[viewName]) return;
+      currentView = viewName;
+      $$('.nav-btn[data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === viewName));
+      $$('.mbn-btn[data-mview]').forEach(b => b.classList.toggle('active', b.dataset.mview === viewName));
+      $$('.view').forEach(v => v.classList.remove('active'));
+      $('#view-' + currentView)?.classList.add('active');
+      $('#pageTitle').textContent = viewTitles[currentView];
+      setMobileSidebarOpen(false);
+      if (window.innerWidth <= 768) window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (currentView === 'aguardando' || currentView === 'painel' || currentView === 'radar') {
+        maybeAutoFetchPendingVol();
+      }
+    }
+
     $$('.nav-btn[data-view]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        currentView = btn.dataset.view;
-        $$('.nav-btn').forEach(b => b.classList.remove('active'));
-        btn.classList.add('active');
-        $$('.view').forEach(v => v.classList.remove('active'));
-        $('#view-' + currentView).classList.add('active');
-        $('#pageTitle').textContent = viewTitles[currentView];
-        $('#sidebar').classList.remove('open');
-        if (currentView === 'aguardando' || currentView === 'painel' || currentView === 'radar') {
-          maybeAutoFetchPendingVol();
-        }
-        // Agenda e Balanços atualizam somente quando o usuário clicar no botão
-      });
+      btn.addEventListener('click', () => navigateToView(btn.dataset.view));
     });
+
+    $$('.mbn-btn[data-mview]').forEach(btn => {
+      btn.addEventListener('click', () => navigateToView(btn.dataset.mview));
+    });
+
+    $('#btnMobileMore')?.addEventListener('click', () => {
+      const isOpen = $('#sidebar')?.classList.contains('open');
+      setMobileSidebarOpen(!isOpen);
+    });
+
+    $('#sidebarBackdrop')?.addEventListener('click', () => setMobileSidebarOpen(false));
 
     const SIDEBAR_KEY = 'trade_control_sidebar_collapsed';
     function updateMenuToggleBtn() {
@@ -5177,7 +5663,8 @@
 
     $('#btnMenu').addEventListener('click', () => {
       if (window.innerWidth <= 960) {
-        $('#sidebar').classList.toggle('open');
+        const isOpen = $('#sidebar').classList.contains('open');
+        setMobileSidebarOpen(!isOpen);
       } else {
         const collapsed = document.body.classList.toggle('sidebar-collapsed');
         try { localStorage.setItem(SIDEBAR_KEY, collapsed ? '1' : '0'); } catch (e) {}
@@ -5312,7 +5799,7 @@
 
     const openPasteModal = () => $('#pasteModal').classList.add('open');
     $('#btnSideSwapCalc')?.addEventListener('click', () => {
-      $('#sidebar').classList.remove('open');
+      setMobileSidebarOpen(false);
       openSwapModal();
     });
     $('#swAtivo')?.addEventListener('input', () => {
@@ -6459,6 +6946,8 @@
         p.classList.add('active');
         agendaFilter = p.dataset.afilter;
         renderAgendaEBalancos(state.ops.map(enrichOp));
+        applyMobileTableLabels();
+        syncMobileBadges();
       });
     });
 
@@ -6472,6 +6961,8 @@
       document.body.classList.toggle('light-theme', isLight);
       const btnTop = $('#btnThemeTop');
       if (btnTop) btnTop.textContent = isLight ? '🌙 Escuro' : '☀️ Claro';
+      const metaTheme = $('#metaThemeColor');
+      if (metaTheme) metaTheme.setAttribute('content', isLight ? '#f7f4ec' : '#0f1624');
       try { localStorage.setItem(THEME_KEY, isLight ? 'light' : 'dark'); } catch (e) {}
       if ($('#content').style.display !== 'none') renderAll();
     }
@@ -6680,7 +7171,7 @@
         if (btnCfg) {
           btnCfg.style.display = 'flex';
           btnCfg.addEventListener('click', async () => {
-            $('#sidebar')?.classList.remove('open');
+            setMobileSidebarOpen(false);
             const cfg = await promptCloudConfig(true);
             if (cfg) {
               toast('☁️ Configuração da API salva! Recarregando dados...', 'info');
@@ -6693,7 +7184,7 @@
         if (btnPass) {
           btnPass.style.display = 'flex';
           btnPass.addEventListener('click', async () => {
-            $('#sidebar')?.classList.remove('open');
+            setMobileSidebarOpen(false);
             const cleanNew = await openChangePassModal();
             if (!cleanNew) return;
             try {
