@@ -378,6 +378,8 @@
       font-size: 12px;
     }
     .idx-chip .name { color: var(--muted); font-weight: 600; }
+    .idx-chip .idx-var-empty { display: none; }
+    @media (max-width: 768px) { .idx-chip .idx-var-empty { display: inline; } }
 
     /* ===== ALERT BANNER ===== */
     .alert-banner {
@@ -980,15 +982,21 @@
       .indices-right {
         width: 100%;
         flex-wrap: nowrap;
-        overflow-x: auto;
-        -webkit-overflow-scrolling: touch;
-        gap: 6px;
-        padding-bottom: 2px;
+        overflow-x: visible;
+        justify-content: space-between;
+        gap: 5px;
+        padding-bottom: 0;
       }
       .idx-chip {
-        flex-shrink: 0;
-        padding: 4px 8px;
-        font-size: 11.5px;
+        flex: 1 1 0;
+        justify-content: center;
+        padding: 4px 6px;
+        font-size: 11px;
+        gap: 4px;
+        min-width: 0;
+      }
+      .idx-chip .idx-price {
+        display: none;
       }
 
       /* KPIs em grade 2x2 compacta */
@@ -3632,8 +3640,8 @@
         const pctStr = v !== null ? `${v > 0 ? '+' : ''}${fmt(v, 2)}%` : '';
         return `<div class="idx-chip">
           <span class="name">${lbl}</span>
-          <strong>${fmt(d.preco, 2)}</strong>
-          ${pctStr ? `<strong class="${valCls(v)}">${pctStr}</strong>` : ''}
+          <strong class="idx-price">${fmt(d.preco, 2)}</strong>
+          ${pctStr ? `<strong class="${valCls(v)}">${pctStr}</strong>` : '<span class="muted idx-var-empty">—</span>'}
         </div>`;
       }).join('');
     }
