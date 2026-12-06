@@ -1020,6 +1020,10 @@
         gap: 4px;
         min-width: 0;
       }
+      .idx-chip .name {
+        text-align: center;
+        line-height: 1.15;
+      }
       .idx-chip .idx-price {
         display: none;
       }
@@ -1453,7 +1457,7 @@
         <h2 id="cloudLoaderTitle">Carregando Trade Control...</h2>
         <p id="cloudLoaderSub">Sincronizando operações e parâmetros com o Google Drive.</p>
         <div class="cloud-loader-actions" id="cloudLoaderActions">
-          <button class="btn primary" id="btnCloudLoaderConfig">🔑 Configurar API / Senha</button>
+          <button class="btn primary" id="btnCloudLoaderConfig">🔑 Informar Senha</button>
           <button class="btn" id="btnCloudLoaderRetry">🔄 Tentar novamente</button>
         </div>
       </div>
@@ -1793,12 +1797,19 @@
         <!-- ===================== 5. OPERAÇÕES ===================== -->
         <div class="view" id="view-operacoes">
           <div class="filter-bar">
-            <div class="pills" id="opsFilterPills">
-              <button class="pill active" data-filter="all">Todas</button>
-              <button class="pill" data-filter="open_real">Abertas (Real)</button>
-              <button class="pill" data-filter="open_setup">Abertas (Setup)</button>
-              <button class="pill" data-filter="pending">Aguardando Entrada</button>
-              <button class="pill" data-filter="closed">Finalizadas</button>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+              <div class="pills" id="opsFilterPills">
+                <button class="pill active" data-filter="all">Todas</button>
+                <button class="pill" data-filter="open_real">Abertas (Real)</button>
+                <button class="pill" data-filter="open_setup">Abertas (Setup)</button>
+                <button class="pill" data-filter="pending">Aguardando Entrada</button>
+                <button class="pill" data-filter="closed">Finalizadas</button>
+              </div>
+              <div class="pills" id="opsClosedSubPills" style="display:none;padding-left:6px;border-left:1px solid var(--border)">
+                <button class="pill active" data-csub="all">Todas</button>
+                <button class="pill" data-csub="real">Apenas Reais</button>
+                <button class="pill" data-csub="setup">Apenas Setup</button>
+              </div>
             </div>
             <div class="search-box">
               <input type="text" id="opsSearch" placeholder="🔍 Buscar ativo..." />
@@ -2197,14 +2208,15 @@
       </div>
       <div class="modal-body">
         <p class="muted" id="cloudAuthSub" style="margin-bottom:14px;font-size:12.5px">
-          Digite sua senha de acesso para conectar ao Google Drive.
+          Informe a senha para abrir o painel.
         </p>
+        <div id="cloudAuthErr" style="display:none;margin-bottom:12px;padding:9px 11px;border-radius:8px;background:var(--red-bg);border:1px solid rgba(239,68,68,0.4);color:var(--red);font-size:12.5px;font-weight:600"></div>
         <div class="field" id="cloudAuthUrlWrap" style="display:none;margin-bottom:12px">
           <label>URL do Google Apps Script</label>
           <input type="text" id="cloudAuthUrlInput" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="off" />
         </div>
         <div class="field">
-          <label>Senha de Acesso (API_SECRET)</label>
+          <label>Senha de Acesso</label>
           <div style="display:flex;gap:6px;align-items:center">
             <input type="password" id="cloudAuthSecretInput" placeholder="Digite sua senha..." autocomplete="current-password" style="flex:1" />
             <button type="button" class="btn sm" id="btnToggleCloudAuthSecret" title="Mostrar/Ocultar senha">👁️</button>
@@ -2416,6 +2428,7 @@
 
     let currentView = 'painel';
     let opsFilter = 'all';
+    let opsClosedSubFilter = 'all';
     let aguardDirFilter = 'all';
     let radarDirFilter = 'all';
     let radarHideEarnings = true;
@@ -4398,6 +4411,8 @@
         return da - db;
       });
 
+      qualified.forEach((o, i) => { o._radarRank = i + 1; });
+
       const pillRadar = $('#pillRadar');
       if (pillRadar) pillRadar.textContent = qualified.length;
 
@@ -4440,14 +4455,14 @@
         return;
       }
 
-      tb.innerHTML = list.map((o, idx) => {
+      tb.innerHTML = list.map(o => {
         const sc = o._radar;
         const badgeCls = sc.stars >= 5 ? 'badge-green' : sc.stars === 4 ? 'badge-blue' : sc.stars === 3 ? 'badge-yellow' : 'badge-muted';
         const starsStr = '★'.repeat(sc.stars) + '☆'.repeat(5 - sc.stars);
         const folgaTip = `Volatilidade sem.: ${fmt(sc.atrPct, 2)}% ÷ Necessária: ${fmt(sc.requiredAtrPct, 2)}%`;
         const folgaCls = sc.volFolga >= 1.3 ? 'positive' : (sc.volFolga >= 1.0 ? '' : 'neutral');
         return `<tr>
-          <td><strong>${idx + 1}º</strong></td>
+          <td><strong>${o._radarRank}º</strong></td>
           <td><span class="badge ${badgeCls}" title="Score ${sc.total}/100 (${sc.stars} estrelas)">${sc.total} pts • ${starsStr}</span></td>
           <td>${getTickerLogoHTML(o.ativo)}<strong>${o.ativo}</strong>${getViabilityBadgeHTML(o)}${getStalePriceBadgeHTML(o.ativo)}${getEarningsBadgeHTML(o.ativo)}</td>
           <td>${badgeDir(o.tipo)}</td>
@@ -4478,7 +4493,11 @@
         if (opsFilter === 'open_real' && !(o.isOpen && o.entrei === 'Sim')) return false;
         if (opsFilter === 'open_setup' && !(o.isOpen && o.entrei !== 'Sim')) return false;
         if (opsFilter === 'pending' && !o.isPending) return false;
-        if (opsFilter === 'closed' && !o.isClosed) return false;
+        if (opsFilter === 'closed') {
+          if (!o.isClosed) return false;
+          if (opsClosedSubFilter === 'real' && o.entrei !== 'Sim') return false;
+          if (opsClosedSubFilter === 'setup' && o.entrei === 'Sim') return false;
+        }
         if (q && !o.ativo.includes(q)) return false;
         if (dir && o.tipo !== dir) return false;
         return true;
@@ -5917,6 +5936,17 @@
         $$('#opsFilterPills .pill').forEach(x => x.classList.remove('active'));
         p.classList.add('active');
         opsFilter = p.dataset.filter;
+        const subBox = $('#opsClosedSubPills');
+        if (subBox) subBox.style.display = opsFilter === 'closed' ? 'flex' : 'none';
+        renderAll();
+      });
+    });
+
+    $$('#opsClosedSubPills .pill').forEach(p => {
+      p.addEventListener('click', () => {
+        $$('#opsClosedSubPills .pill').forEach(x => x.classList.remove('active'));
+        p.classList.add('active');
+        opsClosedSubFilter = p.dataset.csub;
         renderAll();
       });
     });
@@ -7258,14 +7288,15 @@
         };
       }
 
-      function promptCloudConfig(force = false) {
+      function promptCloudConfig(force = false, errMsg = '') {
         let cfg = getCloudConfig();
-        if (!force && cfg.url && cfg.secret) return Promise.resolve(cfg);
+        if (!force && !errMsg && cfg.url && cfg.secret) return Promise.resolve(cfg);
 
         return new Promise((resolve) => {
           const modal = document.querySelector('#cloudAuthModal');
           const titleEl = document.querySelector('#cloudAuthTitle');
           const subEl = document.querySelector('#cloudAuthSub');
+          const errEl = document.querySelector('#cloudAuthErr');
           const urlWrap = document.querySelector('#cloudAuthUrlWrap');
           const urlInput = document.querySelector('#cloudAuthUrlInput');
           const secretInput = document.querySelector('#cloudAuthSecretInput');
@@ -7274,10 +7305,19 @@
           const btnCancel = document.querySelector('#btnCloudAuthCancel');
           const btnClose = document.querySelector('#btnCloudAuthClose');
 
-          titleEl.textContent = force ? '☁️ Configurar API (Drive)' : '🔐 Acesso ao Trade Control';
+          titleEl.textContent = force ? '☁️ Configurar Acesso' : '🔐 Acesso ao Trade Control';
           subEl.textContent = force
-            ? 'Altere a URL do Google Apps Script (se necessário) e informe sua senha de acesso.'
-            : 'Digite sua senha de acesso para carregar suas operações do Google Drive.';
+            ? 'Altere a URL (se necessário) e informe sua senha de acesso.'
+            : 'Informe a senha para abrir o painel.';
+          if (errEl) {
+            if (errMsg) {
+              errEl.textContent = errMsg;
+              errEl.style.display = 'block';
+            } else {
+              errEl.textContent = '';
+              errEl.style.display = 'none';
+            }
+          }
           urlWrap.style.display = force ? 'block' : 'none';
           urlInput.value = cfg.url || DEFAULT_GAS_URL;
           secretInput.type = 'password';
@@ -8080,14 +8120,17 @@
         if (actEl) actEl.style.display = mode === 'error' ? 'flex' : 'none';
       }
 
+      let initAuthErr = '';
+
       // 6. Carrega a planilha do Google Sheets automaticamente ao abrir
       async function initCloud() {
         setCloudLoaderState('loading', 'Carregando Trade Control...', 'Sincronizando operações e parâmetros com o Google Drive.');
         try {
           if (isCloudApiMode) {
-            const cfg = await promptCloudConfig(false);
+            const cfg = await promptCloudConfig(false, initAuthErr);
+            initAuthErr = '';
             if (!cfg) {
-              setCloudLoaderState('error', 'Acesso não configurado', 'Informe a senha de acesso (API_SECRET) para carregar sua planilha do Google Drive.');
+              setCloudLoaderState('error', 'Acesso não autorizado', 'Informe a senha para abrir o painel.');
               return;
             }
           }
@@ -8154,13 +8197,21 @@
             updateCloudAutoUI();
           }
         } catch (err) {
-          setCloudLoaderState('error', 'Não foi possível carregar o painel', err.message || 'Verifique sua conexão ou a senha da API.');
-          toast('Erro ao carregar do Google Sheets: ' + err.message, 'err');
+          const msg = String(err && err.message ? err.message : err || '');
+          const isWrongPass = /senha.*inv[aá]lid/i.test(msg);
+          if (isCloudApiMode && isWrongPass) {
+            try { localStorage.removeItem(GAS_SECRET_KEY); } catch (e) {}
+            toast('❌ Senha incorreta. Digite novamente.', 'err');
+            initAuthErr = '❌ Senha incorreta. Digite novamente para abrir o painel.';
+            return initCloud();
+          }
+          setCloudLoaderState('error', 'Não foi possível carregar o painel', msg || 'Verifique sua conexão ou tente novamente.');
+          toast('Erro ao carregar o painel: ' + msg, 'err');
         }
       }
 
       document.querySelector('#btnCloudLoaderConfig')?.addEventListener('click', async () => {
-        const cfg = await promptCloudConfig(true);
+        const cfg = await promptCloudConfig(false);
         if (cfg) initCloud();
       });
       document.querySelector('#btnCloudLoaderRetry')?.addEventListener('click', () => initCloud());
