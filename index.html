@@ -880,6 +880,10 @@
       margin-right: 6px;
       flex-shrink: 0;
       display: inline-block;
+      transition: opacity 0.15s ease;
+    }
+    .ticker-logo.is-hidden {
+      display: none !important;
     }
     @media (max-width: 768px) {
       .table-wrap.mobile-card-wrap .ticker-logo {
@@ -2876,13 +2880,71 @@
       return `<span class="viab-battery" title="${v.message}">${getBatterySVG(v.status, false)}</span>`;
     }
 
-    function getTickerLogoHTML(ativo) {
+    const logoImageCache = new Map();
+    const brokenLogoUrls = new Set();
+
+    function getValidLogoUrl(ativo) {
       if (!ativo) return '';
       const key = String(ativo).trim().toUpperCase();
       const rawUrl = String(state.dados[key]?.logo || '').trim();
       if (!rawUrl || rawUrl === '-' || !/^https?:\/\//i.test(rawUrl)) return '';
+      if (brokenLogoUrls.has(rawUrl)) return '';
+      return rawUrl;
+    }
+
+    function markBrokenLogoUrl(url) {
+      if (!url) return;
+      brokenLogoUrls.add(url);
+    }
+
+    function preloadSingleLogo(url, timeoutMs = 1500) {
+      if (!url || brokenLogoUrls.has(url)) return Promise.resolve(false);
+      if (logoImageCache.has(url)) return Promise.resolve(true);
+
+      return new Promise((resolve) => {
+        let settled = false;
+        const done = (ok) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          resolve(ok);
+        };
+        const timer = setTimeout(() => done(false), timeoutMs);
+        const img = new Image();
+        img.referrerPolicy = 'no-referrer';
+        img.onload = () => {
+          logoImageCache.set(url, img);
+          done(true);
+        };
+        img.onerror = () => {
+          markBrokenLogoUrl(url);
+          done(false);
+        };
+        img.src = url;
+      });
+    }
+
+    async function preloadPriorityLogos(maxWaitMs = 1500) {
+      const enriched = state.ops.map(enrichOp);
+      const urls = new Set();
+      enriched.filter(o => o.isOpen || o.isPending).forEach(o => {
+        const u = getValidLogoUrl(o.ativo);
+        if (u) urls.add(u);
+      });
+      if (!urls.size) return;
+
+      const list = [...urls];
+      await Promise.race([
+        Promise.allSettled(list.map(u => preloadSingleLogo(u, maxWaitMs))),
+        new Promise(r => setTimeout(r, maxWaitMs))
+      ]);
+    }
+
+    function getTickerLogoHTML(ativo) {
+      const rawUrl = getValidLogoUrl(ativo);
+      if (!rawUrl) return '';
       const safeUrl = rawUrl.replace(/"/g, '&quot;');
-      return `<img class="ticker-logo" src="${safeUrl}" alt="" loading="lazy" decoding="async" onerror="this.style.display='none'" />`;
+      return `<img class="ticker-logo" src="${safeUrl}" alt="" decoding="async" referrerpolicy="no-referrer" onload="if(typeof logoImageCache!=='undefined')logoImageCache.set(this.currentSrc||this.src,this)" onerror="if(typeof markBrokenLogoUrl==='function')markBrokenLogoUrl(this.dataset.logoUrl||this.src);this.classList.add('is-hidden')" data-logo-url="${safeUrl}" />`;
     }
 
     let isBatchFetchingLogos = false;
@@ -8068,6 +8130,7 @@
           state.lastUpdate = new Date().toLocaleString('pt-BR');
           alertsSeeded = false;
 
+          await preloadPriorityLogos(1500);
           showApp();
           renderAll();
           updateCloudAutoUI();
