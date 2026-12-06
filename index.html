@@ -1440,6 +1440,7 @@
           <button class="btn cyan" id="btnImportPricesTop" style="display:none">📡 Atualizar Preços (dados.xlsx)</button>
           <button class="btn" id="btnAutoPricesTop" style="display:none" title="Ler dados.xlsx automaticamente a cada 1 minuto">⏱️ Auto 1m: OFF</button>
           <button class="btn auto-on" id="btnSoundTop" style="display:none" title="Ligar/desligar alertas sonoros e notificações do Windows">🔔 Som: ON</button>
+          <button class="btn auto-on" id="btnTelegramTop" style="display:none" title="Ligar/desligar alertas automáticos no Telegram"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink:0;vertical-align:middle"><circle cx="12" cy="12" r="12" fill="#26A5E4"/><path fill="#fff" d="M17.57 7.18c.18-.74-.27-1.03-.76-.85L5.72 10.6c-.75.29-.74.71-.13.9l2.84.89 6.59-4.16c.31-.2.6-.09.36.12l-5.34 4.82-.2 2.99c.29 0 .42-.13.59-.29l1.41-1.37 2.93 2.16c.54.3.93.14 1.06-.5l1.74-8.98z"/></svg><span>Telegram: ON</span></button>
           <button class="btn" id="btnResetAlertsTop" style="display:none" title="Zerar memória de alertas enviados para disparar novamente os níveis atingidos">🔄 Zerar Alertas</button>
           <button class="btn" id="btnLoadMain" style="display:none">📂 Abrir Base</button>
           <button class="btn success" id="btnSaveDirectTop" style="display:none">💾 Salvar na Planilha</button>
@@ -7508,6 +7509,7 @@
         else if (fnName === 'fetchFinnhubEarnings') { body.apiKey = args[0]; body.tickers = args[1]; body.daysEarnings = args[2]; }
         else if (fnName === 'changePassword') { body.newSecret = args[0]; }
         else if (fnName === 'fetchWeeklyAtr') { body.ticker = args[0]; }
+        else if (fnName === 'setTelegramEnabled') { body.enabled = args[0]; }
 
         const res = await fetch(cfg.url, {
           method: 'POST',
@@ -8102,6 +8104,42 @@
       replaceBtn('#btnSaveDirectTop', () => saveDirectToFile());
       replaceBtn('#btnAutoPricesTop', () => toggleAutoPrices());
 
+      const TELEGRAM_LOGO_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink:0;vertical-align:middle"><circle cx="12" cy="12" r="12" fill="#26A5E4"/><path fill="#fff" d="M17.57 7.18c.18-.74-.27-1.03-.76-.85L5.72 10.6c-.75.29-.74.71-.13.9l2.84.89 6.59-4.16c.31-.2.6-.09.36.12l-5.34 4.82-.2 2.99c.29 0 .42-.13.59-.29l1.41-1.37 2.93 2.16c.54.3.93.14 1.06-.5l1.74-8.98z"/></svg>';
+      let telegramEnabled = true;
+
+      function updateTelegramUI(loading = false) {
+        const b = document.querySelector('#btnTelegramTop');
+        if (!b) return;
+        b.style.display = 'inline-flex';
+        b.disabled = loading;
+        if (loading) {
+          b.innerHTML = TELEGRAM_LOGO_SVG + '<span>Telegram: ...</span>';
+          return;
+        }
+        b.innerHTML = TELEGRAM_LOGO_SVG + '<span>' + (telegramEnabled ? 'Telegram: ON' : 'Telegram: OFF') + '</span>';
+        b.classList.toggle('auto-on', telegramEnabled);
+      }
+
+      async function toggleTelegramAlerts() {
+        const nextVal = !telegramEnabled;
+        updateTelegramUI(true);
+        try {
+          const res = await gasCall('setTelegramEnabled', nextVal);
+          if (!res || !res.ok) throw new Error(res?.error || 'Falha ao atualizar status do Telegram.');
+          telegramEnabled = Boolean(res.telegramEnabled);
+          updateTelegramUI(false);
+          toast(
+            telegramEnabled ? '✅ Alertas do Telegram ATIVADOS!' : '🔕 Alertas do Telegram DESATIVADOS.',
+            telegramEnabled ? 'ok' : 'warn'
+          );
+        } catch (err) {
+          updateTelegramUI(false);
+          toast('Erro ao alterar Telegram: ' + err.message, 'err');
+        }
+      }
+
+      document.querySelector('#btnTelegramTop')?.addEventListener('click', toggleTelegramAlerts);
+
       function setCloudLoaderState(mode, title, sub) {
         const box = document.querySelector('#cloudLoader');
         const iconEl = document.querySelector('#cloudLoaderIcon');
@@ -8174,6 +8212,8 @@
           showApp();
           renderAll();
           updateCloudAutoUI();
+          telegramEnabled = data.telegramEnabled !== false;
+          updateTelegramUI(false);
           maybeAutoFetchPendingVol();
           toast(`☁️ Planilha carregada: ${state.ops.length} operações.`);
 
