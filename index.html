@@ -1469,7 +1469,7 @@
           <button class="btn" id="btnAutoPricesTop" style="display:none" title="Ler dados.xlsx automaticamente a cada 1 minuto">⏱️ Auto 1m: OFF</button>
           <button class="btn auto-on" id="btnSoundTop" style="display:none" title="Ligar/desligar alertas sonoros e notificações do Windows">🔔 Som: ON</button>
           <button class="btn auto-on" id="btnTelegramTop" style="display:none" title="Ligar/desligar alertas automáticos no Telegram"><svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink:0;vertical-align:middle"><circle cx="12" cy="12" r="12" fill="#26A5E4"/><path fill="#fff" d="M17.57 7.18c.18-.74-.27-1.03-.76-.85L5.72 10.6c-.75.29-.74.71-.13.9l2.84.89 6.59-4.16c.31-.2.6-.09.36.12l-5.34 4.82-.2 2.99c.29 0 .42-.13.59-.29l1.41-1.37 2.93 2.16c.54.3.93.14 1.06-.5l1.74-8.98z"/></svg><span>Telegram: ON</span></button>
-          <button class="btn" id="btnResetAlertsTop" style="display:none" title="Zerar memória de alertas enviados para disparar novamente os níveis atingidos">🔄 Zerar Alertas</button>
+          <button class="btn" id="btnResetAlertsTop" style="display:none" title="Zerar memória de alertas enviados (Navegador + Telegram) para disparar novamente os níveis atingidos">🔄 Zerar Alertas</button>
           <button class="btn" id="btnLoadMain" style="display:none">📂 Abrir Base</button>
           <button class="btn success" id="btnSaveDirectTop" style="display:none">💾 Salvar na Planilha</button>
           <input type="file" id="fileMainInput" accept=".xlsx,.xls" hidden />
@@ -8204,9 +8204,46 @@
         }
       };
 
+      // Sobrescreve: Zerar Alertas unificado (Navegador + Telegram no Apps Script)
+      window.resetAlertsMemory = async function () {
+        const btn = document.querySelector('#btnResetAlertsTop');
+        const prevTxt = btn ? btn.textContent : '';
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = '⏳ Zerando...';
+        }
+
+        // 1. Zera memória local (navegador)
+        firedAlertKeys.clear();
+        saveFiredAlerts();
+        alertsSeeded = true;
+        const enriched = state.ops.map(enrichOp);
+        evaluateAlerts(enriched);
+        const count = firedAlertKeys.size;
+
+        // 2. Zera memória do Telegram no Google Apps Script
+        try {
+          const res = await gasCall('resetTelegramAlerts');
+          if (!res || !res.ok) throw new Error(res?.error || 'Falha ao zerar histórico do Telegram.');
+          if (count > 0) {
+            toast(`🔄 Alertas zerados (Navegador + Telegram)! ${count} alerta(s) ativo(s) reenviado(s) no navegador e memória do Telegram limpa.`, 'info');
+          } else {
+            toast('🔄 Alertas zerados (Navegador + Telegram)! Novos cruzamentos dispararão normalmente.', 'info');
+          }
+        } catch (err) {
+          toast('⚠️ Alertas do navegador zerados, mas erro ao zerar Telegram: ' + err.message, 'warn');
+        } finally {
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = prevTxt || '🔄 Zerar Alertas';
+          }
+        }
+      };
+
       // Reconecta os botões que tinham referência antiga
       replaceBtn('#btnSaveDirectTop', () => saveDirectToFile());
       replaceBtn('#btnAutoPricesTop', () => toggleAutoPrices());
+      replaceBtn('#btnResetAlertsTop', () => resetAlertsMemory());
 
       const TELEGRAM_LOGO_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink:0;vertical-align:middle"><circle cx="12" cy="12" r="12" fill="#26A5E4"/><path fill="#fff" d="M17.57 7.18c.18-.74-.27-1.03-.76-.85L5.72 10.6c-.75.29-.74.71-.13.9l2.84.89 6.59-4.16c.31-.2.6-.09.36.12l-5.34 4.82-.2 2.99c.29 0 .42-.13.59-.29l1.41-1.37 2.93 2.16c.54.3.93.14 1.06-.5l1.74-8.98z"/></svg>';
       let telegramEnabled = true;
