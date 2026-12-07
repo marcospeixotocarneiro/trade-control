@@ -4158,7 +4158,7 @@
         tbP.innerHTML = '<tr><td colspan="12" class="empty-row">Nenhuma ordem aguardando entrada.</td></tr>';
       } else {
         tbP.innerHTML = sortedP.map(o => `<tr>
-          <td>${getTickerLogoHTML(o.ativo)}<strong>${o.ativo}</strong>${getViabilityBadgeHTML(o)}${getStalePriceBadgeHTML(o.ativo)}${getEarningsBadgeHTML(o.ativo)}</td>
+          <td>${getTickerLogoHTML(o.ativo)}<strong>${o.ativo}</strong>${getFiqueDeOlhoBadgeHTML(o)}${getViabilityBadgeHTML(o)}${getStalePriceBadgeHTML(o.ativo)}${getEarningsBadgeHTML(o.ativo)}</td>
           <td>${badgeDir(o.tipo)}</td>
           <td class="num">${fmt(o.precoAtual)}</td>
           <td class="num">${fmt(o.entrada)}</td>
@@ -4450,7 +4450,7 @@
       tb.innerHTML = sorted.map(o => {
         const riscoCap = (capRef > 0 && o.riscoTotal !== null) ? (-Math.abs(o.riscoTotal) / capRef) : null;
         return `<tr>
-          <td>${getTickerLogoHTML(o.ativo)}<strong>${o.ativo}</strong>${getViabilityBadgeHTML(o)}${getStalePriceBadgeHTML(o.ativo)}${getEarningsBadgeHTML(o.ativo)}</td>
+          <td>${getTickerLogoHTML(o.ativo)}<strong>${o.ativo}</strong>${getFiqueDeOlhoBadgeHTML(o)}${getViabilityBadgeHTML(o)}${getStalePriceBadgeHTML(o.ativo)}${getEarningsBadgeHTML(o.ativo)}</td>
           <td>${badgeDir(o.tipo)}</td>
           <td class="num">${fmt(o.precoAtual)}</td>
           <td class="num">${fmt(o.entrada)}</td>
@@ -4510,6 +4510,21 @@
       const total = Math.round(ptsVol + ptsStop + ptsDist);
       const stars = total >= 85 ? 5 : total >= 70 ? 4 : total >= 55 ? 3 : total >= 40 ? 2 : 1;
       return { total, stars, volFolga, atrPct: v.atrPct, requiredAtrPct: v.requiredAtrPct, viabStatus: v.status };
+    }
+
+    function isFiqueDeOlhoOp(o) {
+      if (!o || !o.isPending || o.isGap || o.isDescartada) return false;
+      const earn = getUpcomingEarningsForTicker(o.ativo);
+      if (radarHideEarnings && earn && earn.daysLeft <= 5) return false;
+      const sc = scoreRadarOp(o);
+      return Boolean(sc && sc.stars >= 4);
+    }
+
+    function getFiqueDeOlhoBadgeHTML(o) {
+      if (!isFiqueDeOlhoOp(o)) return '';
+      const sc = scoreRadarOp(o);
+      const tip = sc ? `Em Fique de Olho (${sc.stars}★ • ${sc.total} pts)` : 'Em Fique de Olho';
+      return `<span title="${tip}" style="margin-left:4px;font-size:13px;line-height:1;cursor:help">👀</span>`;
     }
 
     function renderRadar(pendingOps) {
