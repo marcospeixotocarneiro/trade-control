@@ -2508,6 +2508,7 @@
     }
 
     function getAlertKey(o, type) {
+      if (type === 'stopGain') return `${o.id}:stopGain:${o.ativo}:${o.tipoU}:${o.loss}`;
       if (type === 'stop0x0') return `${o.id}:stop0x0:${o.ativo}:${o.tipoU}:${o.loss}`;
       if (type === 'stop') return `${o.id}:stop:${o.ativo}:${o.tipoU}:${o.loss}`;
       if (type === 'alvo') return `${o.id}:alvo:${o.ativo}:${o.tipoU}:${o.gain}`;
@@ -3514,7 +3515,12 @@
         }
         if (autoSaveCloud && (isGasEnvironment || isCloudApiMode) && typeof window.saveDirectToFile === 'function' && !autoGapSaving) {
           autoGapSaving = true;
-          Promise.resolve(window.saveDirectToFile(true)).finally(() => { autoGapSaving = false; });
+          const autoSaveMsg = (newlyLockedGap.length > 0 && newlyLockedDesc.length > 0)
+            ? '💾 Travas [GAP] e [DESCARTADA] salvas automaticamente no Google Sheets!'
+            : (newlyLockedDesc.length > 0
+              ? '💾 Operação [DESCARTADA] salva automaticamente no Google Sheets!'
+              : '💾 Trava [GAP] salva automaticamente no Google Sheets!');
+          Promise.resolve(window.saveDirectToFile(true, autoSaveMsg)).finally(() => { autoGapSaving = false; });
         }
         return true;
       }
@@ -3634,12 +3640,20 @@
         if (precoAtual === null || entrada === null || loss === null) {
           status1x1 = 'Sem RTD';
         } else if (tipoU === 'COMPRA') {
-          if (precoAtual <= loss) status1x1 = (loss >= entrada) ? '🛡️ Stop (0x0)' : '❌ Stop';
+          if (precoAtual <= loss) {
+            if (loss > entrada) status1x1 = '💰 Stop (Gain)';
+            else if (loss === entrada) status1x1 = '🛡️ Stop (0x0)';
+            else status1x1 = '❌ Stop';
+          }
           else if (gain !== null && precoAtual >= gain) status1x1 = '🏆 Alvo Alcançado';
           else if (loss >= entrada || precoAtual >= (entrada + (entrada - loss))) status1x1 = '✅ 1x1 Alcançado';
           else status1x1 = '⏳ Em andamento';
         } else if (tipoU === 'VENDA') {
-          if (precoAtual >= loss) status1x1 = (loss <= entrada) ? '🛡️ Stop (0x0)' : '❌ Stop';
+          if (precoAtual >= loss) {
+            if (loss < entrada) status1x1 = '💰 Stop (Gain)';
+            else if (loss === entrada) status1x1 = '🛡️ Stop (0x0)';
+            else status1x1 = '❌ Stop';
+          }
           else if (gain !== null && precoAtual <= gain) status1x1 = '🏆 Alvo Alcançado';
           else if (loss <= entrada || precoAtual <= (entrada - (loss - entrada))) status1x1 = '✅ 1x1 Alcançado';
           else status1x1 = '⏳ Em andamento';
@@ -3980,7 +3994,7 @@
 
     function badgeStatus1x1(st) {
       if (!st) return '<span class="badge badge-muted">—</span>';
-      if (st.includes('Alvo')) return `<span class="badge badge-green">${st}</span>`;
+      if (st.includes('Alvo') || st.includes('Stop (Gain)')) return `<span class="badge badge-green">${st}</span>`;
       if (st.includes('1x1')) return `<span class="badge badge-blue">${st}</span>`;
       if (st.includes('0x0')) return `<span class="badge badge-yellow">${st}</span>`;
       if (st.includes('Stop')) return `<span class="badge badge-red">${st}</span>`;
@@ -4995,7 +5009,10 @@
       }
       if ((isGasEnvironment || isCloudApiMode) && typeof window.saveDirectToFile === 'function' && !autoGapSaving) {
         autoGapSaving = true;
-        Promise.resolve(window.saveDirectToFile(true)).finally(() => { autoGapSaving = false; });
+        const msg = isUnlocked
+          ? '💾 Trava [DESCARTADA] salva automaticamente no Google Sheets!'
+          : '💾 Liberação salva automaticamente no Google Sheets!';
+        Promise.resolve(window.saveDirectToFile(true, msg)).finally(() => { autoGapSaving = false; });
       }
     }
 
@@ -5017,7 +5034,10 @@
       }
       if ((isGasEnvironment || isCloudApiMode) && typeof window.saveDirectToFile === 'function' && !autoGapSaving) {
         autoGapSaving = true;
-        Promise.resolve(window.saveDirectToFile(true)).finally(() => { autoGapSaving = false; });
+        const msg = isUnlocked
+          ? '💾 Trava [GAP] salva automaticamente no Google Sheets!'
+          : '💾 Liberação salva automaticamente no Google Sheets!';
+        Promise.resolve(window.saveDirectToFile(true, msg)).finally(() => { autoGapSaving = false; });
       }
     }
 
@@ -6885,11 +6905,23 @@
       enriched.forEach(o => {
         if (o.isOpen) {
           const scope = o.entrei === 'Sim' ? 'Real' : 'Setup';
-          if (o.status1x1 === '🛡️ Stop (0x0)') {
+          if (o.status1x1 === '💰 Stop (Gain)') {
+            const lucroStopGain = (o.qtd !== null && o.entrada !== null && o.loss !== null)
+              ? (Math.abs(o.loss - o.entrada) * o.qtd)
+              : null;
+            const lucroTxt = (lucroStopGain !== null && lucroStopGain > 0)
+              ? ` • +$${fmt(lucroStopGain)} de lucro`
+              : '';
+            currentKeys.set(getAlertKey(o, 'stopGain'), {
+              cls: 'alvo',
+              title: `💰 STOP NO GAIN ATINGIDO: ${o.ativo}`,
+              text: `${o.tipo} (${scope}) • Atual $${fmt(o.precoAtual)} (Stop $${fmt(o.loss)} • Entrada $${fmt(o.entrada)}${lucroTxt})`
+            });
+          } else if (o.status1x1 === '🛡️ Stop (0x0)') {
             currentKeys.set(getAlertKey(o, 'stop0x0'), {
               cls: 'umxum',
               title: `🛡️ STOP (0x0) ATINGIDO: ${o.ativo}`,
-              text: `${o.tipo} (${scope}) • Atual $${fmt(o.precoAtual)} (Breakeven $${fmt(o.loss)})`
+              text: `${o.tipo} (${scope}) • Atual $${fmt(o.precoAtual)} (Breakeven $${fmt(o.entrada)})`
             });
           } else if (o.status1x1 === '❌ Stop') {
             currentKeys.set(getAlertKey(o, 'stop'), {
@@ -8052,7 +8084,10 @@
       if (btnLoad) btnLoad.style.display = 'none';
 
       const btnPrices = document.querySelector('#btnImportPricesTop');
-      if (btnPrices) btnPrices.textContent = '📡 Atualizar Preços (Finnhub)';
+      if (btnPrices) {
+        btnPrices.textContent = '📡 Atualizar Preços';
+        btnPrices.title = 'Fonte: Finnhub';
+      }
 
       const btnSave = document.querySelector('#btnSaveDirectTop');
       if (btnSave) btnSave.textContent = '💾 Salvar no Drive';
@@ -8191,6 +8226,7 @@
         const b = document.querySelector('#btnAutoPricesTop');
         if (!b) return;
         b.textContent = cloudAutoOn ? '⏱️ Auto 2m: ON' : '⏱️ Auto 2m: OFF';
+        b.title = 'Atualização de dados a cada 2 Minutos';
         b.classList.toggle('auto-on', cloudAutoOn);
       }
       updateCloudAutoUI();
@@ -8254,7 +8290,7 @@
       };
 
       // 4. Sobrescreve: Salvar direto no Google Sheets
-      window.saveDirectToFile = async function (silent = false) {
+      window.saveDirectToFile = async function (silent = false, customSilentMsg = '') {
         const btn = document.querySelector('#btnSaveDirectTop');
         const prevTxt = btn ? btn.textContent : '';
         if (btn && !silent) { btn.disabled = true; btn.textContent = '⏳ Salvando...'; }
@@ -8297,7 +8333,7 @@
           state.lastUpdate = res.savedAt || new Date().toLocaleString('pt-BR');
           saveCache();
           renderAll();
-          toast(silent ? '💾 Trava [GAP] salva automaticamente no Google Sheets!' : '💾 Salvo direto no Google Sheets!', silent ? 'info' : 'ok');
+          toast(silent ? (customSilentMsg || '💾 Alteração salva automaticamente no Google Sheets!') : '💾 Salvo direto no Google Sheets!', silent ? 'info' : 'ok');
         } catch (err) {
           toast('Erro ao salvar no Drive: ' + err.message, 'err');
         } finally {
