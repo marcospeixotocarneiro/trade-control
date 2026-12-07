@@ -968,8 +968,15 @@
       .menu-toggle { display: inline-flex; }
       .sidebar {
         position: fixed;
+        top: 0;
+        bottom: 0;
         left: -270px;
         width: 256px;
+        height: 100dvh;
+        max-height: 100dvh;
+        padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
         transition: left 0.25s ease;
         box-shadow: 10px 0 30px rgba(0,0,0,0.45);
         z-index: 120;
@@ -1457,6 +1464,7 @@
         </div>
         <div class="actions">
           <button class="btn" id="btnThemeTop" title="Alternar entre tema claro e escuro">🌙 Escuro</button>
+          <button class="btn" id="btnFullscreenTop" title="Alternar modo tela cheia (estilo F11)" style="display:none">⛶ Tela Cheia</button>
           <button class="btn primary" id="btnNewOpTop" style="display:none">➕ Nova Operação</button>
           <button class="btn cyan" id="btnImportPricesTop" style="display:none">📡 Atualizar Preços (dados.xlsx)</button>
           <button class="btn" id="btnAutoPricesTop" style="display:none" title="Ler dados.xlsx automaticamente a cada 1 minuto">⏱️ Auto 1m: OFF</button>
@@ -1789,7 +1797,7 @@
                     <th>#</th><th>Score</th><th>Ativo</th><th>Direção</th>
                     <th class="num">Preço Atual</th><th class="num">Entrada</th>
                     <th>Status Entrada</th><th class="num">Dist. Entrada</th>
-                    <th class="num">Stop (%)</th><th class="num">Folga Volat.</th>
+                    <th class="num">Stop (%)</th><th class="num">Sobra Volat.</th>
                     <th class="num">Risco ($)</th><th class="num">Lucro Pot. ($)</th>
                     <th>Ações</th>
                   </tr>
@@ -1968,7 +1976,7 @@
                 <thead>
                   <tr>
                     <th>Ativo</th><th>Situação no Trade</th><th>Data do Balanço</th>
-                    <th class="num">Faltam</th><th>Horário</th><th class="num">EPS Est.</th>
+                    <th class="num">Faltam</th><th>Horário</th>
                   </tr>
                 </thead>
                 <tbody></tbody>
@@ -2328,6 +2336,24 @@
         <button class="btn" id="btnUnsavedCancel">Cancelar</button>
         <button class="btn danger" id="btnUnsavedDiscard">Sair sem salvar</button>
         <button class="btn success" id="btnUnsavedSave">💾 Salvar e Recarregar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL: AVISO PILHA VERMELHA (VOLATILIDADE) ===================== -->
+  <div class="modal-backdrop" id="redVolModal" style="z-index:230">
+    <div class="modal" style="max-width:460px">
+      <div class="modal-header">
+        <h3>🔋 Alvo Pouco Provável (Pilha Vermelha)</h3>
+        <button class="btn sm" id="btnRedVolClose">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="redVolMsg" style="font-size:13.5px;line-height:1.55;margin-bottom:8px"></p>
+        <p class="muted" id="redVolDetail" style="font-size:12px"></p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn danger" id="btnRedVolDiscard">Descartar</button>
+        <button class="btn primary" id="btnRedVolConfirm">Sim, incluir mesmo assim</button>
       </div>
     </div>
   </div>
@@ -4469,7 +4495,8 @@
         const sc = o._radar;
         const badgeCls = sc.stars >= 5 ? 'badge-green' : sc.stars === 4 ? 'badge-blue' : sc.stars === 3 ? 'badge-yellow' : 'badge-muted';
         const starsStr = '★'.repeat(sc.stars) + '☆'.repeat(5 - sc.stars);
-        const folgaTip = `Volatilidade sem.: ${fmt(sc.atrPct, 2)}% ÷ Necessária: ${fmt(sc.requiredAtrPct, 2)}%`;
+        const sobraPct = Math.round((sc.volFolga - 1) * 100);
+        const folgaTip = `Volatilidade sem.: ${fmt(sc.atrPct, 2)}% ÷ Necessária: ${fmt(sc.requiredAtrPct, 2)}% (${fmt(sc.volFolga, 2)}x)`;
         const folgaCls = sc.volFolga >= 1.3 ? 'positive' : (sc.volFolga >= 1.0 ? '' : 'neutral');
         return `<tr>
           <td><strong>${o._radarRank}º</strong></td>
@@ -4481,7 +4508,7 @@
           <td>${badgeEntradaStatus(o.statusEntrada, o)}</td>
           <td class="num">${o.distEntrada === 'TRIGGER' ? '<span class="positive"><strong>⚡ Entrada</strong></span>' : fmtPct(o.distEntrada)}</td>
           <td class="num">${fmtPct(o.stopPct)}</td>
-          <td class="num ${folgaCls}" title="${folgaTip}"><strong>${fmt(sc.volFolga, 2)}x</strong></td>
+          <td class="num ${folgaCls}" title="${folgaTip}"><strong>${sobraPct}%</strong></td>
           <td class="num negative">${o.riscoTotal !== null ? fmtUSD(-Math.abs(o.riscoTotal)) : '—'}</td>
           <td class="num positive">${o.lucroPotencial ? fmtUSD(o.lucroPotencial, true) : '—'}</td>
           <td>
@@ -5155,7 +5182,47 @@
       }
     });
 
-    function saveOpFromModal(keepOpenForNext = false) {
+    let pendingRedVolKeepOpen = false;
+
+    function openRedVolModal(ativo, viab, keepOpenForNext) {
+      pendingRedVolKeepOpen = Boolean(keepOpenForNext);
+      const msgEl = $('#redVolMsg');
+      const detEl = $('#redVolDetail');
+      if (msgEl) {
+        msgEl.innerHTML = `O alvo definido para <strong>${ativo}</strong> é pouco provável para a volatilidade atual do ativo (pilha vermelha). Deseja realmente incluir esta operação?`;
+      }
+      if (detEl) {
+        detEl.textContent = `Volatilidade sem.: ${fmt(viab.atrPct, 2)}% • Necessária: ${fmt(viab.requiredAtrPct, 2)}% • Alvo: ${fmt(viab.alvoPct, 2)}%`;
+      }
+      $('#redVolModal')?.classList.add('open');
+      setTimeout(() => $('#btnRedVolDiscard')?.focus(), 30);
+    }
+
+    function closeRedVolModal() {
+      $('#redVolModal')?.classList.remove('open');
+    }
+
+    $('#btnRedVolClose')?.addEventListener('click', closeRedVolModal);
+    $('#redVolModal')?.addEventListener('click', e => {
+      if (e.target === $('#redVolModal')) closeRedVolModal();
+    });
+    $('#btnRedVolDiscard')?.addEventListener('click', () => {
+      closeRedVolModal();
+      closeModal('opModal');
+      toast('Operação descartada.', 'info');
+    });
+    $('#btnRedVolConfirm')?.addEventListener('click', () => {
+      const keepNext = pendingRedVolKeepOpen;
+      closeRedVolModal();
+      saveOpFromModal(keepNext, true);
+    });
+    document.addEventListener('keydown', e => {
+      if ($('#redVolModal')?.classList.contains('open')) {
+        if (e.key === 'Escape') { e.preventDefault(); closeRedVolModal(); }
+      }
+    });
+
+    function saveOpFromModal(keepOpenForNext = false, bypassRedVol = false) {
       const ativo = ($('#fAtivo').value || '').trim().toUpperCase();
       if (!ativo) { alert('Informe o ativo (ticker).'); return; }
 
@@ -5172,6 +5239,14 @@
         toast(msg, 'warn');
         $('#fAtivo').focus();
         return;
+      }
+
+      if (editIdNum === null && !bypassRedVol) {
+        const viab = evalAtrViability(ativo, toNum($('#fEntrada').value), toNum($('#fGain').value));
+        if (viab && viab.status === 'red') {
+          openRedVolModal(ativo, viab, keepOpenForNext);
+          return;
+        }
       }
 
       const precoInput = toNum($('#fPrecoAtual').value);
@@ -5935,6 +6010,9 @@
       const isOpen = body.classList.toggle('open');
       btn.classList.toggle('open', isOpen);
       btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      if (isOpen) {
+        setTimeout(() => body.scrollIntoView({ behavior: 'smooth', block: 'end' }), 60);
+      }
     });
 
     $('#btnMenu').addEventListener('click', () => {
@@ -7065,7 +7143,7 @@
       const tbE = $('#tblNoticiasEarnings tbody');
       if (tbE) {
         if (!earningsRows.length) {
-          tbE.innerHTML = `<tr><td colspan="6" class="empty-row">${noticiasCache.fetchedAt ? 'Nenhum balanço previsto nos próximos 14 dias para os ativos monitorados.' : 'Cole sua API Key da Finnhub acima e clique em "🔄 Atualizar Agenda & Balanços".'}</td></tr>`;
+          tbE.innerHTML = `<tr><td colspan="5" class="empty-row">${noticiasCache.fetchedAt ? 'Nenhum balanço previsto nos próximos 14 dias para os ativos monitorados.' : 'Cole sua API Key da Finnhub acima e clique em "🔄 Atualizar Agenda & Balanços".'}</td></tr>`;
         } else {
           tbE.innerHTML = earningsRows.map(e => {
             const cls = e.daysLeft <= 3 ? 'badge-red' : 'badge-orange';
@@ -7076,7 +7154,6 @@
               <td><strong>${fmtDateBR(e.date)}</strong></td>
               <td class="num"><span class="badge ${cls}">${faltam}</span></td>
               <td>${formatEarningsHour(e.hour)}</td>
-              <td class="num">${e.epsEstimate !== null && e.epsEstimate !== undefined ? fmtUSD(e.epsEstimate) : '—'}</td>
             </tr>`;
           }).join('');
         }
@@ -7279,6 +7356,112 @@
       else applyTheme('light');
     } catch (e) {
       applyTheme('light');
+    }
+
+    // =========================================================================
+    // FULLSCREEN MODE (ESTILO F11 + BOTÃO PARA VOLTAR AO NORMAL)
+    // =========================================================================
+    const FULLSCREEN_PREF_KEY = 'trade_control_fullscreen_pref';
+    const docEl = document.documentElement;
+    const isStandaloneApp = window.matchMedia?.('(display-mode: standalone)')?.matches || window.navigator.standalone === true;
+    const fsSupported = !isStandaloneApp && Boolean(docEl.requestFullscreen || docEl.webkitRequestFullscreen);
+
+    function isInFullscreen() {
+      return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    }
+
+    function updateFullscreenBtn() {
+      const btn = $('#btnFullscreenTop');
+      if (!btn || !fsSupported) return;
+      btn.style.display = 'inline-flex';
+      if (isInFullscreen()) {
+        btn.textContent = '🗗 Modo Normal';
+        btn.title = 'Voltar ao modo normal (sair da tela cheia)';
+        btn.classList.add('auto-on');
+      } else {
+        btn.textContent = '⛶ Tela Cheia';
+        btn.title = 'Abrir em tela cheia (estilo F11)';
+        btn.classList.remove('auto-on');
+      }
+    }
+
+    async function enterFullscreenSafe() {
+      if (!fsSupported || isInFullscreen()) return true;
+      try {
+        const fn = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
+        if (fn) {
+          const res = fn.call(docEl);
+          if (res && typeof res.then === 'function') await res;
+        }
+        return isInFullscreen();
+      } catch (e) {
+        return false;
+      }
+    }
+
+    async function exitFullscreenSafe() {
+      if (!isInFullscreen()) return true;
+      try {
+        const fn = document.exitFullscreen || document.webkitExitFullscreen;
+        if (fn) {
+          const res = fn.call(document);
+          if (res && typeof res.then === 'function') await res;
+        }
+        return !isInFullscreen();
+      } catch (e) {
+        return false;
+      }
+    }
+
+    if (fsSupported) {
+      updateFullscreenBtn();
+      document.addEventListener('fullscreenchange', updateFullscreenBtn);
+      document.addEventListener('webkitfullscreenchange', updateFullscreenBtn);
+
+      $('#btnFullscreenTop')?.addEventListener('click', async () => {
+        if (isInFullscreen()) {
+          try { localStorage.setItem(FULLSCREEN_PREF_KEY, 'off'); } catch (e) {}
+          await exitFullscreenSafe();
+        } else {
+          try { localStorage.setItem(FULLSCREEN_PREF_KEY, 'on'); } catch (e) {}
+          await enterFullscreenSafe();
+        }
+        updateFullscreenBtn();
+      });
+
+      let fsPref = 'on';
+      try {
+        const savedFs = localStorage.getItem(FULLSCREEN_PREF_KEY);
+        if (savedFs === 'off') fsPref = 'off';
+      } catch (e) {}
+
+      if (fsPref === 'on' && window.innerWidth > 768) {
+        const armFirstGestureFullscreen = () => {
+          const onFirstGesture = (e) => {
+            if (e.target && e.target.closest && e.target.closest('#btnFullscreenTop')) {
+              cleanupGesture();
+              return;
+            }
+            let curPref = 'on';
+            try { if (localStorage.getItem(FULLSCREEN_PREF_KEY) === 'off') curPref = 'off'; } catch (err) {}
+            cleanupGesture();
+            if (curPref === 'on' && !isInFullscreen()) {
+              enterFullscreenSafe().finally(updateFullscreenBtn);
+            }
+          };
+          const cleanupGesture = () => {
+            window.removeEventListener('pointerdown', onFirstGesture, true);
+            window.removeEventListener('keydown', onFirstGesture, true);
+          };
+          window.addEventListener('pointerdown', onFirstGesture, true);
+          window.addEventListener('keydown', onFirstGesture, true);
+        };
+
+        enterFullscreenSafe().then(ok => {
+          updateFullscreenBtn();
+          if (!ok) armFirstGestureFullscreen();
+        });
+      }
     }
 
     setInterval(() => {
