@@ -3438,6 +3438,22 @@
       return Number(o);
     }
 
+    function getDayHighLow(ativo) {
+      if (!ativo) return { maximaDia: null, minimaDia: null };
+      const key = String(ativo).trim().toUpperCase();
+      const entry = state.dados[key];
+      if (!entry || !isTodayUSSessionOpen(entry.quoteTime)) {
+        return { maximaDia: null, minimaDia: null };
+      }
+      const h = (entry.maximaDia !== null && entry.maximaDia !== undefined && isFinite(Number(entry.maximaDia)) && Number(entry.maximaDia) > 0)
+        ? Number(entry.maximaDia)
+        : null;
+      const l = (entry.minimaDia !== null && entry.minimaDia !== undefined && isFinite(Number(entry.minimaDia)) && Number(entry.minimaDia) > 0)
+        ? Number(entry.minimaDia)
+        : null;
+      return { maximaDia: h, minimaDia: l };
+    }
+
     function fmtEntryDateCell(iso) {
       if (!iso) return '—';
       const br = fmtDateBR(iso);
@@ -3488,13 +3504,17 @@
           }
         }
 
-        // 2. Trava automática de Descartada (preço atual bateu no Stop Inicial)
+        // 2. Trava automática de Descartada (preço atual ou mínima/máxima do dia bateu no Stop Inicial)
         if (!/\[DESCARTADA\]/i.test(op.obs || '') && !hasSemDescForToday(op.obs)) {
           const precoAtual = getPrice(ativo);
+          const { maximaDia, minimaDia } = getDayHighLow(ativo);
           const stopRef = toNum(op.stopIni) !== null ? toNum(op.stopIni) : toNum(op.loss);
-          if (precoAtual !== null && stopRef !== null) {
-            const isDescNow = (tipoU === 'COMPRA' && precoAtual <= stopRef) || (tipoU === 'VENDA' && precoAtual >= stopRef);
-            if (isDescNow) {
+          if (stopRef !== null) {
+            const hitAtual = precoAtual !== null && ((tipoU === 'COMPRA' && precoAtual <= stopRef) || (tipoU === 'VENDA' && precoAtual >= stopRef));
+            const hitExtremo = tipoU === 'COMPRA'
+              ? (minimaDia !== null && minimaDia <= stopRef)
+              : (maximaDia !== null && maximaDia >= stopRef);
+            if (hitAtual || hitExtremo) {
               const baseObs = stripSemDescTags(op.obs);
               op.obs = baseObs ? `[DESCARTADA] ${baseObs}` : '[DESCARTADA]';
               newlyLockedDesc.push(ativo);
@@ -3529,7 +3549,13 @@
 
     function saveCache() {
       try {
-        localStorage.setItem(CACHE_KEY, JSON.stringify({ ...state, dirty: false }));
+        const cleanDados = {};
+        Object.keys(state.dados || {}).forEach(tk => {
+          const d = state.dados[tk] || {};
+          const { maximaDia, minimaDia, ...rest } = d;
+          cleanDados[tk] = rest;
+        });
+        localStorage.setItem(CACHE_KEY, JSON.stringify({ ...state, dados: cleanDados, dirty: false }));
       } catch (e) {}
     }
 
@@ -3686,12 +3712,18 @@
       }
       const isGap = Boolean(isPending && !hasSemGapTag && (hasGapTag || gapDetectedNow));
 
+      const { maximaDia, minimaDia } = getDayHighLow(ativo);
+      let triggerHitIntraday = false;
+
       const hasSemDescTag = hasSemDescForToday(op.obs);
       const hasDescTag = !hasSemDescTag && /\[DESCARTADA\]/i.test(op.obs || '');
       let descDetectedNow = false;
-      if (isPending && !hasSemDescTag && precoAtual !== null && refStop !== null) {
-        if (tipoU === 'COMPRA' && precoAtual <= refStop) descDetectedNow = true;
-        else if (tipoU === 'VENDA' && precoAtual >= refStop) descDetectedNow = true;
+      if (isPending && !hasSemDescTag && refStop !== null) {
+        const hitAtual = precoAtual !== null && ((tipoU === 'COMPRA' && precoAtual <= refStop) || (tipoU === 'VENDA' && precoAtual >= refStop));
+        const hitExtremo = tipoU === 'COMPRA'
+          ? (minimaDia !== null && minimaDia <= refStop)
+          : (maximaDia !== null && maximaDia >= refStop);
+        if (hitAtual || hitExtremo) descDetectedNow = true;
       }
       const isDescartada = Boolean(isPending && !hasSemDescTag && (hasDescTag || descDetectedNow));
 
@@ -3707,11 +3739,19 @@
           distEntrada = 'GAP';
           statusEntrada = '🚫 Em Gap';
         } else {
-          if (precoAtual !== null && precoAtual > 0 && entrada !== null) {
+          const hitByCur = precoAtual !== null && precoAtual > 0 && entrada !== null &&
+            (tipoU === 'COMPRA' ? (precoAtual >= entrada) : (precoAtual <= entrada));
+          const hitByExt = entrada !== null && (tipoU === 'COMPRA'
+            ? (maximaDia !== null && maximaDia >= entrada)
+            : (minimaDia !== null && minimaDia <= entrada));
+          if (hitByCur || hitByExt) {
+            distEntrada = 'TRIGGER';
+            triggerHitIntraday = !hitByCur && hitByExt;
+          } else if (precoAtual !== null && precoAtual > 0 && entrada !== null) {
             if (tipoU === 'COMPRA') {
-              distEntrada = precoAtual < entrada ? (entrada - precoAtual) / precoAtual : 'TRIGGER';
+              distEntrada = (entrada - precoAtual) / precoAtual;
             } else if (tipoU === 'VENDA') {
-              distEntrada = precoAtual > entrada ? (precoAtual - entrada) / precoAtual : 'TRIGGER';
+              distEntrada = (precoAtual - entrada) / precoAtual;
             }
           }
           if (distEntrada === 'TRIGGER') statusEntrada = '⚡ Gatilho!';
@@ -3729,6 +3769,7 @@
         ...op,
         ativo, tipo, tipoU, entrei: entreiNorm,
         precoAtual, abertura, qtd, spread, entrada, saida, gain, loss, stopIni,
+        maximaDia, minimaDia, triggerHitIntraday,
         isPending, isOpen, isClosed, isGap, hasSemGapTag, isDescartada, hasSemDescTag,
         qtdIdeal, swapDiario, swapTotal, duracao,
         riscoTotal, riscoInicial, resParcial, resFinal, lucroPotencial, retornoR,
@@ -6962,14 +7003,19 @@
           const blockedEarn = Boolean(radarHideEarnings && earn && earn.daysLeft <= 5);
           const radarSc = blockedEarn ? null : scoreRadarOp(o);
           const isFiqueDeOlho = Boolean(radarSc && radarSc.stars >= 4);
+          const extRef = o.tipoU === 'COMPRA' ? o.maximaDia : o.minimaDia;
+          const extLbl = o.tipoU === 'COMPRA' ? 'Máx. dia' : 'Mín. dia';
+          const detailStr = (o.triggerHitIntraday && extRef !== null)
+            ? `${extLbl} $${fmt(extRef)} (Atual $${fmt(o.precoAtual)}) atingiu Entrada $${fmt(o.entrada)}`
+            : `Atual $${fmt(o.precoAtual)} atingiu Entrada $${fmt(o.entrada)}`;
           currentKeys.set(getAlertKey(o, 'entrada'), {
             cls: isFiqueDeOlho ? 'alvo' : 'entrada',
             title: isFiqueDeOlho
               ? `👀🥇 ENTRADA DE OURO: ${o.ativo} (${radarSc.stars}★ • ${radarSc.total} pts)`
               : `⚡ GATILHO DE ENTRADA: ${o.ativo}`,
             text: isFiqueDeOlho
-              ? `🔥 Oportunidade Top • ${o.tipo} • Atual $${fmt(o.precoAtual)} atingiu Entrada $${fmt(o.entrada)}`
-              : `${o.tipo} • Atual $${fmt(o.precoAtual)} atingiu Entrada $${fmt(o.entrada)}`
+              ? `🔥 Oportunidade Top • ${o.tipo} • ${detailStr}`
+              : `${o.tipo} • ${detailStr}`
           });
         }
       });
@@ -8008,6 +8054,8 @@
                     preco: data.c,
                     variacao: typeof data.dp === 'number' ? data.dp : 0,
                     abertura: (typeof data.o === 'number' && data.o > 0) ? data.o : null,
+                    maximaDia: (typeof data.h === 'number' && data.h > 0) ? data.h : null,
+                    minimaDia: (typeof data.l === 'number' && data.l > 0) ? data.l : null,
                     quoteTime: (typeof data.t === 'number' && data.t > 0) ? data.t : null
                   }
                 };
