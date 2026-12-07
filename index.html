@@ -2038,11 +2038,11 @@
             </select>
           </div>
           <div class="field">
-            <label>Entrei? (Real vs Setup)</label>
+            <label>Entrei? (Real vs Simulador)</label>
             <select id="fEntrei">
               <option value="">Pendente (Aguardando)</option>
               <option value="Sim">Sim (Operação Real)</option>
-              <option value="Não">Não (Apenas Setup)</option>
+              <option value="Não">Não (Simulador)</option>
             </select>
           </div>
 
@@ -3446,7 +3446,7 @@
         const entrada = toNum(op.entrada);
         const tipoU = (op.tipo || '').trim().toUpperCase();
         if (abertura === null || entrada === null) return;
-        const isGapNow = (tipoU === 'COMPRA' && abertura >= entrada) || (tipoU === 'VENDA' && abertura <= entrada);
+        const isGapNow = (tipoU === 'COMPRA' && abertura > entrada) || (tipoU === 'VENDA' && abertura < entrada);
         if (isGapNow) {
           const baseObs = stripSemGapTags(op.obs);
           op.obs = baseObs ? `[GAP] ${baseObs}` : '[GAP]';
@@ -3614,8 +3614,8 @@
       const hasGapTag = !hasSemGapTag && /\[GAP\]/i.test(op.obs || '');
       let gapDetectedNow = false;
       if (isPending && !hasSemGapTag && abertura !== null && entrada !== null) {
-        if (tipoU === 'COMPRA' && abertura >= entrada) gapDetectedNow = true;
-        else if (tipoU === 'VENDA' && abertura <= entrada) gapDetectedNow = true;
+        if (tipoU === 'COMPRA' && abertura > entrada) gapDetectedNow = true;
+        else if (tipoU === 'VENDA' && abertura < entrada) gapDetectedNow = true;
       }
       const isGap = Boolean(isPending && !hasSemGapTag && (hasGapTag || gapDetectedNow));
 
@@ -4512,6 +4512,7 @@
             <div class="row-actions">
               <button class="btn sm" title="Ativar entrada (mover para Aberta)" onclick="quickActivateOp(${o.id})">✅ Ativar</button>
               <button class="btn sm" title="Editar" onclick="openOpModal(${o.id})">✏️</button>
+              <button class="btn sm danger" title="Excluir oportunidade" onclick="deleteOp(${o.id})">🗑️</button>
             </div>
           </td>
         </tr>`;
