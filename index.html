@@ -3173,6 +3173,7 @@
       if (!tk || ['USATEC', 'USA500', 'USAIND'].includes(tk)) return null;
 
       const existing = state.dados[tk];
+      if (!existing) return null;
       if (!needsVolUpdate(existing, { force, allowSaturdayCycle })) {
         return Number(existing.atrSemanal);
       }
@@ -3233,13 +3234,10 @@
         }
 
         if (atrPct !== null && atrPct > 0) {
+          if (!state.dados[tk]) return atrPct;
           const nowTs = Date.now();
-          if (!state.dados[tk]) {
-            state.dados[tk] = { preco: null, variacao: 0, atrSemanal: atrPct, atrUpdatedAt: nowTs };
-          } else {
-            state.dados[tk].atrSemanal = atrPct;
-            state.dados[tk].atrUpdatedAt = nowTs;
-          }
+          state.dados[tk].atrSemanal = atrPct;
+          state.dados[tk].atrUpdatedAt = nowTs;
           if (recordRun) {
             recordVolRunInfo(1, tk);
           }
@@ -5001,8 +4999,9 @@
       checkOpModalMissingTicker(true);
       updateOpModalPreview();
       $('#opModal').classList.add('open');
-      if (data.ativo) {
-        fetchWeeklyAtrForTicker(data.ativo, { force: false, allowSaturdayCycle: isSaturdayInSP() });
+      const initTk = String(data.ativo || '').trim().toUpperCase();
+      if (initTk && state.dados[initTk]) {
+        fetchWeeklyAtrForTicker(initTk, { force: false, allowSaturdayCycle: isSaturdayInSP() });
       }
     }
 
@@ -5118,6 +5117,10 @@
     $('#btnRefreshModalAtr')?.addEventListener('click', async () => {
       const tk = ($('#fAtivo').value || '').trim().toUpperCase();
       if (!tk) { toast('Informe o ativo primeiro.', 'warn'); return; }
+      if (!state.dados[tk]) {
+        toast(`Cadastre o ativo ${tk} na lista de preços primeiro (botão +) para consultar a volatilidade.`, 'warn');
+        return;
+      }
       const val = await fetchWeeklyAtrForTicker(tk, { force: true });
       if (val !== null) toast(`🔋 Volatilidade semanal de ${tk}: ${fmt(val, 2)}%`);
       else toast(`Não foi possível obter a volatilidade semanal de ${tk}.`, 'warn');
@@ -5133,8 +5136,12 @@
           else $('#fPrecoAtual').value = '';
           checkOpModalMissingTicker(false);
           if (opModalAtrTimer) clearTimeout(opModalAtrTimer);
-          if (tkNow.length >= 1) {
-            opModalAtrTimer = setTimeout(() => fetchWeeklyAtrForTicker(tkNow, { force: false, allowSaturdayCycle: isSaturdayInSP() }), 650);
+          if (tkNow.length >= 1 && state.dados[tkNow]) {
+            opModalAtrTimer = setTimeout(() => {
+              if (state.dados[tkNow]) {
+                fetchWeeklyAtrForTicker(tkNow, { force: false, allowSaturdayCycle: isSaturdayInSP() });
+              }
+            }, 650);
           }
         }
         if (id === 'fStopIni') {
@@ -5250,9 +5257,8 @@
       }
 
       const precoInput = toNum($('#fPrecoAtual').value);
-      if (precoInput !== null) {
-        if (!state.dados[ativo]) state.dados[ativo] = { preco: precoInput, variacao: 0 };
-        else state.dados[ativo].preco = precoInput;
+      if (precoInput !== null && state.dados[ativo]) {
+        state.dados[ativo].preco = precoInput;
       }
 
       const entreiVal = $('#fEntrei').value;
