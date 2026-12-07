@@ -1464,7 +1464,6 @@
         </div>
         <div class="actions">
           <button class="btn" id="btnThemeTop" title="Alternar entre tema claro e escuro">🌙 Escuro</button>
-          <button class="btn" id="btnFullscreenTop" title="Alternar modo tela cheia (estilo F11)" style="display:none">⛶ Tela Cheia</button>
           <button class="btn primary" id="btnNewOpTop" style="display:none">➕ Nova Operação</button>
           <button class="btn cyan" id="btnImportPricesTop" style="display:none">📡 Atualizar Preços (dados.xlsx)</button>
           <button class="btn" id="btnAutoPricesTop" style="display:none" title="Ler dados.xlsx automaticamente a cada 1 minuto">⏱️ Auto 1m: OFF</button>
@@ -2344,7 +2343,7 @@
   <div class="modal-backdrop" id="redVolModal" style="z-index:230">
     <div class="modal" style="max-width:460px">
       <div class="modal-header">
-        <h3>🔋 Alvo Pouco Provável (Pilha Vermelha)</h3>
+        <h3>⚠️ Alvo Pouco Provável</h3>
         <button class="btn sm" id="btnRedVolClose">✕</button>
       </div>
       <div class="modal-body">
@@ -5196,10 +5195,10 @@
       const msgEl = $('#redVolMsg');
       const detEl = $('#redVolDetail');
       if (msgEl) {
-        msgEl.innerHTML = `O alvo definido para <strong>${ativo}</strong> é pouco provável para a volatilidade atual do ativo (pilha vermelha). Deseja realmente incluir esta operação?`;
+        msgEl.innerHTML = `O alvo definido para <strong>${ativo}</strong> é pouco provável para a volatilidade atual do ativo. Deseja realmente incluir esta operação?`;
       }
       if (detEl) {
-        detEl.textContent = `Volatilidade sem.: ${fmt(viab.atrPct, 2)}% • Necessária: ${fmt(viab.requiredAtrPct, 2)}% • Alvo: ${fmt(viab.alvoPct, 2)}%`;
+        detEl.textContent = `Volatilidade do ativo: ${fmt(viab.atrPct, 2)}% • Necessária: ${fmt(viab.requiredAtrPct, 2)}% • Alvo: ${fmt(viab.alvoPct, 2)}%`;
       }
       $('#redVolModal')?.classList.add('open');
       setTimeout(() => $('#btnRedVolDiscard')?.focus(), 30);
@@ -7364,111 +7363,6 @@
       applyTheme('light');
     }
 
-    // =========================================================================
-    // FULLSCREEN MODE (ESTILO F11 + BOTÃO PARA VOLTAR AO NORMAL)
-    // =========================================================================
-    const FULLSCREEN_PREF_KEY = 'trade_control_fullscreen_pref';
-    const docEl = document.documentElement;
-    const isStandaloneApp = window.matchMedia?.('(display-mode: standalone)')?.matches || window.navigator.standalone === true;
-    const fsSupported = !isStandaloneApp && Boolean(docEl.requestFullscreen || docEl.webkitRequestFullscreen);
-
-    function isInFullscreen() {
-      return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
-    }
-
-    function updateFullscreenBtn() {
-      const btn = $('#btnFullscreenTop');
-      if (!btn || !fsSupported) return;
-      btn.style.display = 'inline-flex';
-      if (isInFullscreen()) {
-        btn.textContent = '🗗 Modo Normal';
-        btn.title = 'Voltar ao modo normal (sair da tela cheia)';
-        btn.classList.add('auto-on');
-      } else {
-        btn.textContent = '⛶ Tela Cheia';
-        btn.title = 'Abrir em tela cheia (estilo F11)';
-        btn.classList.remove('auto-on');
-      }
-    }
-
-    async function enterFullscreenSafe() {
-      if (!fsSupported || isInFullscreen()) return true;
-      try {
-        const fn = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
-        if (fn) {
-          const res = fn.call(docEl);
-          if (res && typeof res.then === 'function') await res;
-        }
-        return isInFullscreen();
-      } catch (e) {
-        return false;
-      }
-    }
-
-    async function exitFullscreenSafe() {
-      if (!isInFullscreen()) return true;
-      try {
-        const fn = document.exitFullscreen || document.webkitExitFullscreen;
-        if (fn) {
-          const res = fn.call(document);
-          if (res && typeof res.then === 'function') await res;
-        }
-        return !isInFullscreen();
-      } catch (e) {
-        return false;
-      }
-    }
-
-    if (fsSupported) {
-      updateFullscreenBtn();
-      document.addEventListener('fullscreenchange', updateFullscreenBtn);
-      document.addEventListener('webkitfullscreenchange', updateFullscreenBtn);
-
-      $('#btnFullscreenTop')?.addEventListener('click', async () => {
-        if (isInFullscreen()) {
-          try { localStorage.setItem(FULLSCREEN_PREF_KEY, 'off'); } catch (e) {}
-          await exitFullscreenSafe();
-        } else {
-          try { localStorage.setItem(FULLSCREEN_PREF_KEY, 'on'); } catch (e) {}
-          await enterFullscreenSafe();
-        }
-        updateFullscreenBtn();
-      });
-
-      let fsPref = 'on';
-      try {
-        const savedFs = localStorage.getItem(FULLSCREEN_PREF_KEY);
-        if (savedFs === 'off') fsPref = 'off';
-      } catch (e) {}
-
-      if (fsPref === 'on' && window.innerWidth > 768) {
-        const armFirstGestureFullscreen = () => {
-          const onFirstGesture = (e) => {
-            if (e.target && e.target.closest && e.target.closest('#btnFullscreenTop')) {
-              cleanupGesture();
-              return;
-            }
-            let curPref = 'on';
-            try { if (localStorage.getItem(FULLSCREEN_PREF_KEY) === 'off') curPref = 'off'; } catch (err) {}
-            cleanupGesture();
-            if (curPref === 'on' && !isInFullscreen()) {
-              enterFullscreenSafe().finally(updateFullscreenBtn);
-            }
-          };
-          const cleanupGesture = () => {
-            window.removeEventListener('pointerdown', onFirstGesture, true);
-            window.removeEventListener('keydown', onFirstGesture, true);
-          };
-          window.addEventListener('pointerdown', onFirstGesture, true);
-          window.addEventListener('keydown', onFirstGesture, true);
-        };
-
-        enterFullscreenSafe().then(ok => {
-          updateFullscreenBtn();
-          if (!ok) armFirstGestureFullscreen();
-        });
-      }
-    }
 
     setInterval(() => {
       if (!isGasEnvironment && !isCloudApiMode && $('#content')?.style.display !== 'none') {
