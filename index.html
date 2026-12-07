@@ -7949,79 +7949,119 @@
         const nowTs = Date.now();
         for (let i = 0; i < n; i++) finnhubAutoCallLog.push(nowTs);
       }
+      const OPEN_CURSOR_KEY = 'trade_control_finnhub_open_cursor_v1';
+      const PENDING_CURSOR_KEY = 'trade_control_finnhub_pending_cursor_v1';
       const REST_CURSOR_KEY = 'trade_control_finnhub_rest_cursor';
-      let restRotationCursor = 0;
-      try {
-        const savedCur = parseInt(localStorage.getItem(REST_CURSOR_KEY) || '0', 10);
-        if (!isNaN(savedCur) && savedCur >= 0) restRotationCursor = savedCur;
-      } catch (e) {}
+
+      function loadCursor_(key) {
+        try {
+          const v = parseInt(localStorage.getItem(key) || '0', 10);
+          return (!isNaN(v) && v >= 0) ? v : 0;
+        } catch (e) {
+          return 0;
+        }
+      }
+
+      function saveCursor_(key, val) {
+        try {
+          localStorage.setItem(key, String(Math.max(0, Number(val) || 0)));
+        } catch (e) {}
+      }
+
+      let openRotationCursor = loadCursor_(OPEN_CURSOR_KEY);
+      let pendingRotationCursor = loadCursor_(PENDING_CURSOR_KEY);
+      let restRotationCursor = loadCursor_(REST_CURSOR_KEY);
       let isFetchingQuotes = false;
 
-      // Monta o lote de até 50 ativos: 100% das abertas + aguardando + rodízio automático no restante
+      function pickSliceCircular_(list, cursor, count) {
+        if (!Array.isArray(list) || list.length === 0 || count <= 0) {
+          return { picked: [], nextCursor: cursor, hasRotation: false, rounds: 1 };
+        }
+        if (list.length <= count) {
+          return { picked: list.slice(), nextCursor: 0, hasRotation: false, rounds: 1 };
+        }
+        const start = ((cursor % list.length) + list.length) % list.length;
+        const picked = [];
+        for (let i = 0; i < count; i++) {
+          picked.push(list[(start + i) % list.length]);
+        }
+        return {
+          picked,
+          nextCursor: (start + count) % list.length,
+          hasRotation: true,
+          rounds: Math.ceil(list.length / count)
+        };
+      }
+
+      // Monta o lote de até 50 ativos:
+      // 1. Em Aberto (base 25 vagas) -> sobra vai para Aguardando
+      // 2. Aguardando Entrada (base 20 vagas + sobra do Aberto) -> sobra vai para Geral
+      // 3. Geral / Demais ativos (base 5 vagas + sobra do Aguardando)
+      // Cada grupo tem seu próprio cursor circular e só avança quando houver cotações válidas.
       function getQuoteBatchPlan(enriched) {
-        const seenPriority = new Set();
-        const priority = [];
-        const addPriority = (tk) => {
+        const seenAll = new Set();
+        const addUnique = (targetArr, tk) => {
           const clean = String(tk || '').trim().toUpperCase();
           if (!clean || clean === 'USATEC' || clean === 'USA500' || clean === 'USAIND') return;
-          if (!seenPriority.has(clean)) {
-            seenPriority.add(clean);
-            priority.push(clean);
+          if (!seenAll.has(clean)) {
+            seenAll.add(clean);
+            targetArr.push(clean);
           }
         };
 
-        // 1. Operações em aberto (sempre 100% atualizadas)
-        enriched.filter(o => o.isOpen).forEach(o => addPriority(o.ativo));
-        // 2. Aguardando entrada (sempre 100% atualizadas)
-        enriched.filter(o => o.isPending).forEach(o => addPriority(o.ativo));
+        const openList = [];
+        enriched.filter(o => o.isOpen).forEach(o => addUnique(openList, o.ativo));
 
-        // 3. Restante da base (finalizadas + demais ativos da aba Dados, em ordem alfabética)
-        const seenRest = new Set(seenPriority);
-        const rest = [];
-        const addRest = (tk) => {
-          const clean = String(tk || '').trim().toUpperCase();
-          if (!clean || clean === 'USATEC' || clean === 'USA500' || clean === 'USAIND') return;
-          if (!seenRest.has(clean)) {
-            seenRest.add(clean);
-            rest.push(clean);
-          }
-        };
-        enriched.filter(o => !o.isOpen && !o.isPending).forEach(o => addRest(o.ativo));
-        Object.keys(state.dados || {}).forEach(tk => addRest(tk));
-        rest.sort();
+        const pendingList = [];
+        enriched.filter(o => o.isPending).forEach(o => addUnique(pendingList, o.ativo));
+
+        const restList = [];
+        enriched.filter(o => !o.isOpen && !o.isPending).forEach(o => addUnique(restList, o.ativo));
+        Object.keys(state.dados || {}).forEach(tk => addUnique(restList, tk));
+        restList.sort();
 
         const budgetNow = getFinnhubAutoBudgetRemaining();
         const effectiveMax = Math.min(MAX_FINNHUB_BATCH, budgetNow);
-        const totalAll = priority.length + rest.length;
-        const slotsForRest = Math.max(0, effectiveMax - priority.length);
-        let selectedRest = [];
-        let nextCursor = restRotationCursor;
-        let hasRotation = false;
-        let roundsForFullCycle = 1;
+        const totalAll = openList.length + pendingList.length + restList.length;
 
-        if (rest.length > 0 && slotsForRest > 0) {
-          if (rest.length <= slotsForRest) {
-            selectedRest = rest;
-            nextCursor = 0;
-          } else {
-            hasRotation = true;
-            roundsForFullCycle = Math.ceil(rest.length / slotsForRest);
-            const start = ((restRotationCursor % rest.length) + rest.length) % rest.length;
-            for (let i = 0; i < slotsForRest; i++) {
-              selectedRest.push(rest[(start + i) % rest.length]);
-            }
-            nextCursor = (start + slotsForRest) % rest.length;
-          }
-        }
+        const baseOpenCap = 25;
+        const basePendingCap = 20;
+        const baseRestCap = 5;
 
-        const batch = [...priority, ...selectedRest].slice(0, effectiveMax);
+        const openCap = Math.min(effectiveMax, baseOpenCap);
+        const openSlice = pickSliceCircular_(openList, openRotationCursor, openCap);
+        const openUsed = openSlice.picked.length;
+        const leftoverFromOpen = Math.max(0, openCap - openUsed);
+
+        const remainingAfterOpen = Math.max(0, effectiveMax - openUsed);
+        const pendingCap = Math.min(remainingAfterOpen, basePendingCap + leftoverFromOpen);
+        const pendingSlice = pickSliceCircular_(pendingList, pendingRotationCursor, pendingCap);
+        const pendingUsed = pendingSlice.picked.length;
+        const leftoverFromPending = Math.max(0, pendingCap - pendingUsed);
+
+        const remainingAfterPending = Math.max(0, effectiveMax - openUsed - pendingUsed);
+        const restCap = Math.min(remainingAfterPending, baseRestCap + leftoverFromPending);
+        const restSlice = pickSliceCircular_(restList, restRotationCursor, restCap);
+        const restUsed = restSlice.picked.length;
+
+        const batch = [...openSlice.picked, ...pendingSlice.picked, ...restSlice.picked].slice(0, effectiveMax);
+        const priorityCount = openUsed + pendingUsed;
+        const hasRotation = Boolean(openSlice.hasRotation || pendingSlice.hasRotation || restSlice.hasRotation);
+        const roundsForFullCycle = Math.max(openSlice.rounds, pendingSlice.rounds, restSlice.rounds);
+
         return {
           batch,
-          priorityCount: priority.length,
-          restCount: rest.length,
-          selectedRestCount: selectedRest.length,
+          openCount: openList.length,
+          openSelectedCount: openUsed,
+          pendingCount: pendingList.length,
+          pendingSelectedCount: pendingUsed,
+          priorityCount,
+          restCount: restList.length,
+          selectedRestCount: restUsed,
           totalAll,
-          nextCursor,
+          nextOpenCursor: openSlice.nextCursor,
+          nextPendingCursor: pendingSlice.nextCursor,
+          nextRestCursor: restSlice.nextCursor,
           hasRotation,
           roundsForFullCycle
         };
@@ -8232,10 +8272,14 @@
           }
           lockDetectedGaps(true);
 
-          // Avança o cursor do rodízio somente se a consulta trouxe cotações sem estourar 429
+          // Avança os cursores de rodízio de cada grupo somente se a consulta trouxe cotações sem estourar 429
           if (gotCount > 0 && !rateLimited) {
-            restRotationCursor = plan.nextCursor;
-            try { localStorage.setItem(REST_CURSOR_KEY, String(restRotationCursor)); } catch (e) {}
+            openRotationCursor = plan.nextOpenCursor;
+            pendingRotationCursor = plan.nextPendingCursor;
+            restRotationCursor = plan.nextRestCursor;
+            saveCursor_(OPEN_CURSOR_KEY, openRotationCursor);
+            saveCursor_(PENDING_CURSOR_KEY, pendingRotationCursor);
+            saveCursor_(REST_CURSOR_KEY, restRotationCursor);
           }
 
           const reqCount = tickers.length;
@@ -8248,9 +8292,9 @@
               ? ` • Volatilidade semanal: ${new Date(volInfo.ts).toLocaleString('pt-BR')}`
               : ' • Volatilidade semanal: ainda não consultada';
             if (plan.hasRotation) {
-              badge.title = `Atualização de preços às ${fetchedAt} (${gotCount}/${plan.totalAll} • rodízio • ${idxCount}/3 índ.) • Lote: ${gotCount}/${reqCount} (${plan.priorityCount} abertas/aguardando + ${plan.selectedRestCount}/${plan.restCount} no rodízio • ciclo em ${plan.roundsForFullCycle} rodadas) • Índices (${idxRes.source}): ${idxCount}/3${volSuffix}`;
+              badge.title = `Atualização de preços às ${fetchedAt} (${gotCount}/${plan.totalAll} • rodízio • ${idxCount}/3 índ.) • Lote: ${gotCount}/${reqCount} (Abertas ${plan.openSelectedCount}/${plan.openCount} • Aguardando ${plan.pendingSelectedCount}/${plan.pendingCount} • Geral ${plan.selectedRestCount}/${plan.restCount} • ciclo em ${plan.roundsForFullCycle} rodadas) • Índices (${idxRes.source}): ${idxCount}/3${volSuffix}`;
             } else {
-              badge.title = `Atualização de preços às ${fetchedAt} (${gotCount}/${reqCount} • ${idxCount}/3 índ.) • Índices (${idxRes.source}): ${idxCount}/3${volSuffix}`;
+              badge.title = `Atualização de preços às ${fetchedAt} (${gotCount}/${reqCount} • ${idxCount}/3 índ.) • Lote: Abertas ${plan.openSelectedCount}/${plan.openCount} • Aguardando ${plan.pendingSelectedCount}/${plan.pendingCount} • Geral ${plan.selectedRestCount}/${plan.restCount} • Índices (${idxRes.source}): ${idxCount}/3${volSuffix}`;
             }
           }
           state.lastUpdate = new Date().toLocaleString('pt-BR');
@@ -8261,7 +8305,7 @@
             if (rateLimited) {
               toast(`⚠️ Limite da Finnhub (60/min) atingido (${gotCount}/${reqCount} atualizados). Aguarde 1 min.`, 'warn');
             } else if (plan.hasRotation) {
-              toast(`✅ ${gotCount} cotações atualizadas (${plan.priorityCount} prioritários + ${plan.selectedRestCount}/${plan.restCount} rodízio • ${idxCount}/3 índices)!`);
+              toast(`✅ ${gotCount} cotações atualizadas (Abertas ${plan.openSelectedCount}/${plan.openCount} • Aguardando ${plan.pendingSelectedCount}/${plan.pendingCount} • Geral ${plan.selectedRestCount}/${plan.restCount} • ${idxCount}/3 índices)!`);
             } else if (gotCount < reqCount) {
               toast(`⚠️ ${gotCount}/${reqCount} cotações atualizadas (${idxCount}/3 índices).`, 'warn');
             } else {
