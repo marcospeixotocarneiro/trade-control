@@ -1740,7 +1740,7 @@
 
           <div class="section">
             <div class="section-head">
-              <div class="section-title">📋 Fila de Ordens Pendentes</div>
+              <div class="section-title">📋 Fila de Ordens Pendentes <span class="badge badge-yellow" id="countAguardandoFull" style="font-size:11.5px;padding:2px 9px">0</span></div>
               <div class="actions">
                 <div class="pills" id="aguardDirPills">
                   <button class="pill active" data-adir="all">Todos</button>
@@ -2340,6 +2340,24 @@
     </div>
   </div>
 
+  <!-- ===================== MODAL: AVISO STOP INVERTIDO ===================== -->
+  <div class="modal-backdrop" id="invertedStopModal" style="z-index:235">
+    <div class="modal" style="max-width:460px">
+      <div class="modal-header">
+        <h3>⚠️ Stop Invertido para a Direção</h3>
+        <button class="btn sm" id="btnInvStopClose">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="invStopMsg" style="font-size:13.5px;line-height:1.55;margin-bottom:8px"></p>
+        <p class="muted" id="invStopDetail" style="font-size:12px"></p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" id="btnInvStopEdit">Corrigir manualmente</button>
+        <button class="btn primary" id="btnInvStopFlip">🔄 Inverter Direção</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ===================== MODAL: AVISO PILHA VERMELHA (VOLATILIDADE) ===================== -->
   <div class="modal-backdrop" id="redVolModal" style="z-index:230">
     <div class="modal" style="max-width:460px">
@@ -2490,6 +2508,7 @@
     }
 
     function getAlertKey(o, type) {
+      if (type === 'stop0x0') return `${o.id}:stop0x0:${o.ativo}:${o.tipoU}:${o.loss}`;
       if (type === 'stop') return `${o.id}:stop:${o.ativo}:${o.tipoU}:${o.loss}`;
       if (type === 'alvo') return `${o.id}:alvo:${o.ativo}:${o.tipoU}:${o.gain}`;
       if (type === '1x1') return `${o.id}:1x1:${o.ativo}:${o.tipoU}:${o.entrada}`;
@@ -3435,31 +3454,64 @@
       return String(obs || '').replace(/\s*\[SEM_GAP(?::\d{4}-\d{2}-\d{2})?\]\s*/ig, ' ').trim();
     }
 
+    function hasSemDescForToday(obs) {
+      const m = String(obs || '').match(/\[SEM_DESC:(\d{4}-\d{2}-\d{2})\]/i);
+      return Boolean(m && m[1] === todayISO());
+    }
+
+    function stripSemDescTags(obs) {
+      return String(obs || '').replace(/\s*\[SEM_DESC(?::\d{4}-\d{2}-\d{2})?\]\s*/ig, ' ').trim();
+    }
+
     let autoGapSaving = false;
     function lockDetectedGaps(autoSaveCloud = false) {
-      const newlyLocked = [];
+      const newlyLockedGap = [];
+      const newlyLockedDesc = [];
       state.ops.forEach(op => {
         const ativo = (op.ativo || '').trim().toUpperCase();
         const isPending = Boolean(ativo && !op.dataEntrada && !op.dataSaida);
         if (!isPending) return;
-        if (/\[GAP\]/i.test(op.obs || '') || hasSemGapForToday(op.obs)) return;
-        const abertura = getOpenPrice(ativo);
-        const entrada = toNum(op.entrada);
         const tipoU = (op.tipo || '').trim().toUpperCase();
-        if (abertura === null || entrada === null) return;
-        const isGapNow = (tipoU === 'COMPRA' && abertura > entrada) || (tipoU === 'VENDA' && abertura < entrada);
-        if (isGapNow) {
-          const baseObs = stripSemGapTags(op.obs);
-          op.obs = baseObs ? `[GAP] ${baseObs}` : '[GAP]';
-          newlyLocked.push(ativo);
+
+        // 1. Trava automática de Gap
+        if (!/\[GAP\]/i.test(op.obs || '') && !hasSemGapForToday(op.obs)) {
+          const abertura = getOpenPrice(ativo);
+          const entrada = toNum(op.entrada);
+          if (abertura !== null && entrada !== null) {
+            const isGapNow = (tipoU === 'COMPRA' && abertura > entrada) || (tipoU === 'VENDA' && abertura < entrada);
+            if (isGapNow) {
+              const baseObs = stripSemGapTags(op.obs);
+              op.obs = baseObs ? `[GAP] ${baseObs}` : '[GAP]';
+              newlyLockedGap.push(ativo);
+            }
+          }
+        }
+
+        // 2. Trava automática de Descartada (preço atual bateu no Stop Inicial)
+        if (!/\[DESCARTADA\]/i.test(op.obs || '') && !hasSemDescForToday(op.obs)) {
+          const precoAtual = getPrice(ativo);
+          const stopRef = toNum(op.stopIni) !== null ? toNum(op.stopIni) : toNum(op.loss);
+          if (precoAtual !== null && stopRef !== null) {
+            const isDescNow = (tipoU === 'COMPRA' && precoAtual <= stopRef) || (tipoU === 'VENDA' && precoAtual >= stopRef);
+            if (isDescNow) {
+              const baseObs = stripSemDescTags(op.obs);
+              op.obs = baseObs ? `[DESCARTADA] ${baseObs}` : '[DESCARTADA]';
+              newlyLockedDesc.push(ativo);
+            }
+          }
         }
       });
-      if (newlyLocked.length > 0) {
-        const unique = [...new Set(newlyLocked)];
+
+      if (newlyLockedGap.length > 0 || newlyLockedDesc.length > 0) {
         state.dirty = true;
         state.lastUpdate = new Date().toLocaleString('pt-BR');
         saveCache();
-        toast(`🚫 Em Gap detectado e travado: ${unique.join(', ')}`, 'warn');
+        if (newlyLockedGap.length > 0) {
+          toast(`🚫 Em Gap detectado e travado: ${[...new Set(newlyLockedGap)].join(', ')}`, 'warn');
+        }
+        if (newlyLockedDesc.length > 0) {
+          toast(`🚫 Descartada (bateu no Stop Inicial): ${[...new Set(newlyLockedDesc)].join(', ')}`, 'warn');
+        }
         if (autoSaveCloud && (isGasEnvironment || isCloudApiMode) && typeof window.saveDirectToFile === 'function' && !autoGapSaving) {
           autoGapSaving = true;
           Promise.resolve(window.saveDirectToFile(true)).finally(() => { autoGapSaving = false; });
@@ -3582,12 +3634,12 @@
         if (precoAtual === null || entrada === null || loss === null) {
           status1x1 = 'Sem RTD';
         } else if (tipoU === 'COMPRA') {
-          if (precoAtual <= loss) status1x1 = '❌ Stop';
+          if (precoAtual <= loss) status1x1 = (loss >= entrada) ? '🛡️ Stop (0x0)' : '❌ Stop';
           else if (gain !== null && precoAtual >= gain) status1x1 = '🏆 Alvo Alcançado';
           else if (loss >= entrada || precoAtual >= (entrada + (entrada - loss))) status1x1 = '✅ 1x1 Alcançado';
           else status1x1 = '⏳ Em andamento';
         } else if (tipoU === 'VENDA') {
-          if (precoAtual >= loss) status1x1 = '❌ Stop';
+          if (precoAtual >= loss) status1x1 = (loss <= entrada) ? '🛡️ Stop (0x0)' : '❌ Stop';
           else if (gain !== null && precoAtual <= gain) status1x1 = '🏆 Alvo Alcançado';
           else if (loss <= entrada || precoAtual <= (entrada - (loss - entrada))) status1x1 = '✅ 1x1 Alcançado';
           else status1x1 = '⏳ Em andamento';
@@ -3620,12 +3672,24 @@
       }
       const isGap = Boolean(isPending && !hasSemGapTag && (hasGapTag || gapDetectedNow));
 
+      const hasSemDescTag = hasSemDescForToday(op.obs);
+      const hasDescTag = !hasSemDescTag && /\[DESCARTADA\]/i.test(op.obs || '');
+      let descDetectedNow = false;
+      if (isPending && !hasSemDescTag && precoAtual !== null && refStop !== null) {
+        if (tipoU === 'COMPRA' && precoAtual <= refStop) descDetectedNow = true;
+        else if (tipoU === 'VENDA' && precoAtual >= refStop) descDetectedNow = true;
+      }
+      const isDescartada = Boolean(isPending && !hasSemDescTag && (hasDescTag || descDetectedNow));
+
       if (entrada !== null && entrada > 0 && loss !== null) {
         stopPct = Math.abs(entrada - loss) / entrada;
       }
 
       if (isPending) {
-        if (isGap) {
+        if (isDescartada) {
+          distEntrada = 'DESC';
+          statusEntrada = '🚫 Descartada';
+        } else if (isGap) {
           distEntrada = 'GAP';
           statusEntrada = '🚫 Em Gap';
         } else {
@@ -3651,7 +3715,7 @@
         ...op,
         ativo, tipo, tipoU, entrei: entreiNorm,
         precoAtual, abertura, qtd, spread, entrada, saida, gain, loss, stopIni,
-        isPending, isOpen, isClosed, isGap, hasSemGapTag,
+        isPending, isOpen, isClosed, isGap, hasSemGapTag, isDescartada, hasSemDescTag,
         qtdIdeal, swapDiario, swapTotal, duracao,
         riscoTotal, riscoInicial, resParcial, resFinal, lucroPotencial, retornoR,
         situacao, status1x1, distLoss, distGain, evolucaoPct,
@@ -3918,6 +3982,7 @@
       if (!st) return '<span class="badge badge-muted">—</span>';
       if (st.includes('Alvo')) return `<span class="badge badge-green">${st}</span>`;
       if (st.includes('1x1')) return `<span class="badge badge-blue">${st}</span>`;
+      if (st.includes('0x0')) return `<span class="badge badge-yellow">${st}</span>`;
       if (st.includes('Stop')) return `<span class="badge badge-red">${st}</span>`;
       if (st.includes('Sem')) return `<span class="badge badge-muted">${st}</span>`;
       return `<span class="badge badge-yellow">${st}</span>`;
@@ -3938,6 +4003,13 @@
     }
 
     function badgeEntradaStatus(st, op = null) {
+      if (st.includes('Descartada')) {
+        const stopRef = op ? (op.stopIni !== null ? op.stopIni : op.loss) : null;
+        const tip = (op && op.precoAtual !== null && stopRef !== null)
+          ? `Preço atual ($${fmt(op.precoAtual)}) atingiu o Stop Inicial ($${fmt(stopRef)}) — travada como [DESCARTADA]`
+          : 'Operação descartada por atingir o Stop Inicial ([DESCARTADA] nas observações)';
+        return `<span class="badge badge-red" title="${tip}">${st}</span>`;
+      }
       if (st.includes('Em Gap')) {
         const tip = (op && op.abertura !== null && op.entrada !== null)
           ? `Abertura do dia: $${fmt(op.abertura)} | Entrada: $${fmt(op.entrada)} (travada em [GAP])`
@@ -3952,7 +4024,9 @@
 
     function sortPending(list, mode = 'dist') {
       return [...list].sort((a, b) => {
-        if (a.isGap !== b.isGap) return a.isGap ? 1 : -1;
+        const aBlocked = Boolean(a.isGap || a.isDescartada);
+        const bBlocked = Boolean(b.isGap || b.isDescartada);
+        if (aBlocked !== bBlocked) return aBlocked ? 1 : -1;
         if (mode === 'ticker_asc') {
           return (a.ativo || '').localeCompare(b.ativo || '', 'pt-BR');
         }
@@ -4077,12 +4151,13 @@
           <td class="num">${fmt(o.loss)}</td>
           <td class="num">${fmt(o.gain)}</td>
           <td>${badgeEntradaStatus(o.statusEntrada, o)}</td>
-          <td class="num">${o.isGap ? '<span class="negative"><strong>🚫 Gap</strong></span>' : (o.distEntrada === 'TRIGGER' ? '<span class="positive"><strong>⚡ Entrada</strong></span>' : fmtPct(o.distEntrada))}</td>
+          <td class="num">${o.isDescartada ? '<span class="negative"><strong>🚫 Descartada</strong></span>' : (o.isGap ? '<span class="negative"><strong>🚫 Gap</strong></span>' : (o.distEntrada === 'TRIGGER' ? '<span class="positive"><strong>⚡ Entrada</strong></span>' : fmtPct(o.distEntrada)))}</td>
           <td class="num">${fmtPct(o.stopPct)}</td>
           <td class="num negative">${o.riscoTotal !== null ? fmtUSD(-Math.abs(o.riscoTotal)) : '—'}</td>
           <td class="num positive">${o.lucroPotencial ? fmtUSD(o.lucroPotencial, true) : '—'}</td>
           <td>
             <div class="row-actions">
+              ${o.isDescartada ? `<button class="btn sm danger" title="Descartada (bateu no Stop Inicial). Clique para liberar a operação hoje." onclick="toggleDescOverride(${o.id})">🔒</button>` : (o.hasSemDescTag ? `<button class="btn sm gap-unlocked" title="Trava de Descartada liberada apenas para hoje. Clique para reativar." onclick="toggleDescOverride(${o.id})">🔓</button>` : '')}
               ${o.isGap ? `<button class="btn sm danger" title="Trava de Gap ativa. Clique para liberar a operação e ignorar o gap." onclick="toggleGapOverride(${o.id})">🔒</button>` : (o.hasSemGapTag ? `<button class="btn sm gap-unlocked" title="Trava de Gap liberada apenas para hoje. Amanhã volta a checar automaticamente. Clique para reativar agora." onclick="toggleGapOverride(${o.id})">🔓</button>` : '')}
               <button class="btn sm" title="Ativar (Entrou na operação)" onclick="quickActivateOp(${o.id})">✅</button>
               <button class="btn sm" title="Editar" onclick="openOpModal(${o.id})">✏️</button>
@@ -4347,6 +4422,8 @@
       const filteredPending = aguardDirFilter === 'all'
         ? pendingOps
         : pendingOps.filter(o => o.tipoU === aguardDirFilter);
+      const cAguFull = $('#countAguardandoFull');
+      if (cAguFull) cAguFull.textContent = filteredPending.length;
       const sorted = sortPending(filteredPending, sortMode);
       const tb = $('#tblAguardandoFull tbody');
       if (!sorted.length) {
@@ -4366,7 +4443,7 @@
           <td class="num">${fmt(o.loss)}</td>
           <td class="num">${fmt(o.gain)}</td>
           <td>${badgeEntradaStatus(o.statusEntrada, o)}</td>
-          <td class="num">${o.isGap ? '<span class="negative"><strong>🚫 Gap</strong></span>' : (o.distEntrada === 'TRIGGER' ? '<span class="positive"><strong>⚡ Entrada</strong></span>' : fmtPct(o.distEntrada))}</td>
+          <td class="num">${o.isDescartada ? '<span class="negative"><strong>🚫 Descartada</strong></span>' : (o.isGap ? '<span class="negative"><strong>🚫 Gap</strong></span>' : (o.distEntrada === 'TRIGGER' ? '<span class="positive"><strong>⚡ Entrada</strong></span>' : fmtPct(o.distEntrada)))}</td>
           <td class="num">${fmtPct(o.stopPct)}</td>
           <td class="num">${fmt(o.qtd)}</td>
           <td class="num negative">${o.riscoTotal !== null ? fmtUSD(-Math.abs(o.riscoTotal)) : '—'}</td>
@@ -4375,6 +4452,7 @@
           <td class="num">${fmtPct(riscoCap)}</td>
           <td>
             <div class="row-actions">
+              ${o.isDescartada ? `<button class="btn sm danger" title="Descartada (bateu no Stop Inicial). Clique para liberar a operação hoje." onclick="toggleDescOverride(${o.id})">🔒 Descartada</button>` : (o.hasSemDescTag ? `<button class="btn sm gap-unlocked" title="Trava de Descartada liberada apenas para hoje. Clique para reativar." onclick="toggleDescOverride(${o.id})">🔓 Liberada</button>` : '')}
               ${o.isGap ? `<button class="btn sm danger" title="Trava de Gap ativa. Clique para liberar a operação e ignorar o gap." onclick="toggleGapOverride(${o.id})">🔒 Gap Travado</button>` : (o.hasSemGapTag ? `<button class="btn sm gap-unlocked" title="Trava de Gap liberada apenas para hoje. Amanhã volta a checar automaticamente. Clique para reativar agora." onclick="toggleGapOverride(${o.id})">🔓 Gap Liberado</button>` : '')}
               <button class="btn sm" title="Ativar entrada (mover para Aberta)" onclick="quickActivateOp(${o.id})">✅ Ativar</button>
               <button class="btn sm" title="Editar" onclick="openOpModal(${o.id})">✏️</button>
@@ -4425,7 +4503,7 @@
       const qualified = [];
 
       pendingOps.forEach(o => {
-        if (o.isGap) { exclGap++; return; }
+        if (o.isGap || o.isDescartada) { exclGap++; return; }
         const earn = getUpcomingEarningsForTicker(o.ativo);
         if (radarHideEarnings && earn && earn.daysLeft <= 5) { exclEarn++; return; }
         const v = evalAtrViability(o.ativo, o.entrada, o.gain);
@@ -4899,6 +4977,28 @@
       toast(`🛡️ ${op.ativo}: Stop movido para o 0x0 ($${fmt(entrada)})!`, 'info');
     }
 
+    function toggleDescOverride(id) {
+      const op = state.ops.find(o => o.id === id);
+      if (!op) return;
+      const obs = (op.obs || '').trim();
+      const isUnlocked = hasSemDescForToday(obs);
+      if (isUnlocked) {
+        op.obs = stripSemDescTags(obs);
+        markDirty();
+        toast(`🔒 ${op.ativo}: Trava de Descartada (Stop Inicial) reativada.`, 'info');
+      } else {
+        const cleaned = stripSemDescTags(obs).replace(/\s*\[DESCARTADA\]\s*/ig, ' ').trim();
+        const tag = `[SEM_DESC:${todayISO()}]`;
+        op.obs = cleaned ? `${tag} ${cleaned}` : tag;
+        markDirty();
+        toast(`🔓 ${op.ativo}: Operação liberada para hoje (${fmtDateBR(todayISO())})! Amanhã a checagem volta automaticamente.`, 'ok');
+      }
+      if ((isGasEnvironment || isCloudApiMode) && typeof window.saveDirectToFile === 'function' && !autoGapSaving) {
+        autoGapSaving = true;
+        Promise.resolve(window.saveDirectToFile(true)).finally(() => { autoGapSaving = false; });
+      }
+    }
+
     function toggleGapOverride(id) {
       const op = state.ops.find(o => o.id === id);
       if (!op) return;
@@ -5230,11 +5330,88 @@
       }
     });
 
+    let pendingInvStopTargetDir = null;
+
+    function openInvertedStopModal(ativo, tipoAtual, entrada, loss) {
+      const isCompra = tipoAtual.toUpperCase() === 'COMPRA';
+      const targetDir = isCompra ? 'Venda' : 'Compra';
+      pendingInvStopTargetDir = targetDir;
+      const msgEl = $('#invStopMsg');
+      const detEl = $('#invStopDetail');
+      const flipBtn = $('#btnInvStopFlip');
+      if (msgEl) {
+        if (entrada === loss) {
+          msgEl.innerHTML = `O Stop (<strong>$${fmt(loss)}</strong>) de <strong>${ativo}</strong> está igual ao preço de Entrada (<strong>$${fmt(entrada)}</strong>). Ajuste o Stop antes de salvar.`;
+          pendingInvStopTargetDir = null;
+        } else if (isCompra) {
+          msgEl.innerHTML = `Em uma operação de <strong>Compra</strong>, o Stop (<strong>$${fmt(loss)}</strong>) precisa ser <strong>menor</strong> que a Entrada (<strong>$${fmt(entrada)}</strong>).`;
+        } else {
+          msgEl.innerHTML = `Em uma operação de <strong>Venda</strong>, o Stop (<strong>$${fmt(loss)}</strong>) precisa ser <strong>maior</strong> que a Entrada (<strong>$${fmt(entrada)}</strong>).`;
+        }
+      }
+      if (detEl) {
+        detEl.textContent = pendingInvStopTargetDir
+          ? `Se a intenção for operar na ponta de ${targetDir}, clique no botão abaixo para inverter automaticamente (o Alvo 2x e a Quantidade Ideal serão recalculados).`
+          : 'Volte ao formulário e informe um preço de Stop diferente da Entrada.';
+      }
+      if (flipBtn) {
+        if (pendingInvStopTargetDir) {
+          flipBtn.style.display = 'inline-flex';
+          flipBtn.textContent = `🔄 Alterar para ${targetDir}`;
+        } else {
+          flipBtn.style.display = 'none';
+        }
+      }
+      $('#invertedStopModal')?.classList.add('open');
+      setTimeout(() => (pendingInvStopTargetDir ? $('#btnInvStopFlip') : $('#btnInvStopEdit'))?.focus(), 30);
+    }
+
+    function closeInvertedStopModal() {
+      pendingInvStopTargetDir = null;
+      $('#invertedStopModal')?.classList.remove('open');
+    }
+
+    $('#btnInvStopClose')?.addEventListener('click', closeInvertedStopModal);
+    $('#btnInvStopEdit')?.addEventListener('click', closeInvertedStopModal);
+    $('#invertedStopModal')?.addEventListener('click', e => {
+      if (e.target === $('#invertedStopModal')) closeInvertedStopModal();
+    });
+    $('#btnInvStopFlip')?.addEventListener('click', () => {
+      const targetDir = pendingInvStopTargetDir;
+      closeInvertedStopModal();
+      if (!targetDir) return;
+      $('#fTipo').value = targetDir;
+      gainManuallyEdited = false;
+      qtdManuallyEdited = false;
+      updateOpModalPreview();
+      toast(`🔄 Direção alterada para ${targetDir}! Confira o Alvo 2x e clique em Salvar.`, 'info');
+    });
+    document.addEventListener('keydown', e => {
+      if ($('#invertedStopModal')?.classList.contains('open') && e.key === 'Escape') {
+        e.preventDefault();
+        closeInvertedStopModal();
+      }
+    });
+
     function saveOpFromModal(keepOpenForNext = false, bypassRedVol = false) {
       const ativo = ($('#fAtivo').value || '').trim().toUpperCase();
       if (!ativo) { alert('Informe o ativo (ticker).'); return; }
 
       const editIdNum = $('#opEditId').value ? Number($('#opEditId').value) : null;
+      if (editIdNum === null) {
+        const tipoModal = $('#fTipo').value || 'Compra';
+        const tipoModalU = tipoModal.toUpperCase();
+        const entVal = toNum($('#fEntrada').value);
+        const lossVal = toNum($('#fLoss').value);
+        if (entVal !== null && lossVal !== null) {
+          const stopInvalidoCompra = tipoModalU === 'COMPRA' && lossVal >= entVal;
+          const stopInvalidoVenda = tipoModalU === 'VENDA' && lossVal <= entVal;
+          if (stopInvalidoCompra || stopInvalidoVenda) {
+            openInvertedStopModal(ativo, tipoModal, entVal, lossVal);
+            return;
+          }
+        }
+      }
       const conflictOp = state.ops
         .map(enrichOp)
         .find(o => o.ativo === ativo && (o.isOpen || o.isPending) && (editIdNum === null || o.id !== editIdNum));
@@ -6357,6 +6534,10 @@
         });
       }
 
+      if (getWeeklyAtr(tk) === null) {
+        fetchWeeklyAtrForTicker(tk, { force: true });
+      }
+
       if (tickerModalFromOp && $('#opModal')?.classList.contains('open')) {
         $('#fAtivo').value = tk;
         $('#fPrecoAtual').value = preco;
@@ -6704,7 +6885,13 @@
       enriched.forEach(o => {
         if (o.isOpen) {
           const scope = o.entrei === 'Sim' ? 'Real' : 'Setup';
-          if (o.status1x1 === '❌ Stop') {
+          if (o.status1x1 === '🛡️ Stop (0x0)') {
+            currentKeys.set(getAlertKey(o, 'stop0x0'), {
+              cls: 'umxum',
+              title: `🛡️ STOP (0x0) ATINGIDO: ${o.ativo}`,
+              text: `${o.tipo} (${scope}) • Atual $${fmt(o.precoAtual)} (Breakeven $${fmt(o.loss)})`
+            });
+          } else if (o.status1x1 === '❌ Stop') {
             currentKeys.set(getAlertKey(o, 'stop'), {
               cls: 'stop',
               title: `❌ STOP ATINGIDO: ${o.ativo}`,
@@ -6723,11 +6910,19 @@
               text: `${o.tipo} (${scope}) • Atual $${fmt(o.precoAtual)} (Entrada $${fmt(o.entrada)})`
             });
           }
-        } else if (o.isPending && !o.isGap && o.distEntrada === 'TRIGGER' && !openAtivos.has(o.ativo)) {
+        } else if (o.isPending && !o.isGap && !o.isDescartada && o.distEntrada === 'TRIGGER' && !openAtivos.has(o.ativo)) {
+          const earn = getUpcomingEarningsForTicker(o.ativo);
+          const blockedEarn = Boolean(radarHideEarnings && earn && earn.daysLeft <= 5);
+          const radarSc = blockedEarn ? null : scoreRadarOp(o);
+          const isFiqueDeOlho = Boolean(radarSc && radarSc.stars >= 4);
           currentKeys.set(getAlertKey(o, 'entrada'), {
-            cls: 'entrada',
-            title: `⚡ GATILHO DE ENTRADA: ${o.ativo}`,
-            text: `${o.tipo} • Atual $${fmt(o.precoAtual)} atingiu Entrada $${fmt(o.entrada)}`
+            cls: isFiqueDeOlho ? 'alvo' : 'entrada',
+            title: isFiqueDeOlho
+              ? `⭐ GATILHO FIQUE DE OLHO: ${o.ativo} (${radarSc.stars}★ • ${radarSc.total} pts)`
+              : `⚡ GATILHO DE ENTRADA: ${o.ativo}`,
+            text: isFiqueDeOlho
+              ? `🔥 Oportunidade Top • ${o.tipo} • Atual $${fmt(o.precoAtual)} atingiu Entrada $${fmt(o.entrada)}`
+              : `${o.tipo} • Atual $${fmt(o.precoAtual)} atingiu Entrada $${fmt(o.entrada)}`
           });
         }
       });
@@ -7646,6 +7841,21 @@
       }
 
       const MAX_FINNHUB_BATCH = 50;
+      const FINNHUB_AUTO_MAX_PER_MIN = 50;
+      const finnhubAutoCallLog = [];
+
+      function getFinnhubAutoBudgetRemaining() {
+        const cutoff = Date.now() - 60000;
+        while (finnhubAutoCallLog.length && finnhubAutoCallLog[0] < cutoff) {
+          finnhubAutoCallLog.shift();
+        }
+        return Math.max(0, FINNHUB_AUTO_MAX_PER_MIN - finnhubAutoCallLog.length);
+      }
+
+      function recordFinnhubAutoCalls(n) {
+        const nowTs = Date.now();
+        for (let i = 0; i < n; i++) finnhubAutoCallLog.push(nowTs);
+      }
       const REST_CURSOR_KEY = 'trade_control_finnhub_rest_cursor';
       let restRotationCursor = 0;
       try {
@@ -7687,8 +7897,10 @@
         Object.keys(state.dados || {}).forEach(tk => addRest(tk));
         rest.sort();
 
+        const budgetNow = getFinnhubAutoBudgetRemaining();
+        const effectiveMax = Math.min(MAX_FINNHUB_BATCH, budgetNow);
         const totalAll = priority.length + rest.length;
-        const slotsForRest = Math.max(0, MAX_FINNHUB_BATCH - priority.length);
+        const slotsForRest = Math.max(0, effectiveMax - priority.length);
         let selectedRest = [];
         let nextCursor = restRotationCursor;
         let hasRotation = false;
@@ -7709,7 +7921,7 @@
           }
         }
 
-        const batch = [...priority, ...selectedRest].slice(0, MAX_FINNHUB_BATCH);
+        const batch = [...priority, ...selectedRest].slice(0, effectiveMax);
         return {
           batch,
           priorityCount: priority.length,
@@ -7859,6 +8071,11 @@
         const enriched = state.ops.map(enrichOp);
         const plan = getQuoteBatchPlan(enriched);
         const tickers = plan.batch;
+        if (!tickers.length) {
+          if (!silent) toast('⏳ Limite automático da Finnhub (50/min) atingido — aguardando 1 min para manter margem livre.', 'info');
+          return false;
+        }
+        recordFinnhubAutoCalls(tickers.length);
         const btn = document.querySelector('#btnImportPricesTop');
         const prevTxt = btn ? btn.textContent : '';
         isFetchingQuotes = true;
