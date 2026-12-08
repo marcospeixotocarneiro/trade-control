@@ -4913,7 +4913,12 @@
           <td class="num"><input type="number" step="0.01" value="${d.preco ?? ''}" style="width:120px;text-align:center" onchange="updateTickerPrice('${k}', this.value)" /></td>
           <td class="num ${valCls(v)}">${v !== null ? `${v > 0 ? '+' : ''}${fmt(v, 2)}%` : '—'}</td>
           <td class="num"><input type="number" step="0.01" value="${atrVal !== null ? atrVal : ''}" placeholder="—" style="width:92px;text-align:center" title="Volatilidade semanal em % (ATR 14)" onchange="updateTickerAtr('${k}', this.value)" /></td>
-          <td><button class="btn sm danger" onclick="deleteTicker('${k}')">🗑️</button></td>
+          <td>
+            <div class="row-actions">
+              ${!excludedIndices.has(k) ? `<button class="btn sm" title="Zerar alertas apenas de ${k} (Navegador + Telegram)" onclick="resetAlertsForTicker('${k}')">🔄</button>` : ''}
+              <button class="btn sm danger" title="Excluir ${k}" onclick="deleteTicker('${k}')">🗑️</button>
+            </div>
+          </td>
         </tr>`;
       }).join('');
     }
@@ -6932,10 +6937,53 @@
       `).join('');
     }
 
-    function pushAlert(cls, title, text) {
-      const time = new Date().toLocaleTimeString('pt-BR');
-      alertHistory.unshift({ cls, text: `${title} — ${text}`, time });
+    const BANNER_ALERTS_LOCAL_KEY = 'trade_control_banner_alerts_v1';
+
+    function saveLocalBannerAlerts() {
+      try {
+        localStorage.setItem(BANNER_ALERTS_LOCAL_KEY, JSON.stringify(alertHistory.slice(0, 60)));
+      } catch (e) {}
+    }
+
+    function applySyncedBannerAlerts(remoteList) {
+      if (!Array.isArray(remoteList)) return;
+      alertHistory = remoteList.map(a => ({
+        key: a.key || '',
+        ativo: a.ativo || '',
+        cls: a.cls || 'entrada',
+        text: a.text || '',
+        time: a.time || ''
+      })).filter(a => a.text);
+      saveLocalBannerAlerts();
       renderAlertBanner();
+    }
+
+    if (!isGasEnvironment && !isCloudApiMode) {
+      try {
+        const savedBanner = JSON.parse(localStorage.getItem(BANNER_ALERTS_LOCAL_KEY) || '[]');
+        if (Array.isArray(savedBanner) && savedBanner.length) {
+          alertHistory = savedBanner;
+        }
+      } catch (e) {}
+    }
+
+    function pushAlert(cls, title, text, meta = {}) {
+      const time = new Date().toLocaleTimeString('pt-BR');
+      const fullText = `${title} — ${text}`;
+      const item = {
+        key: meta.key || `${cls}:${fullText}`,
+        ativo: meta.ativo || '',
+        cls,
+        text: fullText,
+        time,
+        ts: Date.now()
+      };
+      alertHistory = [item, ...alertHistory.filter(a => a.key !== item.key)].slice(0, 60);
+      saveLocalBannerAlerts();
+      renderAlertBanner();
+      if (typeof window.syncPushBannerAlerts === 'function') {
+        window.syncPushBannerAlerts([item]);
+      }
       playAlertSound(cls);
       sendWindowsNotification(title, text);
       sendLocalWindowsPopup(title, text, cls);
@@ -6943,7 +6991,8 @@
       toast(`${title}: ${text}`, cls === 'stop' ? 'err' : (cls === 'entrada' ? 'warn' : (cls === 'umxum' ? 'info' : 'ok')));
     }
 
-    function evaluateAlerts(enriched) {
+    function evaluateAlerts(enriched, onlyTicker = null) {
+      const targetTk = onlyTicker ? String(onlyTicker).trim().toUpperCase() : null;
       const currentKeys = new Map();
       const openAtivos = new Set(enriched.filter(o => o.isOpen).map(o => o.ativo));
       const validIds = new Set(enriched.map(o => String(o.id)));
@@ -6959,6 +7008,7 @@
       });
 
       enriched.forEach(o => {
+        if (targetTk && o.ativo !== targetTk) return;
         if (o.isOpen) {
           const scope = o.entrei === 'Sim' ? 'Real' : 'Setup';
           if (o.status1x1 === '💰 Stop (Gain)') {
@@ -6969,30 +7019,35 @@
               ? ` • +$${fmt(lucroStopGain)} de lucro`
               : '';
             currentKeys.set(getAlertKey(o, 'stopGain'), {
+              ativo: o.ativo,
               cls: 'alvo',
               title: `💰 STOP NO GAIN ATINGIDO: ${o.ativo}`,
               text: `${o.tipo} (${scope}) • Atual $${fmt(o.precoAtual)} (Stop $${fmt(o.loss)} • Entrada $${fmt(o.entrada)}${lucroTxt})`
             });
           } else if (o.status1x1 === '🛡️ Stop (0x0)') {
             currentKeys.set(getAlertKey(o, 'stop0x0'), {
+              ativo: o.ativo,
               cls: 'umxum',
               title: `🛡️ STOP (0x0) ATINGIDO: ${o.ativo}`,
               text: `${o.tipo} (${scope}) • Atual $${fmt(o.precoAtual)} (Breakeven $${fmt(o.entrada)})`
             });
           } else if (o.status1x1 === '❌ Stop') {
             currentKeys.set(getAlertKey(o, 'stop'), {
+              ativo: o.ativo,
               cls: 'stop',
               title: `❌ STOP ATINGIDO: ${o.ativo}`,
               text: `${o.tipo} (${scope}) • Atual $${fmt(o.precoAtual)} (Stop $${fmt(o.loss)})`
             });
           } else if (o.status1x1 === '🏆 Alvo Alcançado') {
             currentKeys.set(getAlertKey(o, 'alvo'), {
+              ativo: o.ativo,
               cls: 'alvo',
               title: `🏆 ALVO ALCANÇADO: ${o.ativo}`,
               text: `${o.tipo} (${scope}) • Atual $${fmt(o.precoAtual)} (Alvo $${fmt(o.gain)})`
             });
           } else if (o.status1x1 === '✅ 1x1 Alcançado') {
             currentKeys.set(getAlertKey(o, '1x1'), {
+              ativo: o.ativo,
               cls: 'umxum',
               title: `✅ 1x1 ALCANÇADO: ${o.ativo}`,
               text: `${o.tipo} (${scope}) • Atual $${fmt(o.precoAtual)} (Entrada $${fmt(o.entrada)})`
@@ -7009,6 +7064,7 @@
             ? `${extLbl} $${fmt(extRef)} (Atual $${fmt(o.precoAtual)}) atingiu Entrada $${fmt(o.entrada)}`
             : `Atual $${fmt(o.precoAtual)} atingiu Entrada $${fmt(o.entrada)}`;
           currentKeys.set(getAlertKey(o, 'entrada'), {
+            ativo: o.ativo,
             cls: isFiqueDeOlho ? 'alvo' : 'entrada',
             title: isFiqueDeOlho
               ? `👀🥇 ENTRADA DE OURO: ${o.ativo} (${radarSc.stars}★ • ${radarSc.total} pts)`
@@ -7021,7 +7077,7 @@
       });
 
       // Na primeira carga da planilha/sessão, memoriza os estados já atingidos para não disparar spam
-      if (!alertsSeeded) {
+      if (!alertsSeeded && !targetTk) {
         currentKeys.forEach((_, key) => firedAlertKeys.add(key));
         saveFiredAlerts();
         alertsSeeded = true;
@@ -7034,7 +7090,7 @@
         if (!firedAlertKeys.has(key)) {
           firedAlertKeys.add(key);
           changed = true;
-          pushAlert(info.cls, info.title, info.text);
+          pushAlert(info.cls, info.title, info.text, { key, ativo: info.ativo });
         }
       });
 
@@ -7097,13 +7153,48 @@
       }
     }
 
+    function resetAlertsForTicker(rawTicker) {
+      const tk = String(rawTicker || '').trim().toUpperCase();
+      if (!tk) return;
+      const beforeSize = firedAlertKeys.size;
+      firedAlertKeys.forEach(k => {
+        const parts = String(k).split(':');
+        if (parts[2] && parts[2].trim().toUpperCase() === tk) {
+          firedAlertKeys.delete(k);
+        }
+      });
+      saveFiredAlerts();
+      alertHistory = alertHistory.filter(a => {
+        const aTk = String(a.ativo || '').trim().toUpperCase();
+        if (aTk) return aTk !== tk;
+        return !new RegExp(':\\s*' + tk.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i').test(String(a.text || ''));
+      });
+      saveLocalBannerAlerts();
+      renderAlertBanner();
+      alertsSeeded = true;
+      const enriched = state.ops.map(enrichOp);
+      evaluateAlerts(enriched, tk);
+      const retriggered = firedAlertKeys.size > (beforeSize - 1) && [...firedAlertKeys].some(k => String(k).split(':')[2] === tk);
+      if (retriggered) {
+        toast(`🔄 Alertas de ${tk} zerados e gatilho ativo reenviado!`, 'info');
+      } else {
+        toast(`🔄 Memória de alertas de ${tk} zerada!`, 'info');
+      }
+    }
+
+    function clearAllBannerAlerts() {
+      alertHistory = [];
+      saveLocalBannerAlerts();
+      renderAlertBanner();
+      if (typeof window.syncClearBannerAlerts === 'function') {
+        window.syncClearBannerAlerts();
+      }
+    }
+
     $('#btnSoundTop').addEventListener('click', toggleSound);
     $('#btnSideTestAlert').addEventListener('click', testAlertNow);
     $('#btnResetAlertsTop').addEventListener('click', resetAlertsMemory);
-    $('#btnClearAlerts').addEventListener('click', () => {
-      alertHistory = [];
-      renderAlertBanner();
-    });
+    $('#btnClearAlerts').addEventListener('click', clearAllBannerAlerts);
 
     try {
       const savedSound = localStorage.getItem(SOUND_KEY);
@@ -7904,6 +7995,9 @@
         else if (fnName === 'changePassword') { body.newSecret = args[0]; }
         else if (fnName === 'fetchWeeklyAtr') { body.ticker = args[0]; }
         else if (fnName === 'setTelegramEnabled') { body.enabled = args[0]; }
+        else if (fnName === 'resetTelegramAlertsForTicker') { body.ticker = args[0]; }
+        else if (fnName === 'pushBannerAlerts') { body.items = args[0]; }
+        else if (fnName === 'removeBannerAlertsForTicker') { body.ticker = args[0]; }
 
         const res = await fetch(cfg.url, {
           method: 'POST',
@@ -8299,6 +8393,7 @@
           }
           state.lastUpdate = new Date().toLocaleString('pt-BR');
           saveCache();
+          await window.syncPullBannerAlerts();
           renderAll();
 
           if (!silent) {
@@ -8344,6 +8439,7 @@
           if (cloudAutoOn && isUSRegularHoursNow()) {
             updatePricesFromDados(false, true);
           } else if ($('#content')?.style.display !== 'none') {
+            window.syncPullBannerAlerts();
             renderAgendaEBalancos(state.ops.map(enrichOp));
           }
         }, 120000);
@@ -8566,6 +8662,42 @@
         }
       };
 
+      let bannerSyncInFlight = false;
+      window.syncPullBannerAlerts = async function () {
+        if (bannerSyncInFlight) return;
+        bannerSyncInFlight = true;
+        try {
+          const res = await gasCall('getBannerAlerts');
+          if (res && res.ok && Array.isArray(res.alerts)) {
+            applySyncedBannerAlerts(res.alerts);
+          }
+        } catch (e) {
+        } finally {
+          bannerSyncInFlight = false;
+        }
+      };
+
+      window.syncPushBannerAlerts = async function (items) {
+        try {
+          const res = await gasCall('pushBannerAlerts', items);
+          if (res && res.ok && Array.isArray(res.alerts)) {
+            applySyncedBannerAlerts(res.alerts);
+          }
+        } catch (e) {}
+      };
+
+      window.syncClearBannerAlerts = async function () {
+        try {
+          await gasCall('clearBannerAlerts');
+        } catch (e) {}
+      };
+
+      window.addEventListener('focus', () => {
+        if ($('#content')?.style.display !== 'none') {
+          window.syncPullBannerAlerts();
+        }
+      });
+
       // Sobrescreve: Zerar Alertas unificado (Navegador + Telegram no Apps Script)
       window.resetAlertsMemory = async function () {
         const btn = document.querySelector('#btnResetAlertsTop');
@@ -8602,10 +8734,53 @@
         }
       };
 
+      // Sobrescreve: Zerar Alertas apenas de 1 ativo específico (Navegador + Banner + Telegram)
+      window.resetAlertsForTicker = async function (rawTicker) {
+        const tk = String(rawTicker || '').trim().toUpperCase();
+        if (!tk) return;
+
+        firedAlertKeys.forEach(k => {
+          const parts = String(k).split(':');
+          if (parts[2] && parts[2].trim().toUpperCase() === tk) {
+            firedAlertKeys.delete(k);
+          }
+        });
+        saveFiredAlerts();
+
+        alertHistory = alertHistory.filter(a => {
+          const aTk = String(a.ativo || '').trim().toUpperCase();
+          if (aTk) return aTk !== tk;
+          return !new RegExp(':\\s*' + tk.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i').test(String(a.text || ''));
+        });
+        saveLocalBannerAlerts();
+        renderAlertBanner();
+
+        alertsSeeded = true;
+        const enriched = state.ops.map(enrichOp);
+        evaluateAlerts(enriched, tk);
+        const retriggered = [...firedAlertKeys].some(k => String(k).split(':')[2] === tk);
+
+        try {
+          const [resTg] = await Promise.all([
+            gasCall('resetTelegramAlertsForTicker', tk),
+            gasCall('removeBannerAlertsForTicker', tk).catch(() => null)
+          ]);
+          if (!resTg || !resTg.ok) throw new Error(resTg?.error || 'Falha ao zerar no Telegram.');
+          if (retriggered) {
+            toast(`🔄 Alertas de ${tk} zerados (Navegador + Telegram) e gatilho reenviado!`, 'info');
+          } else {
+            toast(`🔄 Alertas de ${tk} zerados (Navegador + Telegram)!`, 'info');
+          }
+        } catch (err) {
+          toast(`⚠️ Alertas locais de ${tk} zerados, mas erro no Telegram: ` + err.message, 'warn');
+        }
+      };
+
       // Reconecta os botões que tinham referência antiga
       replaceBtn('#btnSaveDirectTop', () => saveDirectToFile());
       replaceBtn('#btnAutoPricesTop', () => toggleAutoPrices());
       replaceBtn('#btnResetAlertsTop', () => resetAlertsMemory());
+      replaceBtn('#btnClearAlerts', () => clearAllBannerAlerts());
 
       const TELEGRAM_LOGO_SVG = '<svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true" style="flex-shrink:0;vertical-align:middle"><circle cx="12" cy="12" r="12" fill="#26A5E4"/><path fill="#fff" d="M17.57 7.18c.18-.74-.27-1.03-.76-.85L5.72 10.6c-.75.29-.74.71-.13.9l2.84.89 6.59-4.16c.31-.2.6-.09.36.12l-5.34 4.82-.2 2.99c.29 0 .42-.13.59-.29l1.41-1.37 2.93 2.16c.54.3.93.14 1.06-.5l1.74-8.98z"/></svg>';
       let telegramEnabled = true;
@@ -8710,6 +8885,9 @@
           state.dirty = false;
           state.lastUpdate = new Date().toLocaleString('pt-BR');
           alertsSeeded = false;
+          if (Array.isArray(data.bannerAlerts)) {
+            applySyncedBannerAlerts(data.bannerAlerts);
+          }
 
           await preloadPriorityLogos(1500);
           showApp();
