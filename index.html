@@ -2023,7 +2023,7 @@
                 <thead>
                   <tr>
                     <th>Dia</th><th class="num">Hora (BRT)</th><th>País</th><th>Impacto</th>
-                    <th class="left">Evento</th><th class="num">Projeção</th><th class="num">Anterior</th><th class="num">Atual</th>
+                    <th class="left">Evento</th>
                   </tr>
                 </thead>
                 <tbody></tbody>
@@ -4679,9 +4679,9 @@
             <div class="row-actions">
               ${o.isDescartada ? `<button class="btn sm danger" title="Descartada (bateu no Stop Inicial). Clique para liberar a operação hoje." onclick="toggleDescOverride(${o.id})">🔒 Descartada</button>` : (o.hasSemDescTag ? `<button class="btn sm gap-unlocked" title="Trava de Descartada liberada apenas para hoje. Clique para reativar." onclick="toggleDescOverride(${o.id})">🔓 Liberada</button>` : '')}
               ${o.isGap ? `<button class="btn sm danger" title="Trava de Gap ativa. Clique para liberar a operação e ignorar o gap." onclick="toggleGapOverride(${o.id})">🔒 Gap Travado</button>` : (o.hasSemGapTag ? `<button class="btn sm gap-unlocked" title="Trava de Gap liberada apenas para hoje. Amanhã volta a checar automaticamente. Clique para reativar agora." onclick="toggleGapOverride(${o.id})">🔓 Gap Liberado</button>` : '')}
-              <button class="btn sm" title="Ativar entrada (mover para Aberta)" onclick="quickActivateOp(${o.id})">✅ Ativar</button>
+              <button class="btn sm" title="Ativar entrada (mover para Aberta)" onclick="quickActivateOp(${o.id})">✅</button>
               <button class="btn sm" title="Editar" onclick="openOpModal(${o.id})">✏️</button>
-              <button class="btn sm danger" title="Excluir ordem pendente" onclick="deleteOp(${o.id})">🗑️ Excluir</button>
+              <button class="btn sm danger" title="Excluir ordem pendente" onclick="deleteOp(${o.id})">🗑️</button>
             </div>
           </td>
         </tr>`;
@@ -4844,7 +4844,7 @@
           <td class="num positive">${o.lucroPotencial ? fmtUSD(o.lucroPotencial, true) : '—'}</td>
           <td>
             <div class="row-actions">
-              <button class="btn sm" title="Ativar entrada (mover para Aberta)" onclick="quickActivateOp(${o.id})">✅ Ativar</button>
+              <button class="btn sm" title="Ativar entrada (mover para Aberta)" onclick="quickActivateOp(${o.id})">✅</button>
               <button class="btn sm" title="Editar" onclick="openOpModal(${o.id})">✏️</button>
               <button class="btn sm danger" title="Excluir oportunidade" onclick="deleteOp(${o.id})">🗑️</button>
             </div>
@@ -7847,7 +7847,7 @@
       });
 
       if (!filtered.length) {
-        tbA.innerHTML = `<tr><td colspan="8" class="empty-row">${agendaCache.fetchedAt ? 'Nenhum evento de alto impacto encontrado para este filtro.' : 'Clique em "🔄 Atualizar Agenda & Balanços" para buscar os eventos de hoje e amanhã.'}</td></tr>`;
+        tbA.innerHTML = `<tr><td colspan="5" class="empty-row">${agendaCache.fetchedAt ? 'Nenhum evento de alto impacto encontrado para este filtro.' : 'Clique em "🔄 Atualizar Agenda & Balanços" para buscar os eventos de hoje e amanhã.'}</td></tr>`;
         return;
       }
 
@@ -7866,9 +7866,6 @@
           <td>${countryBadge}</td>
           <td>${impBadge}</td>
           <td class="left" style="white-space:normal;min-width:260px" title="${origTip}"><strong>${getNewsTitlePT(e)}</strong></td>
-          <td class="num">${e.forecast || '—'}</td>
-          <td class="num muted">${e.previous || '—'}</td>
-          <td class="num"><strong>${e.actual || '—'}</strong></td>
         </tr>`;
       }).join('');
     }
