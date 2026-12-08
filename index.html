@@ -126,53 +126,6 @@
       transition: padding 0.22s ease, opacity 0.18s ease, border-color 0.22s ease;
     }
 
-    .sidebar-collapse-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      background: var(--bg3);
-      border: 1px solid var(--border);
-      color: var(--muted);
-      width: 28px;
-      height: 28px;
-      border-radius: 7px;
-      cursor: pointer;
-      font-size: 14px;
-      line-height: 1;
-      flex-shrink: 0;
-      transition: all 0.15s;
-    }
-    .sidebar-collapse-btn:hover {
-      border-color: var(--blue);
-      background: var(--blue-bg);
-      color: var(--blue);
-    }
-    .floating-menu-reopen {
-      display: none;
-      position: fixed;
-      left: 0;
-      top: 50%;
-      transform: translateY(-50%);
-      z-index: 60;
-      background: var(--bg2);
-      border: 1px solid var(--border-light);
-      border-left: none;
-      color: var(--text);
-      padding: 10px 7px;
-      border-radius: 0 9px 9px 0;
-      cursor: pointer;
-      font-size: 14px;
-      line-height: 1;
-      box-shadow: 2px 4px 14px rgba(0, 0, 0, 0.2);
-      transition: all 0.15s;
-    }
-    .floating-menu-reopen:hover {
-      border-color: var(--blue);
-      background: var(--blue-bg);
-      color: var(--blue);
-      padding-left: 10px;
-    }
-
     @media (min-width: 961px) {
       body.sidebar-collapsed .app {
         grid-template-columns: 0px 1fr;
@@ -183,11 +136,6 @@
         border-right-color: transparent;
         opacity: 0;
         pointer-events: none;
-      }
-      body.sidebar-collapsed .floating-menu-reopen {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
       }
     }
 
@@ -308,8 +256,27 @@
     /* ===== MAIN ===== */
     .main {
       padding: 20px 26px 64px;
-      overflow-x: hidden;
+      overflow-x: clip;
       min-width: 0;
+    }
+
+    @media (min-width: 769px) {
+      .sticky-top-wrap {
+        position: sticky;
+        top: 0;
+        z-index: 40;
+        background: var(--bg);
+        padding-top: 20px;
+        margin-top: -20px;
+        padding-bottom: 12px;
+        margin-bottom: 8px;
+      }
+      .sticky-top-wrap .topbar {
+        margin-bottom: 14px;
+      }
+      .sticky-top-wrap .indices-bar {
+        margin-bottom: 0;
+      }
     }
 
     .topbar {
@@ -1434,10 +1401,7 @@
     <!-- SIDEBAR -->
     <aside class="sidebar" id="sidebar">
       <div class="logo">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-          <div class="logo-title">📈 TRADE CONTROL</div>
-          <button type="button" class="sidebar-collapse-btn" id="btnSidebarHide" title="Esconder menu lateral">◀</button>
-        </div>
+        <div class="logo-title">📈 TRADE CONTROL</div>
         <span>Mercado Americano (US$) • ActivTrades</span>
       </div>
 
@@ -1507,11 +1471,11 @@
         </button>
       </div>
     </aside>
-    <button type="button" class="floating-menu-reopen" id="btnSidebarShowFloat" title="Mostrar menu lateral">▶</button>
     <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 
     <!-- MAIN -->
     <main class="main">
+      <div class="sticky-top-wrap">
       <!-- TOPBAR -->
       <div class="topbar">
         <div class="topbar-left">
@@ -1531,6 +1495,20 @@
           <input type="file" id="fileMainInput" accept=".xlsx,.xls" hidden />
           <input type="file" id="filePricesInput" accept=".xlsx,.xls,.csv" hidden />
         </div>
+      </div>
+
+      <!-- STATUS + INDICES -->
+      <div class="indices-bar" id="indicesBar" style="display:none">
+        <div class="status-left">
+          <div class="dot" id="saveDot"></div>
+          <span id="statusText">Base carregada</span>
+          <span class="badge badge-muted" id="lastUpdate">—</span>
+          <span class="badge badge-blue" id="priceSyncBadge" style="display:none"></span>
+          <span class="badge badge-orange" id="agendaSyncBadge" style="display:none"></span>
+          <span class="badge badge-red" id="nextNewsBadge" style="display:none;cursor:pointer" title="Clique para abrir a Agenda Econômica"></span>
+        </div>
+        <div class="indices-right" id="indicesStrip"></div>
+      </div>
       </div>
 
       <!-- TELA DE CARREGAMENTO (WEB / NUVEM) -->
@@ -1566,18 +1544,7 @@
       <!-- APP CONTENT -->
       <div id="content" style="display:none">
 
-        <!-- STATUS + INDICES -->
-        <div class="indices-bar">
-          <div class="status-left">
-            <div class="dot" id="saveDot"></div>
-            <span id="statusText">Base carregada</span>
-            <span class="badge badge-muted" id="lastUpdate">—</span>
-            <span class="badge badge-blue" id="priceSyncBadge" style="display:none"></span>
-            <span class="badge badge-orange" id="agendaSyncBadge" style="display:none"></span>
-            <span class="badge badge-red" id="nextNewsBadge" style="display:none;cursor:pointer" title="Clique para abrir a Agenda Econômica"></span>
-          </div>
-          <div class="indices-right" id="indicesStrip"></div>
-        </div>
+
 
         <!-- ALERT BANNER -->
         <div class="alert-banner" id="alertBanner">
@@ -5805,6 +5772,7 @@
       if (cl) cl.style.display = 'none';
       $('#dropZone').style.display = 'none';
       $('#content').style.display = 'block';
+      if ($('#indicesBar')) $('#indicesBar').style.display = 'flex';
       $('#btnNewOpTop').style.display = 'inline-flex';
       $('#btnImportPricesTop').style.display = 'inline-flex';
       $('#btnAutoPricesTop').style.display = 'inline-flex';
@@ -6529,8 +6497,6 @@
       }
     }
     $('#btnMenu').addEventListener('click', toggleSidebarMenu);
-    $('#btnSidebarHide')?.addEventListener('click', toggleSidebarMenu);
-    $('#btnSidebarShowFloat')?.addEventListener('click', toggleSidebarMenu);
 
     // Filter pills
     $$('#opsFilterPills .pill').forEach(p => {
