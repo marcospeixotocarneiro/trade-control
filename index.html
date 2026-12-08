@@ -2532,9 +2532,11 @@
 
       if (remGlobal > appliedResetState.globalVersion) {
         firedAlertKeys.clear();
+        firedEventKeys.clear();
         appliedResetState.globalVersion = remGlobal;
         appliedResetState.tickerVersions = { ...remTickers };
         saveFiredAlerts();
+        saveFiredEventKeys();
         saveAppliedResetState();
         alertsSeeded = true;
         if (triggerEval && Array.isArray(state.ops)) {
@@ -2555,6 +2557,11 @@
               firedAlertKeys.delete(k);
             }
           });
+          firedEventKeys.forEach(ek => {
+            if (String(ek).split(':')[0].trim().toUpperCase() === tk) {
+              firedEventKeys.delete(ek);
+            }
+          });
           appliedResetState.tickerVersions[tk] = remVer;
           tickersToReeval.push(tk);
           changed = true;
@@ -2563,6 +2570,7 @@
 
       if (changed) {
         saveFiredAlerts();
+        saveFiredEventKeys();
         saveAppliedResetState();
         alertsSeeded = true;
         if (triggerEval && Array.isArray(state.ops)) {
@@ -2571,6 +2579,64 @@
         }
       }
       return changed;
+    }
+
+    const FIRED_EVENT_KEYS_STORAGE = 'trade_control_fired_event_keys_v1';
+    const BANNER_CLEARED_AT_KEY = 'trade_control_banner_cleared_at_v1';
+    let firedEventKeys = new Set();
+    try {
+      const savedEv = JSON.parse(localStorage.getItem(FIRED_EVENT_KEYS_STORAGE) || '[]');
+      if (Array.isArray(savedEv)) firedEventKeys = new Set(savedEv);
+    } catch (e) {}
+    let localBannerClearedAt = 0;
+    try {
+      localBannerClearedAt = Number(localStorage.getItem(BANNER_CLEARED_AT_KEY) || '0') || 0;
+    } catch (e) {}
+
+    function saveFiredEventKeys() {
+      try {
+        localStorage.setItem(FIRED_EVENT_KEYS_STORAGE, JSON.stringify([...firedEventKeys].slice(-300)));
+      } catch (e) {}
+    }
+
+    function setLocalBannerClearedAt(tsMs) {
+      const val = Number(tsMs) || 0;
+      if (val > localBannerClearedAt) {
+        localBannerClearedAt = val;
+        try {
+          localStorage.setItem(BANNER_CLEARED_AT_KEY, String(localBannerClearedAt));
+        } catch (e) {}
+      }
+    }
+
+    function getCanonicalEventKey(o, type) {
+      const tk = String(o.ativo || '').trim().toUpperCase();
+      const dir = String(o.tipoU || '').trim().toUpperCase();
+      const fmtLvl = v => (v !== null && v !== undefined && isFinite(Number(v))) ? Number(v).toFixed(2) : '';
+      if (type === 'stopGain') return `${tk}:${dir}:STOP_GAIN:${fmtLvl(o.loss)}`;
+      if (type === 'stop0x0') return `${tk}:${dir}:STOP_0X0:${fmtLvl(o.loss)}`;
+      if (type === 'stop') return `${tk}:${dir}:STOP:${fmtLvl(o.loss)}`;
+      if (type === 'alvo') return `${tk}:${dir}:GAIN:${fmtLvl(o.gain)}`;
+      if (type === '1x1') return `${tk}:${dir}:1X1:${fmtLvl(o.entrada)}`;
+      return `${tk}:${dir}:ENTRADA:${fmtLvl(o.entrada)}`;
+    }
+
+    function deriveEventKeyFromAlertItem(a) {
+      if (a && a.eventKey) return String(a.eventKey).trim().toUpperCase();
+      const rawKey = String(a && a.key ? a.key : '');
+      const mLocal = rawKey.match(/^[^:]+:(stopGain|stop0x0|stop|alvo|1x1|entrada):([^:]+):([^:]+):(.+)$/i);
+      if (mLocal) {
+        const mapT = { stopgain: 'STOP_GAIN', stop0x0: 'STOP_0X0', stop: 'STOP', alvo: 'GAIN', '1x1': '1X1', entrada: 'ENTRADA' };
+        const tNorm = mapT[mLocal[1].toLowerCase()] || mLocal[1].toUpperCase();
+        const lvl = isFinite(Number(mLocal[4])) ? Number(mLocal[4]).toFixed(2) : mLocal[4];
+        return `${mLocal[2].toUpperCase()}:${mLocal[3].toUpperCase()}:${tNorm}:${lvl}`;
+      }
+      const mTg = rawKey.match(/^tg:([^_]+)_(COMPRA|VENDA)_([^_]+)_(ENTRADA|STOP|GAIN|1X1)$/i);
+      if (mTg) {
+        const lvl = isFinite(Number(mTg[3])) ? Number(mTg[3]).toFixed(2) : mTg[3];
+        return `${mTg[1].toUpperCase()}:${mTg[2].toUpperCase()}:${mTg[4].toUpperCase()}:${lvl}`;
+      }
+      return '';
     }
 
     function getAlertKey(o, type) {
@@ -7011,15 +7077,41 @@
       } catch (e) {}
     }
 
-    function applySyncedBannerAlerts(remoteList) {
+    function applySyncedBannerAlerts(remoteList, remoteClearedAtMs = 0) {
+      if (Number(remoteClearedAtMs) > localBannerClearedAt) {
+        setLocalBannerClearedAt(Number(remoteClearedAtMs));
+      }
       if (!Array.isArray(remoteList)) return;
-      alertHistory = remoteList.map(a => ({
-        key: a.key || '',
-        ativo: a.ativo || '',
-        cls: a.cls || 'entrada',
-        text: a.text || '',
-        time: a.time || ''
-      })).filter(a => a.text);
+      const seenEventKeys = new Set();
+      const deduped = [];
+      let evAdded = false;
+
+      remoteList.forEach(a => {
+        if (!a || !a.text) return;
+        const ts = Number(a.ts) || 0;
+        if (localBannerClearedAt > 0 && ts > 0 && ts < localBannerClearedAt) return;
+        const ek = deriveEventKeyFromAlertItem(a);
+        if (ek) {
+          if (seenEventKeys.has(ek)) return;
+          seenEventKeys.add(ek);
+          if (!firedEventKeys.has(ek)) {
+            firedEventKeys.add(ek);
+            evAdded = true;
+          }
+        }
+        deduped.push({
+          key: a.key || '',
+          eventKey: ek,
+          ativo: a.ativo || '',
+          cls: a.cls || 'entrada',
+          text: a.text || '',
+          time: a.time || '',
+          ts: ts || Date.now()
+        });
+      });
+
+      if (evAdded) saveFiredEventKeys();
+      alertHistory = deduped;
       saveLocalBannerAlerts();
       renderAlertBanner();
     }
@@ -7028,28 +7120,49 @@
       try {
         const savedBanner = JSON.parse(localStorage.getItem(BANNER_ALERTS_LOCAL_KEY) || '[]');
         if (Array.isArray(savedBanner) && savedBanner.length) {
-          alertHistory = savedBanner;
+          applySyncedBannerAlerts(savedBanner, localBannerClearedAt);
         }
       } catch (e) {}
+    }
+
+    let autoAlertSaveTimer = null;
+    function scheduleAutoSaveAfterAlert() {
+      if ((!isGasEnvironment && !isCloudApiMode) || typeof window.saveDirectToFile !== 'function') return;
+      if (autoAlertSaveTimer) clearTimeout(autoAlertSaveTimer);
+      autoAlertSaveTimer = setTimeout(() => {
+        autoAlertSaveTimer = null;
+        window.saveDirectToFile(true, '💾 Alerta registrado e planilha sincronizada!');
+      }, 1500);
     }
 
     function pushAlert(cls, title, text, meta = {}) {
       const time = new Date().toLocaleTimeString('pt-BR');
       const fullText = `${title} — ${text}`;
+      const ek = String(meta.eventKey || '').trim().toUpperCase();
       const item = {
         key: meta.key || `${cls}:${fullText}`,
+        eventKey: ek,
         ativo: meta.ativo || '',
         cls,
         text: fullText,
         time,
         ts: Date.now()
       };
-      alertHistory = [item, ...alertHistory.filter(a => a.key !== item.key)].slice(0, 60);
+      alertHistory = [
+        item,
+        ...alertHistory.filter(a => {
+          if (a.key === item.key) return false;
+          const existingEk = deriveEventKeyFromAlertItem(a);
+          if (ek && existingEk && existingEk === ek) return false;
+          return true;
+        })
+      ].slice(0, 60);
       saveLocalBannerAlerts();
       renderAlertBanner();
       if (typeof window.syncPushBannerAlerts === 'function') {
         window.syncPushBannerAlerts([item]);
       }
+      scheduleAutoSaveAfterAlert();
       playAlertSound(cls);
       sendWindowsNotification(title, text);
       sendLocalWindowsPopup(title, text, cls);
@@ -7086,6 +7199,7 @@
               : '';
             currentKeys.set(getAlertKey(o, 'stopGain'), {
               ativo: o.ativo,
+              eventKey: getCanonicalEventKey(o, 'stopGain'),
               cls: 'alvo',
               title: `💰 STOP NO GAIN ATINGIDO: ${o.ativo}`,
               text: `${o.tipo} (${scope}) • Atual $${fmt(o.precoAtual)} (Stop $${fmt(o.loss)} • Entrada $${fmt(o.entrada)}${lucroTxt})`
@@ -7093,6 +7207,7 @@
           } else if (o.status1x1 === '🛡️ Stop (0x0)') {
             currentKeys.set(getAlertKey(o, 'stop0x0'), {
               ativo: o.ativo,
+              eventKey: getCanonicalEventKey(o, 'stop0x0'),
               cls: 'umxum',
               title: `🛡️ STOP (0x0) ATINGIDO: ${o.ativo}`,
               text: `${o.tipo} (${scope}) • Atual $${fmt(o.precoAtual)} (Breakeven $${fmt(o.entrada)})`
@@ -7100,6 +7215,7 @@
           } else if (o.status1x1 === '❌ Stop') {
             currentKeys.set(getAlertKey(o, 'stop'), {
               ativo: o.ativo,
+              eventKey: getCanonicalEventKey(o, 'stop'),
               cls: 'stop',
               title: `❌ STOP ATINGIDO: ${o.ativo}`,
               text: `${o.tipo} (${scope}) • Atual $${fmt(o.precoAtual)} (Stop $${fmt(o.loss)})`
@@ -7107,6 +7223,7 @@
           } else if (o.status1x1 === '🏆 Alvo Alcançado') {
             currentKeys.set(getAlertKey(o, 'alvo'), {
               ativo: o.ativo,
+              eventKey: getCanonicalEventKey(o, 'alvo'),
               cls: 'alvo',
               title: `🏆 ALVO ALCANÇADO: ${o.ativo}`,
               text: `${o.tipo} (${scope}) • Atual $${fmt(o.precoAtual)} (Alvo $${fmt(o.gain)})`
@@ -7114,6 +7231,7 @@
           } else if (o.status1x1 === '✅ 1x1 Alcançado') {
             currentKeys.set(getAlertKey(o, '1x1'), {
               ativo: o.ativo,
+              eventKey: getCanonicalEventKey(o, '1x1'),
               cls: 'umxum',
               title: `✅ 1x1 ALCANÇADO: ${o.ativo}`,
               text: `${o.tipo} (${scope}) • Atual $${fmt(o.precoAtual)} (Entrada $${fmt(o.entrada)})`
@@ -7131,36 +7249,50 @@
             : `Atual $${fmt(o.precoAtual)} atingiu Entrada $${fmt(o.entrada)}`;
           currentKeys.set(getAlertKey(o, 'entrada'), {
             ativo: o.ativo,
+            eventKey: getCanonicalEventKey(o, 'entrada'),
             cls: isFiqueDeOlho ? 'alvo' : 'entrada',
             title: isFiqueDeOlho
               ? `👀🥇 ENTRADA DE OURO: ${o.ativo} (${radarSc.stars}★ • ${radarSc.total} pts)`
               : `⚡ GATILHO DE ENTRADA: ${o.ativo}`,
-            text: isFiqueDeOlho
-              ? `🔥 Oportunidade Top • ${o.tipo} • ${detailStr}`
-              : `${o.tipo} • ${detailStr}`
+            text: `${o.tipo} • ${detailStr}`
           });
         }
       });
 
       // Na primeira carga da planilha/sessão, memoriza os estados já atingidos para não disparar spam
       if (!alertsSeeded && !targetTk) {
-        currentKeys.forEach((_, key) => firedAlertKeys.add(key));
+        currentKeys.forEach((info, key) => {
+          firedAlertKeys.add(key);
+          if (info.eventKey) firedEventKeys.add(info.eventKey);
+        });
         saveFiredAlerts();
+        saveFiredEventKeys();
         alertsSeeded = true;
         return;
       }
 
-      // Dispara apenas alertas que NUNCA foram disparados antes para essa operação/nível
+      // Dispara apenas alertas que NUNCA foram disparados antes (nem neste nem em outro dispositivo)
       let changed = pruned;
+      let evChanged = false;
       currentKeys.forEach((info, key) => {
-        if (!firedAlertKeys.has(key)) {
+        const alreadyByOp = firedAlertKeys.has(key);
+        const alreadyByEvent = Boolean(info.eventKey && firedEventKeys.has(info.eventKey));
+        if (!alreadyByOp && !alreadyByEvent) {
+          firedAlertKeys.add(key);
+          if (info.eventKey) {
+            firedEventKeys.add(info.eventKey);
+            evChanged = true;
+          }
+          changed = true;
+          pushAlert(info.cls, info.title, info.text, { key, eventKey: info.eventKey, ativo: info.ativo });
+        } else if (!alreadyByOp && alreadyByEvent) {
           firedAlertKeys.add(key);
           changed = true;
-          pushAlert(info.cls, info.title, info.text, { key, ativo: info.ativo });
         }
       });
 
       if (changed) saveFiredAlerts();
+      if (evChanged) saveFiredEventKeys();
     }
 
     async function toggleSound() {
@@ -7250,6 +7382,7 @@
 
     function clearAllBannerAlerts() {
       alertHistory = [];
+      setLocalBannerClearedAt(Date.now());
       saveLocalBannerAlerts();
       renderAlertBanner();
       if (typeof window.syncClearBannerAlerts === 'function') {
@@ -8736,7 +8869,7 @@
           const res = await gasCall('getBannerAlerts');
           if (res && res.ok) {
             if (Array.isArray(res.alerts)) {
-              applySyncedBannerAlerts(res.alerts);
+              applySyncedBannerAlerts(res.alerts, res.clearedAtMs || 0);
             }
             if (res.resetState) {
               syncRemoteResetState(res.resetState, true);
@@ -8752,15 +8885,21 @@
         try {
           const res = await gasCall('pushBannerAlerts', items);
           if (res && res.ok && Array.isArray(res.alerts)) {
-            applySyncedBannerAlerts(res.alerts);
+            applySyncedBannerAlerts(res.alerts, res.clearedAtMs || 0);
           }
         } catch (e) {}
       };
 
       window.syncClearBannerAlerts = async function () {
         try {
-          await gasCall('clearBannerAlerts');
-        } catch (e) {}
+          const res = await gasCall('clearBannerAlerts');
+          if (res && res.ok) {
+            setLocalBannerClearedAt(res.clearedAtMs || Date.now());
+          }
+          await window.saveDirectToFile(true, '🧹 Alertas limpos em todos os dispositivos e salvos na planilha!');
+        } catch (err) {
+          toast('⚠️ Alertas limpos localmente, mas erro ao sincronizar: ' + err.message, 'warn');
+        }
       };
 
       window.addEventListener('focus', () => {
@@ -8780,7 +8919,9 @@
 
         // 1. Zera memória local (navegador) e reavalia
         firedAlertKeys.clear();
+        firedEventKeys.clear();
         saveFiredAlerts();
+        saveFiredEventKeys();
         alertsSeeded = true;
         const enriched = state.ops.map(enrichOp);
         evaluateAlerts(enriched);
@@ -8822,7 +8963,13 @@
             firedAlertKeys.delete(k);
           }
         });
+        firedEventKeys.forEach(ek => {
+          if (String(ek).split(':')[0].trim().toUpperCase() === tk) {
+            firedEventKeys.delete(ek);
+          }
+        });
         saveFiredAlerts();
+        saveFiredEventKeys();
 
         alertHistory = alertHistory.filter(a => {
           const aTk = String(a.ativo || '').trim().toUpperCase();
@@ -8972,7 +9119,7 @@
             syncRemoteResetState(data.alertResetState, false);
           }
           if (Array.isArray(data.bannerAlerts)) {
-            applySyncedBannerAlerts(data.bannerAlerts);
+            applySyncedBannerAlerts(data.bannerAlerts, data.bannerClearedAtMs || 0);
           }
 
           await preloadPriorityLogos(1500);
