@@ -1541,7 +1541,7 @@
             <div class="section-head">
               <div class="section-title">🟢 1. Operações em Aberto — Real (Entrei = "Sim") <span class="badge badge-green" id="countPainelReal" style="font-size:11.5px;padding:2px 9px">0</span></div>
               <div class="actions">
-                <select id="openSortSelect" title="Ordena simultaneamente as tabelas Real e Apenas Setup" style="width:auto;padding:5px 10px;font-size:12px">
+                <select id="openSortSelect" title="Ordena simultaneamente as tabelas Real e Simulador" style="width:auto;padding:5px 10px;font-size:12px">
                   <option value="date_desc">Ordenar: Data (mais recente)</option>
                   <option value="date_asc">Ordenar: Data (mais antiga)</option>
                   <option value="ticker_asc">Ordenar: Ativo (A–Z)</option>
@@ -1569,7 +1569,7 @@
           <!-- 2. ABERTAS SETUP -->
           <div class="section">
             <div class="section-head">
-              <div class="section-title">🔵 2. Operações em Aberto — Apenas Setup (Entrei = "Não") <span class="badge badge-blue" id="countPainelSetup" style="font-size:11.5px;padding:2px 9px">0</span></div>
+              <div class="section-title">🔵 2. Operações em Aberto — Simulador (Entrei = "Não") <span class="badge badge-blue" id="countPainelSetup" style="font-size:11.5px;padding:2px 9px">0</span></div>
               <button class="btn sm primary" onclick="openOpModal(null, {entrei:'Não', dataEntrada: todayISO()})">➕ Nova Aberta (Setup)</button>
             </div>
             <div class="table-wrap">
@@ -1822,7 +1822,7 @@
               <div class="pills" id="opsClosedSubPills" style="display:none;padding-left:6px;border-left:1px solid var(--border)">
                 <button class="pill active" data-csub="all">Todas</button>
                 <button class="pill" data-csub="real">Apenas Reais</button>
-                <button class="pill" data-csub="setup">Apenas Setup</button>
+                <button class="pill" data-csub="setup">Simulador</button>
               </div>
             </div>
             <div class="search-box">
@@ -4249,7 +4249,7 @@
         <div class="card" style="--accent:var(--blue)">
           <div class="label">🔵 Abertas — Setup Total</div>
           <div class="value ${valCls(setupTotalParcial)}">${fmtUSD(setupTotalParcial, true)}</div>
-          <div class="sub">${openTotalCount} aberta(s) no total • Apenas Setup ("Não"): <strong class="${valCls(setupOnlyParcial)}">${fmtUSD(setupOnlyParcial, true)}</strong> (${openSetupOnly.length})</div>
+          <div class="sub">${openTotalCount} aberta(s) no total • Simulador ("Não"): <strong class="${valCls(setupOnlyParcial)}">${fmtUSD(setupOnlyParcial, true)}</strong> (${openSetupOnly.length})</div>
         </div>
         <div class="card" style="--accent:var(--yellow)">
           <div class="label">⏳ Aguardando Entrada</div>
@@ -4270,7 +4270,7 @@
           return;
         }
         tb.innerHTML = list.map(o => `<tr>
-          <td>${getTickerLogoHTML(o.ativo)}<strong>${o.ativo}</strong>${getStalePriceBadgeHTML(o.ativo)}${getEarningsBadgeHTML(o.ativo)}</td>
+          <td>${getTickerLogoHTML(o.ativo)}<strong>${o.ativo}</strong>${getStalePriceBadgeHTML(o.ativo)}${getEarningsBadgeHTML(o.ativo)}${getOpenFiqueDeOlhoBadgeHTML(o)}</td>
           <td>${fmtEntryDateCell(o.dataEntrada)}</td>
           <td>${badgeDir(o.tipo)}</td>
           <td class="num">${fmt(o.precoAtual)}</td>
@@ -4693,11 +4693,26 @@
       return Boolean(sc && sc.stars >= 4);
     }
 
+    function hasFiqueDeOlhoOrigin(op) {
+      return /\[DE_OLHO\]/i.test(String(op && op.obs ? op.obs : ''));
+    }
+
+    function markFiqueDeOlhoOriginObs(obsStr) {
+      const s = String(obsStr || '').trim();
+      if (/\[DE_OLHO\]/i.test(s)) return s;
+      return s ? `[DE_OLHO] ${s}` : '[DE_OLHO]';
+    }
+
     function getFiqueDeOlhoBadgeHTML(o) {
       if (!isFiqueDeOlhoOp(o)) return '';
       const sc = scoreRadarOp(o);
       const tip = sc ? `Em Fique de Olho (${sc.stars}★ • ${sc.total} pts)` : 'Em Fique de Olho';
       return `<span title="${tip}" style="margin-left:4px;font-size:13px;line-height:1;cursor:help">👀</span>`;
+    }
+
+    function getOpenFiqueDeOlhoBadgeHTML(o) {
+      if (!hasFiqueDeOlhoOrigin(o)) return '';
+      return `<span title="Entrada oriunda do Fique de Olho" style="margin-left:4px;font-size:13px;line-height:1;cursor:help">👀</span>`;
     }
 
     function renderRadar(pendingOps) {
@@ -5136,9 +5151,15 @@
       const op = state.ops.find(o => o.id === id);
       closeDeleteOpModal();
       if (!op) return;
+      const enr = enrichOp(op);
+      const wasBlocked = Boolean(enr.isGap || enr.isDescartada || /\[(?:GAP|DESCARTADA)\]/i.test(String(op.obs || '')));
       state.ops = state.ops.filter(o => o.id !== id);
       markDirty();
       toast(`Operação ${op.ativo} excluída.`, 'warn');
+      if (wasBlocked && (isGasEnvironment || isCloudApiMode) && typeof window.saveDirectToFile === 'function' && !autoGapSaving) {
+        autoGapSaving = true;
+        Promise.resolve(window.saveDirectToFile(true, `💾 Exclusão de ${op.ativo} (bloqueada) salva na planilha!`)).finally(() => { autoGapSaving = false; });
+      }
     }
 
     function deleteOp(id) {
@@ -5155,7 +5176,9 @@
     function quickActivateOp(id) {
       const op = state.ops.find(o => o.id === id);
       if (!op) return;
-      openOpModal(id, { entrei: 'Sim', dataEntrada: todayISO() });
+      const enr = enrichOp(op);
+      const nextObs = isFiqueDeOlhoOp(enr) ? markFiqueDeOlhoOriginObs(op.obs) : (op.obs || '');
+      openOpModal(id, { entrei: 'Não', dataEntrada: todayISO(), obs: nextObs });
       toast('Preencha ou confirme a data/valor de entrada e salve.');
     }
 
@@ -5200,12 +5223,11 @@
         markDirty();
         toast(`🔓 ${op.ativo}: Operação liberada para hoje (${fmtDateBR(todayISO())})! Amanhã a checagem volta automaticamente.`, 'ok');
       }
-      if ((isGasEnvironment || isCloudApiMode) && typeof window.saveDirectToFile === 'function' && !autoGapSaving) {
-        autoGapSaving = true;
+      if ((isGasEnvironment || isCloudApiMode) && typeof window.saveDirectToFile === 'function') {
         const msg = isUnlocked
-          ? '💾 Trava [DESCARTADA] salva automaticamente no Google Sheets!'
-          : '💾 Liberação salva automaticamente no Google Sheets!';
-        Promise.resolve(window.saveDirectToFile(true, msg)).finally(() => { autoGapSaving = false; });
+          ? `🔒 ${op.ativo}: Trava de Descartada fechada e salva na planilha!`
+          : `🔓 ${op.ativo}: Descartada liberada e salva na planilha!`;
+        Promise.resolve(window.saveDirectToFile(true, msg)).catch(() => {});
       }
     }
 
@@ -5225,12 +5247,11 @@
         markDirty();
         toast(`🔓 ${op.ativo}: Gap liberado para hoje (${fmtDateBR(todayISO())})! Amanhã a checagem volta automaticamente.`, 'ok');
       }
-      if ((isGasEnvironment || isCloudApiMode) && typeof window.saveDirectToFile === 'function' && !autoGapSaving) {
-        autoGapSaving = true;
+      if ((isGasEnvironment || isCloudApiMode) && typeof window.saveDirectToFile === 'function') {
         const msg = isUnlocked
-          ? '💾 Trava [GAP] salva automaticamente no Google Sheets!'
-          : '💾 Liberação salva automaticamente no Google Sheets!';
-        Promise.resolve(window.saveDirectToFile(true, msg)).finally(() => { autoGapSaving = false; });
+          ? `🔒 ${op.ativo}: Trava de Gap fechada e salva na planilha!`
+          : `🔓 ${op.ativo}: Gap liberado e salvo na planilha!`;
+        Promise.resolve(window.saveDirectToFile(true, msg)).catch(() => {});
       }
     }
 
@@ -5631,7 +5652,7 @@
 
       if (conflictOp) {
         const etapa = conflictOp.isOpen
-          ? (conflictOp.entrei === 'Sim' ? 'Aberta — Real' : 'Aberta — Apenas Setup')
+          ? (conflictOp.entrei === 'Sim' ? 'Aberta — Real' : 'Aberta — Simulador')
           : 'Aguardando Entrada';
         const msg = `⚠️ O ativo ${ativo} já possui uma operação em andamento (${etapa}). Finalize ou exclua a atual antes de cadastrar outra.`;
         toast(msg, 'warn');
@@ -5653,6 +5674,16 @@
       }
 
       const entreiVal = $('#fEntrei').value;
+      let finalObs = $('#fObs').value.trim();
+      const prevOp = editIdNum !== null ? state.ops.find(x => x.id === editIdNum) : null;
+      const wasPending = Boolean(prevOp && prevOp.ativo && !prevOp.dataEntrada && !prevOp.dataSaida);
+      const isNowOpening = Boolean(entreiVal !== '' && $('#fDataEntrada').value && !$('#fDataSaida').value);
+      if (wasPending && isNowOpening) {
+        const prevEnr = enrichOp(prevOp);
+        if (hasFiqueDeOlhoOrigin(prevOp) || isFiqueDeOlhoOp(prevEnr)) {
+          finalObs = markFiqueDeOlhoOriginObs(finalObs);
+        }
+      }
       const obj = {
         entrei: entreiVal,
         dataEntrada: entreiVal === '' ? '' : $('#fDataEntrada').value,
@@ -5666,7 +5697,7 @@
         gain: toNum($('#fGain').value),
         loss: toNum($('#fLoss').value),
         stopIni: toNum($('#fStopIni').value),
-        obs: $('#fObs').value.trim()
+        obs: finalObs
       };
 
       const editId = $('#opEditId').value;
@@ -5680,6 +5711,10 @@
       }
 
       markDirty();
+      if (wasPending && isNowOpening && (isGasEnvironment || isCloudApiMode) && typeof window.saveDirectToFile === 'function') {
+        const tipoContaLbl = entreiVal === 'Sim' ? 'Real' : 'Simulador';
+        Promise.resolve(window.saveDirectToFile(true, `💾 ${ativo} ativada (${tipoContaLbl}) e salva na planilha!`)).catch(() => {});
+      }
       if (keepOpenForNext) {
         openOpModal(null, lastNewOpOverrides);
         setTimeout(() => $('#fAtivo').focus(), 20);
