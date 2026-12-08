@@ -2494,10 +2494,21 @@
     let lastPricesModified = null;
     const supportsFS = typeof window.showOpenFilePicker === 'function';
     let soundEnabled = true;
+    const APPLIED_RESET_STATE_KEY = 'trade_control_applied_reset_state_v1';
     let firedAlertKeys = new Set();
     try {
       const savedFired = JSON.parse(localStorage.getItem(FIRED_ALERTS_KEY) || '[]');
       if (Array.isArray(savedFired)) firedAlertKeys = new Set(savedFired);
+    } catch (e) {}
+    let appliedResetState = { globalVersion: 0, tickerVersions: {} };
+    try {
+      const savedRs = JSON.parse(localStorage.getItem(APPLIED_RESET_STATE_KEY) || 'null');
+      if (savedRs && typeof savedRs === 'object') {
+        appliedResetState = {
+          globalVersion: Number(savedRs.globalVersion) || 0,
+          tickerVersions: (savedRs.tickerVersions && typeof savedRs.tickerVersions === 'object') ? savedRs.tickerVersions : {}
+        };
+      }
     } catch (e) {}
     let alertsSeeded = false;
 
@@ -2505,6 +2516,61 @@
       try {
         localStorage.setItem(FIRED_ALERTS_KEY, JSON.stringify([...firedAlertKeys]));
       } catch (e) {}
+    }
+
+    function saveAppliedResetState() {
+      try {
+        localStorage.setItem(APPLIED_RESET_STATE_KEY, JSON.stringify(appliedResetState));
+      } catch (e) {}
+    }
+
+    function syncRemoteResetState(remoteState, triggerEval = true) {
+      if (!remoteState || typeof remoteState !== 'object') return false;
+      const remGlobal = Number(remoteState.globalVersion) || 0;
+      const remTickers = (remoteState.tickerVersions && typeof remoteState.tickerVersions === 'object') ? remoteState.tickerVersions : {};
+      let changed = false;
+
+      if (remGlobal > appliedResetState.globalVersion) {
+        firedAlertKeys.clear();
+        appliedResetState.globalVersion = remGlobal;
+        appliedResetState.tickerVersions = { ...remTickers };
+        saveFiredAlerts();
+        saveAppliedResetState();
+        alertsSeeded = true;
+        if (triggerEval && Array.isArray(state.ops)) {
+          evaluateAlerts(state.ops.map(enrichOp));
+        }
+        return true;
+      }
+
+      const tickersToReeval = [];
+      Object.keys(remTickers).forEach(rawTk => {
+        const tk = String(rawTk || '').trim().toUpperCase();
+        const remVer = Number(remTickers[rawTk]) || 0;
+        const locVer = Number(appliedResetState.tickerVersions[tk]) || 0;
+        if (tk && remVer > locVer) {
+          firedAlertKeys.forEach(k => {
+            const parts = String(k).split(':');
+            if (parts[2] && parts[2].trim().toUpperCase() === tk) {
+              firedAlertKeys.delete(k);
+            }
+          });
+          appliedResetState.tickerVersions[tk] = remVer;
+          tickersToReeval.push(tk);
+          changed = true;
+        }
+      });
+
+      if (changed) {
+        saveFiredAlerts();
+        saveAppliedResetState();
+        alertsSeeded = true;
+        if (triggerEval && Array.isArray(state.ops)) {
+          const enriched = state.ops.map(enrichOp);
+          tickersToReeval.forEach(tk => evaluateAlerts(enriched, tk));
+        }
+      }
+      return changed;
     }
 
     function getAlertKey(o, type) {
@@ -8668,8 +8734,13 @@
         bannerSyncInFlight = true;
         try {
           const res = await gasCall('getBannerAlerts');
-          if (res && res.ok && Array.isArray(res.alerts)) {
-            applySyncedBannerAlerts(res.alerts);
+          if (res && res.ok) {
+            if (Array.isArray(res.alerts)) {
+              applySyncedBannerAlerts(res.alerts);
+            }
+            if (res.resetState) {
+              syncRemoteResetState(res.resetState, true);
+            }
           }
         } catch (e) {
         } finally {
@@ -8698,7 +8769,7 @@
         }
       });
 
-      // Sobrescreve: Zerar Alertas unificado (Navegador + Telegram no Apps Script)
+      // Sobrescreve: Zerar Alertas unificado (Todos os Navegadores + Banner + Telegram + Planilha)
       window.resetAlertsMemory = async function () {
         const btn = document.querySelector('#btnResetAlertsTop');
         const prevTxt = btn ? btn.textContent : '';
@@ -8707,7 +8778,7 @@
           btn.textContent = '⏳ Zerando...';
         }
 
-        // 1. Zera memória local (navegador)
+        // 1. Zera memória local (navegador) e reavalia
         firedAlertKeys.clear();
         saveFiredAlerts();
         alertsSeeded = true;
@@ -8715,17 +8786,23 @@
         evaluateAlerts(enriched);
         const count = firedAlertKeys.size;
 
-        // 2. Zera memória do Telegram no Google Apps Script
+        // 2. Zera memória do Telegram + propaga versão de reset para outros dispositivos + salva no Google Sheets
         try {
           const res = await gasCall('resetTelegramAlerts');
           if (!res || !res.ok) throw new Error(res?.error || 'Falha ao zerar histórico do Telegram.');
-          if (count > 0) {
-            toast(`🔄 Alertas zerados (Navegador + Telegram)! ${count} alerta(s) ativo(s) reenviado(s) no navegador e memória do Telegram limpa.`, 'info');
-          } else {
-            toast('🔄 Alertas zerados (Navegador + Telegram)! Novos cruzamentos dispararão normalmente.', 'info');
+          if (res.resetState) {
+            appliedResetState.globalVersion = Number(res.resetState.globalVersion) || Date.now();
+            appliedResetState.tickerVersions = {};
+            saveAppliedResetState();
           }
+          if (alertHistory.length > 0) {
+            await window.syncPushBannerAlerts(alertHistory);
+          }
+          await window.saveDirectToFile(true, count > 0
+            ? `🔄 Alertas zerados em todos os dispositivos (${count} ativo(s) reenviado(s)) e salvos na planilha!`
+            : '🔄 Alertas zerados em todos os dispositivos e sincronizados com a planilha!');
         } catch (err) {
-          toast('⚠️ Alertas do navegador zerados, mas erro ao zerar Telegram: ' + err.message, 'warn');
+          toast('⚠️ Alertas do navegador zerados, mas erro ao sincronizar: ' + err.message, 'warn');
         } finally {
           if (btn) {
             btn.disabled = false;
@@ -8734,7 +8811,7 @@
         }
       };
 
-      // Sobrescreve: Zerar Alertas apenas de 1 ativo específico (Navegador + Banner + Telegram)
+      // Sobrescreve: Zerar Alertas apenas de 1 ativo específico (Todos os Navegadores + Banner + Telegram + Planilha)
       window.resetAlertsForTicker = async function (rawTicker) {
         const tk = String(rawTicker || '').trim().toUpperCase();
         if (!tk) return;
@@ -8755,24 +8832,30 @@
         saveLocalBannerAlerts();
         renderAlertBanner();
 
-        alertsSeeded = true;
-        const enriched = state.ops.map(enrichOp);
-        evaluateAlerts(enriched, tk);
-        const retriggered = [...firedAlertKeys].some(k => String(k).split(':')[2] === tk);
-
         try {
           const [resTg] = await Promise.all([
             gasCall('resetTelegramAlertsForTicker', tk),
             gasCall('removeBannerAlertsForTicker', tk).catch(() => null)
           ]);
           if (!resTg || !resTg.ok) throw new Error(resTg?.error || 'Falha ao zerar no Telegram.');
-          if (retriggered) {
-            toast(`🔄 Alertas de ${tk} zerados (Navegador + Telegram) e gatilho reenviado!`, 'info');
-          } else {
-            toast(`🔄 Alertas de ${tk} zerados (Navegador + Telegram)!`, 'info');
+          if (resTg.resetState && resTg.resetState.tickerVersions && resTg.resetState.tickerVersions[tk]) {
+            appliedResetState.tickerVersions[tk] = Number(resTg.resetState.tickerVersions[tk]) || Date.now();
+            saveAppliedResetState();
           }
+
+          alertsSeeded = true;
+          const enriched = state.ops.map(enrichOp);
+          evaluateAlerts(enriched, tk);
+          const tkBannerItems = alertHistory.filter(a => String(a.ativo || '').trim().toUpperCase() === tk);
+          if (tkBannerItems.length > 0) {
+            await window.syncPushBannerAlerts(tkBannerItems);
+          }
+
+          await window.saveDirectToFile(true, tkBannerItems.length > 0
+            ? `🔄 Alertas de ${tk} zerados em todos os dispositivos, reenviados e salvos na planilha!`
+            : `🔄 Alertas de ${tk} zerados em todos os dispositivos e salvos na planilha!`);
         } catch (err) {
-          toast(`⚠️ Alertas locais de ${tk} zerados, mas erro no Telegram: ` + err.message, 'warn');
+          toast(`⚠️ Alertas locais de ${tk} zerados, mas erro ao sincronizar: ` + err.message, 'warn');
         }
       };
 
@@ -8885,6 +8968,9 @@
           state.dirty = false;
           state.lastUpdate = new Date().toLocaleString('pt-BR');
           alertsSeeded = false;
+          if (data.alertResetState) {
+            syncRemoteResetState(data.alertResetState, false);
+          }
           if (Array.isArray(data.bannerAlerts)) {
             applySyncedBannerAlerts(data.bannerAlerts);
           }
