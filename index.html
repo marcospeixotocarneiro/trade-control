@@ -126,6 +126,53 @@
       transition: padding 0.22s ease, opacity 0.18s ease, border-color 0.22s ease;
     }
 
+    .sidebar-collapse-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg3);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 14px;
+      line-height: 1;
+      flex-shrink: 0;
+      transition: all 0.15s;
+    }
+    .sidebar-collapse-btn:hover {
+      border-color: var(--blue);
+      background: var(--blue-bg);
+      color: var(--blue);
+    }
+    .floating-menu-reopen {
+      display: none;
+      position: fixed;
+      left: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 60;
+      background: var(--bg2);
+      border: 1px solid var(--border-light);
+      border-left: none;
+      color: var(--text);
+      padding: 10px 7px;
+      border-radius: 0 9px 9px 0;
+      cursor: pointer;
+      font-size: 14px;
+      line-height: 1;
+      box-shadow: 2px 4px 14px rgba(0, 0, 0, 0.2);
+      transition: all 0.15s;
+    }
+    .floating-menu-reopen:hover {
+      border-color: var(--blue);
+      background: var(--blue-bg);
+      color: var(--blue);
+      padding-left: 10px;
+    }
+
     @media (min-width: 961px) {
       body.sidebar-collapsed .app {
         grid-template-columns: 0px 1fr;
@@ -136,6 +183,11 @@
         border-right-color: transparent;
         opacity: 0;
         pointer-events: none;
+      }
+      body.sidebar-collapsed .floating-menu-reopen {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
       }
     }
 
@@ -1382,7 +1434,10 @@
     <!-- SIDEBAR -->
     <aside class="sidebar" id="sidebar">
       <div class="logo">
-        <div class="logo-title">📈 TRADE CONTROL</div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+          <div class="logo-title">📈 TRADE CONTROL</div>
+          <button type="button" class="sidebar-collapse-btn" id="btnSidebarHide" title="Esconder menu lateral">◀</button>
+        </div>
         <span>Mercado Americano (US$) • ActivTrades</span>
       </div>
 
@@ -1452,6 +1507,7 @@
         </button>
       </div>
     </aside>
+    <button type="button" class="floating-menu-reopen" id="btnSidebarShowFloat" title="Mostrar menu lateral">▶</button>
     <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 
     <!-- MAIN -->
@@ -1591,7 +1647,7 @@
           <!-- 3. AGUARDANDO ENTRADA -->
           <div class="section">
             <div class="section-head">
-              <div class="section-title">⏳ 3. Aguardando Entrada — Fila Pendente <span class="badge badge-yellow" id="countPainelAguardando" style="font-size:11.5px;padding:2px 9px">0</span></div>
+              <div class="section-title">⏳ 3. Aguardando Entrada — Fila Pendente <span class="badge badge-yellow" id="countPainelAguardando" style="font-size:11.5px;padding:2px 9px" title="Ordens pendentes válidas">0</span><span class="badge badge-red" id="countPainelAguardandoBlocked" style="font-size:11.5px;padding:2px 9px;display:none" title="Ordens bloqueadas (Em Gap ou Descartadas)">0</span></div>
               <div class="actions">
                 <select id="painelPendingSortSelect" title="Ordena a fila de ordens pendentes" style="width:auto;padding:5px 10px;font-size:12px">
                   <option value="dist">Ordenar: Menor dist. de entrada</option>
@@ -1740,7 +1796,7 @@
 
           <div class="section">
             <div class="section-head">
-              <div class="section-title">📋 Fila de Ordens Pendentes <span class="badge badge-yellow" id="countAguardandoFull" style="font-size:11.5px;padding:2px 9px">0</span></div>
+              <div class="section-title">📋 Fila de Ordens Pendentes <span class="badge badge-yellow" id="countAguardandoFull" style="font-size:11.5px;padding:2px 9px" title="Ordens pendentes válidas">0</span><span class="badge badge-red" id="countAguardandoFullBlocked" style="font-size:11.5px;padding:2px 9px;display:none" title="Ordens bloqueadas (Em Gap ou Descartadas)">0</span></div>
               <div class="actions">
                 <div class="pills" id="aguardDirPills">
                   <button class="pill active" data-adir="all">Todos</button>
@@ -4072,7 +4128,8 @@
 
       // Update sidebar pills & status
       $('#pillPainel').textContent = realM.openOps.length + enriched.filter(o => o.isOpen && o.entrei !== 'Sim').length;
-      $('#pillAguardando').textContent = pendingOps.length;
+      const pendingValidCount = pendingOps.filter(o => !o.isGap && !o.isDescartada).length;
+      $('#pillAguardando').textContent = pendingValidCount;
       $('#pillOps').textContent = enriched.length;
       $('#pillDados').textContent = Object.keys(state.dados).length;
 
@@ -4281,8 +4338,8 @@
           <td>${badgeStatus1x1(o.status1x1)}</td>
           <td class="num ${valCls(o.resParcial)}"><strong>${fmtUSD(o.resParcial, true)}</strong></td>
           <td class="num ${valCls(o.evolucaoPct)}"><strong>${fmtPctSigned(o.evolucaoPct)}</strong></td>
-          <td class="num${o.situacao === 'Loss' ? ' dist-loss-hi' : ''}">${o.distLoss !== null ? fmtPct(o.distLoss) : '—'}</td>
-          <td class="num${o.situacao === 'Gain' ? ' dist-gain-hi' : ''}">${o.distGain !== null ? fmtPct(o.distGain) : '—'}</td>
+          <td class="num${o.situacao === 'Loss' ? ' dist-loss-hi' : ''}">${o.distLoss !== null ? fmtPct(Math.max(0, o.distLoss)) : '—'}</td>
+          <td class="num${o.situacao === 'Gain' ? ' dist-gain-hi' : ''}">${o.distGain !== null ? fmtPct(Math.max(0, o.distGain)) : '—'}</td>
           <td>
             <div class="row-actions">
               ${o.entrada !== null && o.loss !== o.entrada ? `<button class="btn sm" title="Mover Stop para o 0x0 (preço de entrada)" onclick="quickMoveStopTo0x0(${o.id})">🛡️ 0x0</button>` : ''}
@@ -4316,9 +4373,16 @@
       const cReal = $('#countPainelReal');
       const cSetup = $('#countPainelSetup');
       const cAgu = $('#countPainelAguardando');
+      const cAguBlocked = $('#countPainelAguardandoBlocked');
+      const validPendingPainel = pendingOps.filter(o => !o.isGap && !o.isDescartada).length;
+      const blockedPendingPainel = pendingOps.length - validPendingPainel;
       if (cReal) cReal.textContent = openReal.length;
       if (cSetup) cSetup.textContent = openSetupOnly.length;
-      if (cAgu) cAgu.textContent = pendingOps.length;
+      if (cAgu) cAgu.textContent = validPendingPainel;
+      if (cAguBlocked) {
+        cAguBlocked.textContent = blockedPendingPainel;
+        cAguBlocked.style.display = blockedPendingPainel > 0 ? 'inline-flex' : 'none';
+      }
 
       renderOpenRows('#tblPainelReal tbody', sortOpenOps(openReal));
       renderOpenRows('#tblPainelSetup tbody', sortOpenOps(openSetupOnly));
@@ -4610,7 +4674,14 @@
         ? pendingOps
         : pendingOps.filter(o => o.tipoU === aguardDirFilter);
       const cAguFull = $('#countAguardandoFull');
-      if (cAguFull) cAguFull.textContent = filteredPending.length;
+      const cAguFullBlocked = $('#countAguardandoFullBlocked');
+      const validPendingFull = filteredPending.filter(o => !o.isGap && !o.isDescartada).length;
+      const blockedPendingFull = filteredPending.length - validPendingFull;
+      if (cAguFull) cAguFull.textContent = validPendingFull;
+      if (cAguFullBlocked) {
+        cAguFullBlocked.textContent = blockedPendingFull;
+        cAguFullBlocked.style.display = blockedPendingFull > 0 ? 'inline-flex' : 'none';
+      }
       const sorted = sortPending(filteredPending, sortMode);
       const tb = $('#tblAguardandoFull tbody');
       if (!sorted.length) {
@@ -6447,7 +6518,7 @@
       }
     });
 
-    $('#btnMenu').addEventListener('click', () => {
+    function toggleSidebarMenu() {
       if (window.innerWidth <= 960) {
         const isOpen = $('#sidebar').classList.contains('open');
         setMobileSidebarOpen(!isOpen);
@@ -6456,7 +6527,10 @@
         try { localStorage.setItem(SIDEBAR_KEY, collapsed ? '1' : '0'); } catch (e) {}
         updateMenuToggleBtn();
       }
-    });
+    }
+    $('#btnMenu').addEventListener('click', toggleSidebarMenu);
+    $('#btnSidebarHide')?.addEventListener('click', toggleSidebarMenu);
+    $('#btnSidebarShowFloat')?.addEventListener('click', toggleSidebarMenu);
 
     // Filter pills
     $$('#opsFilterPills .pill').forEach(p => {
@@ -7171,7 +7245,7 @@
       autoAlertSaveTimer = setTimeout(() => {
         autoAlertSaveTimer = null;
         window.saveDirectToFile(true, '💾 Alerta registrado e planilha sincronizada!');
-      }, 1500);
+      }, 15000);
     }
 
     function fmtAlertDateTime(dateInput = new Date()) {
