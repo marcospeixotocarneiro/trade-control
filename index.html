@@ -4993,7 +4993,7 @@
       let veredito = '100% no Setup';
       if (ignClosed.length > 0) {
         veredito = realM.resFinal > setupM.resFinal ? 'Filtro Positivo ✅' :
-                   realM.resFinal < setupM.resFinal ? 'Setup Melhor ⚠️' : 'Empate ⚖️';
+                   realM.resFinal < setupM.resFinal ? 'Simulador Melhor ⚠️' : 'Empate ⚖️';
       }
 
       $('#compKpi').innerHTML = `
@@ -5322,8 +5322,10 @@
     function quickCloseOp(id) {
       const op = state.ops.find(o => o.id === id);
       if (!op) return;
+      const g = toNum(op.gain);
       const p = getPrice(op.ativo);
-      openOpModal(id, { dataSaida: todayISO(), saida: p !== null ? p : op.saida });
+      const defaultSaida = g !== null ? g : (p !== null ? p : op.saida);
+      openOpModal(id, { dataSaida: todayISO(), saida: defaultSaida });
       toast('Confirme o valor de saída e salve para encerrar o trade.');
     }
 
@@ -5738,6 +5740,8 @@
         obs: finalObs
       };
 
+      const wasAlreadyClosed = Boolean(prevOp && prevOp.dataSaida);
+      const isNowClosing = Boolean(obj.dataSaida && !wasAlreadyClosed);
       const editId = $('#opEditId').value;
       if (editId) {
         const idx = state.ops.findIndex(o => o.id === Number(editId));
@@ -5752,6 +5756,8 @@
       if (wasPending && isNowOpening && (isGasEnvironment || isCloudApiMode) && typeof window.saveDirectToFile === 'function') {
         const tipoContaLbl = entreiVal === 'Sim' ? 'Real' : 'Simulador';
         Promise.resolve(window.saveDirectToFile(true, `💾 ${ativo} ativada (${tipoContaLbl}) e salva na planilha!`)).catch(() => {});
+      } else if (isNowClosing && (isGasEnvironment || isCloudApiMode) && typeof window.saveDirectToFile === 'function') {
+        Promise.resolve(window.saveDirectToFile(true, `💾 Fechamento de ${ativo} salvo automaticamente na planilha!`)).catch(() => {});
       }
       if (keepOpenForNext) {
         openOpModal(null, lastNewOpOverrides);
