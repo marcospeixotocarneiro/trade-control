@@ -7099,13 +7099,17 @@
             evAdded = true;
           }
         }
+        const rawTime = String(a.time || '').trim();
+        const normTime = (/^\d{2}\/\d{2}\/\d{4}\s*-\s*\d{2}:\d{2}$/.test(rawTime))
+          ? rawTime
+          : (ts > 0 ? fmtAlertDateTime(new Date(ts)) : rawTime);
         deduped.push({
           key: a.key || '',
           eventKey: ek,
           ativo: a.ativo || '',
           cls: a.cls || 'entrada',
           text: a.text || '',
-          time: a.time || '',
+          time: normTime,
           ts: ts || Date.now()
         });
       });
@@ -7135,8 +7139,19 @@
       }, 1500);
     }
 
+    function fmtAlertDateTime(dateInput = new Date()) {
+      const d = dateInput instanceof Date ? dateInput : new Date(dateInput);
+      if (isNaN(d.getTime())) return '';
+      const dd = String(d.getDate()).padStart(2, '0');
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const yyyy = d.getFullYear();
+      const hh = String(d.getHours()).padStart(2, '0');
+      const min = String(d.getMinutes()).padStart(2, '0');
+      return `${dd}/${mm}/${yyyy} - ${hh}:${min}`;
+    }
+
     function pushAlert(cls, title, text, meta = {}) {
-      const time = new Date().toLocaleTimeString('pt-BR');
+      const time = fmtAlertDateTime(new Date());
       const fullText = `${title} — ${text}`;
       const ek = String(meta.eventKey || '').trim().toUpperCase();
       const item = {
@@ -7325,7 +7340,7 @@
       alertHistory.unshift({
         cls: 'alvo',
         text: '🔔 TESTE DE ALERTA — Som disparado' + (sentPopup ? ' + Janela flutuante do Windows exibida!' : (sentWin ? ' + Notificação do Windows enviada!' : ' (Abra pelo Abrir_Trade_Control.bat para exibir janela no Windows)')),
-        time: new Date().toLocaleTimeString('pt-BR')
+        time: fmtAlertDateTime(new Date())
       });
       renderAlertBanner();
       if (sentPopup) {
