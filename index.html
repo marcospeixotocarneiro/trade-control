@@ -883,11 +883,27 @@
       text-align: center;
     }
     #opCalcPreview {
-      grid-template-columns: repeat(6, 1fr);
-      gap: 8px;
-      padding: 12px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 12px 14px;
     }
-    @media (max-width: 640px) { .calc-preview, #opCalcPreview { grid-template-columns: repeat(2, 1fr); } }
+    .op-pv-row {
+      display: grid;
+      gap: 10px;
+      text-align: center;
+    }
+    .op-pv-row-4 { grid-template-columns: repeat(4, 1fr); }
+    .op-pv-row-3 {
+      grid-template-columns: repeat(3, 1fr);
+      padding-top: 9px;
+      border-top: 1px solid var(--border);
+    }
+    @media (max-width: 640px) {
+      .calc-preview { grid-template-columns: repeat(2, 1fr); }
+      .op-pv-row-4, .op-pv-row-3 { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+      .op-pv-row-3 > div:last-child { grid-column: 1 / -1; padding-top: 4px; border-top: 1px dashed var(--border); }
+    }
     .calc-preview .cp-label { font-size: 10.5px; color: var(--muted); text-transform: uppercase; }
     .calc-preview .cp-val { font-size: 15px; font-weight: 800; margin-top: 2px; }
 
@@ -1445,7 +1461,7 @@
         <span class="nav-left">💰 Financeiro</span>
       </button>
       <button class="nav-btn" data-view="dados">
-        <span class="nav-left">📡 Preços Atuais</span>
+        <span class="nav-left">📡 Dados dos Ativos</span>
         <span class="nav-pill" id="pillDados">0</span>
       </button>
 
@@ -1943,13 +1959,15 @@
         <div class="view" id="view-dados">
           <div class="filter-bar">
             <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-              <div class="section-title" style="margin:0">📡 Tabela de Preços Atuais</div>
+              <div class="section-title" style="margin:0">📡 Dados dos Ativos</div>
               <span class="badge badge-muted" id="dadosPriceCountBadge" title="Ativos com preço atual preenchido">Preços: 0/0</span>
               <span class="badge badge-muted" id="dadosVolCountBadge" title="Ativos com volatilidade semanal preenchida">Volatilidade: 0/0</span>
               <span class="badge badge-muted" id="dadosLogoCountBadge" title="Ativos com logo preenchido">Logos: 0/0</span>
+              <span class="badge badge-muted" id="dadosMarginCountBadge" title="Ativos com margem oficial da ActivTrades carregada">Margens: 0</span>
             </div>
             <div class="actions">
               <input type="text" id="dadosSearch" placeholder="🔍 Filtrar ticker..." style="width:170px" />
+              <button class="btn" id="btnFetchMargins" title="Consultar tabela de margens online da ActivTrades e salvar na planilha">🔄 Atualizar Margens</button>
               <button class="btn" id="btnFetchMissingLogos" title="Buscar logos faltantes na Finnhub (salva na coluna F da aba Dados)">🖼️ Buscar Logos</button>
               <button class="btn" id="btnFetchPendingAtr" title="Atualizar volatilidade semanal em sequência para os ativos Aguardando Entrada (em branco ou > 6 dias / obrigatório no sábado)">🔋 Volatilidade (Pendentes)</button>
               <button class="btn primary" id="btnAddTicker">➕ Novo Ativo</button>
@@ -2130,12 +2148,17 @@
         </div>
 
         <div class="calc-preview" id="opCalcPreview">
-          <div><div class="cp-label">Qtd Ideal Sugerida</div><div class="cp-val" id="pvQtdIdeal">—</div></div>
-          <div><div class="cp-label">Stop (%)</div><div class="cp-val" id="pvStopPct">—</div></div>
-          <div><div class="cp-label">Risco Total ($)</div><div class="cp-val negative" id="pvRisco">—</div></div>
-          <div><div class="cp-label">Lucro Potencial ($)</div><div class="cp-val positive" id="pvLucro">—</div></div>
-          <div><div class="cp-label" style="font-size:9.8px;letter-spacing:0.2px;white-space:nowrap">Swap Diário ($)</div><div class="cp-val" id="pvSwapDia" style="min-height:22px">—</div></div>
-          <div><div class="cp-label" style="font-size:9.8px;letter-spacing:0.2px;white-space:nowrap">Volatilidade Média <button type="button" id="btnRefreshModalAtr" title="Atualizar volatilidade semanal deste ativo" style="background:none;border:none;color:var(--cyan);cursor:pointer;font-size:11px;padding:0 1px;vertical-align:middle">🔄</button></div><div class="cp-val" id="pvViabilidade" style="display:flex;align-items:center;justify-content:center;gap:6px;min-height:22px">—</div></div>
+          <div class="op-pv-row op-pv-row-4">
+            <div><div class="cp-label">Qtd Ideal Sugerida</div><div class="cp-val" id="pvQtdIdeal">—</div></div>
+            <div><div class="cp-label">Stop (%)</div><div class="cp-val" id="pvStopPct">—</div></div>
+            <div><div class="cp-label">Risco Total ($)</div><div class="cp-val negative" id="pvRisco">—</div></div>
+            <div><div class="cp-label">Lucro Potencial ($)</div><div class="cp-val positive" id="pvLucro">—</div></div>
+          </div>
+          <div class="op-pv-row op-pv-row-3">
+            <div><div class="cp-label">Swap Diário ($)</div><div class="cp-val" id="pvSwapDia" style="min-height:22px">—</div></div>
+            <div><div class="cp-label">Volatilidade Média <button type="button" id="btnRefreshModalAtr" title="Atualizar volatilidade semanal deste ativo" style="background:none;border:none;color:var(--cyan);cursor:pointer;font-size:11px;padding:0 1px;vertical-align:middle">🔄</button></div><div class="cp-val" id="pvViabilidade" style="display:flex;align-items:center;justify-content:center;gap:6px;min-height:22px">—</div></div>
+            <div><div class="cp-label">Margem Exigida ($)</div><div class="cp-val" id="pvMargem" style="min-height:22px">—</div></div>
+          </div>
         </div>
       </div>
       <div class="modal-footer">
@@ -2502,6 +2525,8 @@
       ops: [],        // array of { id, entrei, dataEntrada, dataSaida, ativo, tipo, qtd, spread, entrada, saida, gain, loss, stopIni, obs }
       financeiro: MONTHS.map(m => ({ mes: m, aportes: 0, saques: 0, obs: '' })),
       dados: {},      // { TICKER: { preco: number, variacao: number } }
+      margens: {},    // { TICKER: [[minLots, maxLots, marginDecimal], ...] }
+      margensUpdatedAt: null,
       lastUpdate: null,
       dirty: false
     };
@@ -2811,6 +2836,40 @@
       if (!ativo) return null;
       const key = String(ativo).trim().toUpperCase();
       return state.dados[key] ? state.dados[key].preco : null;
+    }
+
+    function normalizeMarginTicker(ativo) {
+      return String(ativo || '').trim().toUpperCase().replace(/(\.US|-US)$/, '');
+    }
+
+    function getMarginRate(ativo, qtd) {
+      const tk = normalizeMarginTicker(ativo);
+      if (!tk || !state.margens || !Array.isArray(state.margens[tk]) || !state.margens[tk].length) return null;
+      const q = toNum(qtd);
+      const effQ = (q !== null && q >= 0) ? q : 0;
+      const tiers = state.margens[tk];
+      for (let i = 0; i < tiers.length; i++) {
+        const t = tiers[i];
+        if (!Array.isArray(t) || t.length < 3) continue;
+        const minL = Number(t[0]) || 0;
+        const maxL = (t[1] === null || t[1] === undefined || t[1] === '') ? Infinity : Number(t[1]);
+        const rate = Number(t[2]);
+        if (!isFinite(rate) || rate <= 0) continue;
+        if (effQ >= minL && effQ <= maxL) return rate;
+      }
+      // Fallback: última faixa
+      const last = tiers[tiers.length - 1];
+      const lastRate = Array.isArray(last) ? Number(last[2]) : NaN;
+      return (isFinite(lastRate) && lastRate > 0) ? lastRate : null;
+    }
+
+    function calcRequiredMargin(ativo, price, qtd) {
+      const p = toNum(price);
+      const q = toNum(qtd);
+      if (p === null || p <= 0 || q === null || q <= 0) return null;
+      const rate = getMarginRate(ativo, q);
+      if (rate === null) return null;
+      return q * p * rate;
     }
 
     const FINNHUB_SYMBOL_MAP = {
@@ -4266,12 +4325,18 @@
       const setupTotalParcial = (realM.resParcial || 0) + setupOnlyParcial;
       const openTotalCount = openReal.length + openSetupOnly.length;
       const proxCount = pendingOps.filter(o => !o.isGap && (o.distEntrada === 'TRIGGER' || (typeof o.distEntrada === 'number' && o.distEntrada <= 0.015))).length;
+      const margemRealUsada = openReal.reduce((sum, o) => {
+        const refP = (o.entrada !== null && o.entrada > 0) ? o.entrada : o.precoAtual;
+        const mVal = calcRequiredMargin(o.ativo, refP, o.qtd);
+        return sum + (mVal !== null ? mVal : 0);
+      }, 0);
+      const margemRealPct = realM.saldoFechado > 0 ? (margemRealUsada / realM.saldoFechado) : 0;
 
       $('#painelKpis').innerHTML = `
         <div class="card" style="--accent:var(--green)">
           <div class="label">🟢 Abertas — Real ("Sim")</div>
           <div class="value ${valCls(realM.resParcial)}">${fmtUSD(realM.resParcial, true)}</div>
-          <div class="sub">${openReal.length} operação(ões) ativa(s)</div>
+          <div class="sub">${openReal.length} ativa(s) • Margem utilizada: <strong>${fmtUSD(margemRealUsada)}</strong> (${fmtPct(margemRealPct, 1)})</div>
         </div>
         <div class="card" style="--accent:var(--blue)">
           <div class="label">🔵 Abertas — Setup Total</div>
@@ -5086,6 +5151,15 @@
         logoBadge.textContent = `Logos: ${filledLogoCount}/${volTotalCount}`;
         logoBadge.className = 'badge ' + (volTotalCount > 0 && filledLogoCount === volTotalCount ? 'badge-green' : 'badge-muted');
       }
+      const marginBadge = $('#dadosMarginCountBadge');
+      if (marginBadge) {
+        const mCount = state.margens ? Object.keys(state.margens).length : 0;
+        marginBadge.textContent = `Margens: ${mCount}`;
+        marginBadge.className = 'badge ' + (mCount > 0 ? 'badge-blue' : 'badge-muted');
+        marginBadge.title = state.margensUpdatedAt
+          ? `Margens ActivTrades atualizadas em ${state.margensUpdatedAt} (${mCount} ativos)`
+          : 'Clique em "🔄 Atualizar Margens" para baixar a tabela da ActivTrades';
+      }
 
       const tb = $('#tblDados tbody');
       if (!keys.length) {
@@ -5325,9 +5399,19 @@
     function quickCloseOp(id) {
       const op = state.ops.find(o => o.id === id);
       if (!op) return;
+      const enr = enrichOp(op);
       const g = toNum(op.gain);
+      const l = toNum(op.loss);
+      const si = toNum(op.stopIni);
       const p = getPrice(op.ativo);
-      const defaultSaida = g !== null ? g : (p !== null ? p : op.saida);
+      let defaultSaida;
+      if (enr.status1x1 === '❌ Stop') {
+        defaultSaida = si !== null ? si : (l !== null ? l : (p !== null ? p : op.saida));
+      } else if (enr.status1x1 === '🛡️ Stop (0x0)' || enr.status1x1 === '💰 Stop (Gain)') {
+        defaultSaida = l !== null ? l : (p !== null ? p : op.saida);
+      } else {
+        defaultSaida = g !== null ? g : (p !== null ? p : op.saida);
+      }
       openOpModal(id, { dataSaida: todayISO(), saida: defaultSaida });
       toast('Confirme o valor de saída e salve para encerrar o trade.');
     }
@@ -5452,6 +5536,18 @@
         } else {
           pvSwap.textContent = (effQtd !== null && effQtd > 0 && refSwapPrice !== null && refSwapPrice > 0) ? '$0,00' : '—';
           pvSwap.className = 'cp-val';
+        }
+      }
+      const pvMarg = $('#pvMargem');
+      if (pvMarg) {
+        const refMargPrice = (entrada !== null && entrada > 0) ? entrada : precoAtualModal;
+        const margemVal = calcRequiredMargin(ativoModal, refMargPrice, effQtd);
+        if (margemVal !== null) {
+          pvMarg.textContent = fmtUSD(margemVal);
+          pvMarg.className = 'cp-val';
+        } else {
+          pvMarg.textContent = '—';
+          pvMarg.className = 'cp-val muted';
         }
       }
 
@@ -6452,7 +6548,7 @@
       comparativo: 'Comparativo Real vs. Setup',
       operacoes: 'Registro de Operações',
       financeiro: 'Controle Financeiro',
-      dados: 'Preços Atuais',
+      dados: 'Dados dos Ativos',
       agenda: 'Agenda Econômica & Balanços'
     };
 
@@ -6662,6 +6758,13 @@
     $('#btnAutoPricesTop').addEventListener('click', toggleAutoPrices);
     $('#btnFetchPendingAtr')?.addEventListener('click', () => fetchAtrForPendingOps({ silent: false, force: false, allowSaturdayCycle: isSaturdayInSP() }));
     $('#btnFetchMissingLogos')?.addEventListener('click', () => fetchMissingLogos({ silent: false, maxBatch: 25 }));
+    $('#btnFetchMargins')?.addEventListener('click', () => {
+      if (typeof window.fetchMarginsOnlineCloud === 'function') {
+        window.fetchMarginsOnlineCloud();
+      } else {
+        toast('A atualização online de margens está disponível no modo Google Drive / Web.', 'warn');
+      }
+    });
     $('#filePricesInput').addEventListener('change', e => {
       if (e.target.files.length) importPricesFile(e.target.files[0]);
       e.target.value = '';
@@ -7581,8 +7684,10 @@
       const e = getUpcomingEarningsForTicker(ativo);
       if (!e) return '';
       const cls = e.daysLeft <= 3 ? 'badge-red' : 'badge-orange';
-      const lbl = e.daysLeft === 0 ? '📅 Balanço HOJE' : `📅 ${e.daysLeft}d`;
-      const tip = `Balanço em ${fmtDateBR(e.date)} (${formatEarningsHour(e.hour)})`;
+      const lbl = e.daysLeft === 0 ? '📅 Hoje' : `📅 ${e.daysLeft}d`;
+      const tip = e.daysLeft === 0
+        ? `Balanço Hoje (${formatEarningsHour(e.hour)})`
+        : `Balanço em ${fmtDateBR(e.date)} (${formatEarningsHour(e.hour)})`;
       return ` <span class="badge ${cls}" style="margin-left:5px;font-size:10px;padding:2px 6px" title="${tip}">${lbl}</span>`;
     }
 
@@ -8333,6 +8438,40 @@
           return res.atrPct;
         }
         return null;
+      };
+
+      let isFetchingMargins = false;
+      window.fetchMarginsOnlineCloud = async function () {
+        if (isFetchingMargins) {
+          toast('⏳ Atualização de margens já está em andamento...', 'info');
+          return;
+        }
+        isFetchingMargins = true;
+        const btn = document.querySelector('#btnFetchMargins');
+        const prevTxt = btn ? btn.textContent : '';
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = '⏳ Atualizando Margens...';
+        }
+        try {
+          const res = await gasCall('fetchActivTradesMargins');
+          if (!res || !res.ok) {
+            throw new Error(res?.error || 'Não foi possível consultar as margens na ActivTrades.');
+          }
+          state.margens = res.margens || {};
+          state.margensUpdatedAt = res.updatedAt || new Date().toLocaleString('pt-BR');
+          saveCache();
+          renderAll();
+          toast(`✅ Margens atualizadas online: ${res.count || Object.keys(state.margens).length} ativos salvos no Drive!`);
+        } catch (err) {
+          toast('⚠️ ' + (err.message || err), 'err');
+        } finally {
+          isFetchingMargins = false;
+          if (btn) {
+            btn.disabled = false;
+            btn.textContent = prevTxt || '🔄 Atualizar Margens';
+          }
+        }
       };
 
       function replaceBtn(selector, handler) {
@@ -9206,6 +9345,10 @@
           }
           state.ops = Array.isArray(data.ops) ? data.ops : [];
           nextId = Math.max(1, ...state.ops.map(o => o.id || 0)) + 1;
+          if (data.margens && typeof data.margens === 'object') {
+            state.margens = data.margens;
+            state.margensUpdatedAt = data.margensUpdatedAt || null;
+          }
           if (Array.isArray(data.financeiro) && data.financeiro.length === 12) {
             state.financeiro = data.financeiro;
           }
