@@ -883,7 +883,9 @@
       text-align: center;
     }
     #opCalcPreview {
-      grid-template-columns: repeat(5, 1fr);
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+      padding: 12px 12px;
     }
     @media (max-width: 640px) { .calc-preview, #opCalcPreview { grid-template-columns: repeat(2, 1fr); } }
     .calc-preview .cp-label { font-size: 10.5px; color: var(--muted); text-transform: uppercase; }
@@ -2132,6 +2134,7 @@
           <div><div class="cp-label">Stop (%)</div><div class="cp-val" id="pvStopPct">—</div></div>
           <div><div class="cp-label">Risco Total ($)</div><div class="cp-val negative" id="pvRisco">—</div></div>
           <div><div class="cp-label">Lucro Potencial ($)</div><div class="cp-val positive" id="pvLucro">—</div></div>
+          <div><div class="cp-label" style="font-size:9.8px;letter-spacing:0.2px;white-space:nowrap">Swap Diário ($)</div><div class="cp-val" id="pvSwapDia" style="min-height:22px">—</div></div>
           <div><div class="cp-label" style="font-size:9.8px;letter-spacing:0.2px;white-space:nowrap">Volatilidade Média <button type="button" id="btnRefreshModalAtr" title="Atualizar volatilidade semanal deste ativo" style="background:none;border:none;color:var(--cyan);cursor:pointer;font-size:11px;padding:0 1px;vertical-align:middle">🔄</button></div><div class="cp-val" id="pvViabilidade" style="display:flex;align-items:center;justify-content:center;gap:6px;min-height:22px">—</div></div>
         </div>
       </div>
@@ -5424,11 +5427,33 @@
       const risco = (entrada !== null && loss !== null && effQtd !== null) ? Math.abs(entrada - loss) * effQtd + Math.abs(entrada * effQtd * spread) : null;
       const lucro = (entrada !== null && gain !== null && effQtd !== null) ? Math.abs(gain - entrada) * effQtd - Math.abs(entrada * effQtd * spread) : null;
 
+      const tipoModalU = ($('#fTipo').value || 'Compra').toUpperCase();
+      const ativoModal = ($('#fAtivo').value || '').trim().toUpperCase();
+      const precoAtualModal = toNum($('#fPrecoAtual').value) ?? getPrice(ativoModal);
+      const refSwapPrice = precoAtualModal !== null ? precoAtualModal : entrada;
+      let swapDiaModal = 0;
+      if (tipoModalU === 'COMPRA' && effQtd !== null && effQtd > 0 && refSwapPrice !== null && refSwapPrice > 0) {
+        swapDiaModal = -(effQtd * (0.085 / 360) * refSwapPrice);
+      }
+
       $('#pvQtdIdeal').textContent = qtdIdeal !== null ? fmt(qtdIdeal) : '—';
       $('#pvQtdIdeal').dataset.val = qtdIdeal ?? '';
       $('#pvStopPct').textContent = fmtPct(stopPct);
       $('#pvRisco').textContent = risco !== null ? fmtUSD(-risco) : '—';
       $('#pvLucro').textContent = lucro !== null ? fmtUSD(lucro, true) : '—';
+      const pvSwap = $('#pvSwapDia');
+      if (pvSwap) {
+        if (tipoModalU !== 'COMPRA') {
+          pvSwap.textContent = '$0,00';
+          pvSwap.className = 'cp-val muted';
+        } else if (swapDiaModal < -0.000001) {
+          pvSwap.textContent = fmtUSD(swapDiaModal);
+          pvSwap.className = 'cp-val negative';
+        } else {
+          pvSwap.textContent = (effQtd !== null && effQtd > 0 && refSwapPrice !== null && refSwapPrice > 0) ? '$0,00' : '—';
+          pvSwap.className = 'cp-val';
+        }
+      }
 
       const pvViab = $('#pvViabilidade');
       if (pvViab) {
