@@ -1926,11 +1926,11 @@
           <div class="grid grid-4" id="compKpi"></div>
           <div class="grid grid-2" style="margin-top:16px">
             <div class="card" style="--accent:var(--green)">
-              <div class="label">Performance: Real vs. Setup (Finalizadas)</div>
+              <div class="label">Performance: Real vs. Simulador (Finalizadas)</div>
               <div class="table-wrap" style="border:none;margin-top:6px">
                 <table id="tblCompPerf">
                   <thead>
-                    <tr><th>Indicador</th><th class="num">Real</th><th class="num">Setup</th><th class="num">Dif. (R - S)</th></tr>
+                    <tr><th>Indicador</th><th class="num">Real</th><th class="num">Simulador</th><th class="num">Dif. (R - S)</th></tr>
                   </thead>
                   <tbody></tbody>
                 </table>
@@ -1943,11 +1943,11 @@
           </div>
 
           <div class="section">
-            <div class="section-title">🧭 Direção: Real vs. Setup (Finalizadas)</div>
+            <div class="section-title">🧭 Direção: Real vs. Simulador (Finalizadas)</div>
             <div class="table-wrap">
               <table id="tblCompDir">
                 <thead>
-                  <tr><th>Direção</th><th class="num">Real (US$)</th><th class="num">Setup (US$)</th><th class="num">Dif. (US$)</th></tr>
+                  <tr><th>Direção</th><th class="num">Real (US$)</th><th class="num">Simulador (US$)</th><th class="num">Dif. (US$)</th></tr>
                 </thead>
                 <tbody></tbody>
               </table>
@@ -2938,6 +2938,14 @@
       if (!nowNY) return false;
       if (nowNY.weekday === 'Sat' || nowNY.weekday === 'Sun') return false;
       return nowNY.mins >= 9 * 60 + 30 && nowNY.mins < 16 * 60;
+    }
+
+    function isUSUpdateWindowNow() {
+      const nowNY = getNYDateParts(new Date());
+      if (!nowNY) return false;
+      if (nowNY.weekday === 'Sat' || nowNY.weekday === 'Sun') return false;
+      // Atualizações e alertas automáticos seguem até 30 minutos após o fechamento (16:30 NY)
+      return nowNY.mins >= 9 * 60 + 30 && nowNY.mins <= 16 * 60 + 30;
     }
 
     function getUSMarketSessionInfo() {
@@ -5088,15 +5096,15 @@
 
       const adesao = withEntry.length ? realEntered.length / withEntry.length : 0;
       const impacto = realM.resFinal - setupM.resFinal;
-      let veredito = '100% no Setup';
+      let veredito = '100% no Simulador';
       if (ignClosed.length > 0) {
         veredito = realM.resFinal > setupM.resFinal ? 'Filtro Positivo ✅' :
                    realM.resFinal < setupM.resFinal ? 'Simulador Melhor ⚠️' : 'Empate ⚖️';
       }
 
       $('#compKpi').innerHTML = `
-        <div class="card" style="--accent:var(--blue)"><div class="label">Adesão ao Setup</div><div class="value">${fmtPct(adesao, 0)}</div><div class="sub">${realEntered.length} de ${withEntry.length} sinais</div></div>
-        <div class="card" style="--accent:var(--green)"><div class="label">Impacto do Filtro (US$)</div><div class="value ${valCls(impacto)}">${fmtUSD(impacto, true)}</div><div class="sub">Real - Setup (Finalizadas)</div></div>
+        <div class="card" style="--accent:var(--blue)"><div class="label">Adesão ao Simulador</div><div class="value">${fmtPct(adesao, 0)}</div><div class="sub">${realEntered.length} de ${withEntry.length} sinais</div></div>
+        <div class="card" style="--accent:var(--green)"><div class="label">Impacto do Filtro (US$)</div><div class="value ${valCls(impacto)}">${fmtUSD(impacto, true)}</div><div class="sub">Real - Simulador (Finalizadas)</div></div>
         <div class="card" style="--accent:var(--yellow)"><div class="label">Sinais Ignorados</div><div class="value">${ignored.length}</div><div class="sub">${ignOpen.length} abertos | ${ignClosed.length} fechados</div></div>
         <div class="card" style="--accent:var(--cyan)"><div class="label">Veredito do Filtro</div><div class="value" style="font-size:18px">${veredito}</div></div>
       `;
@@ -6596,7 +6604,7 @@
       radar: '👀 Fique de Olho',
       dashboard: 'Conta Real',
       setup: 'Simulador Setup',
-      comparativo: 'Comparativo Real vs. Setup',
+      comparativo: 'Comparativo Real vs. Simulador',
       operacoes: 'Registro de Operações',
       financeiro: 'Controle Financeiro',
       dados: 'Dados dos Ativos',
@@ -8928,6 +8936,7 @@
       let cloudAutoTimer = null;
       let marketWatcherTimer = null;
       let lastKnownMarketOpen = isUSRegularHoursNow();
+      let lastKnownUpdateWindow = isUSUpdateWindowNow();
       let lastKnownBRTDate = getBRTDateParts(new Date())?.date || '';
       let cloudAutoOn = true;
 
@@ -8935,7 +8944,7 @@
         const b = document.querySelector('#btnAutoPricesTop');
         if (!b) return;
         b.textContent = cloudAutoOn ? '⏱️ Auto 2m: ON' : '⏱️ Auto 2m: OFF';
-        b.title = 'Atualização de dados a cada 2 Minutos';
+        b.title = 'Atualização de dados a cada 2 Minutos (até 30 min após o fechamento)';
         b.classList.toggle('auto-on', cloudAutoOn);
       }
       updateCloudAutoUI();
@@ -8943,7 +8952,7 @@
       function startCloudAutoLoop() {
         if (cloudAutoTimer) clearInterval(cloudAutoTimer);
         cloudAutoTimer = setInterval(() => {
-          if (cloudAutoOn && isUSRegularHoursNow()) {
+          if (cloudAutoOn && isUSUpdateWindowNow()) {
             updatePricesFromDados(false, true);
           } else if ($('#content')?.style.display !== 'none') {
             window.syncPullBannerAlerts();
@@ -8954,6 +8963,7 @@
         if (marketWatcherTimer) clearInterval(marketWatcherTimer);
         marketWatcherTimer = setInterval(() => {
           const nowOpen = isUSRegularHoursNow();
+          const nowUpdateWin = isUSUpdateWindowNow();
           const nowBRTDate = getBRTDateParts(new Date())?.date || '';
           if (nowBRTDate && nowBRTDate !== lastKnownBRTDate) {
             lastKnownBRTDate = nowBRTDate;
@@ -8970,14 +8980,24 @@
                 updatePricesFromDados(false, true);
                 if (cloudAutoTimer) clearInterval(cloudAutoTimer);
                 cloudAutoTimer = setInterval(() => {
-                  if (cloudAutoOn && isUSRegularHoursNow()) {
+                  if (cloudAutoOn && isUSUpdateWindowNow()) {
                     updatePricesFromDados(false, true);
+                  } else if ($('#content')?.style.display !== 'none') {
+                    window.syncPullBannerAlerts();
+                    renderAgendaEBalancos(state.ops.map(enrichOp));
                   }
                 }, 120000);
               } else {
-                // Faz uma última atualização logo após o fechamento às 16:00 NY
+                // Mercado fechou às 16:00 NY — atualiza status visual e mantém atualizações por +30 min (até 16:30 NY)
                 updatePricesFromDados(false, true);
               }
+            }
+          }
+          if (nowUpdateWin !== lastKnownUpdateWindow) {
+            lastKnownUpdateWindow = nowUpdateWin;
+            if (!nowUpdateWin && cloudAutoOn && state.finnhubKey) {
+              // Última atualização ao encerrar a janela de +30 min após o fechamento (16:30 NY)
+              updatePricesFromDados(false, true);
             }
           }
         }, 15000);
@@ -8990,8 +9010,8 @@
         if (cloudAutoOn) {
           updatePricesFromDados(false, true);
           startCloudAutoLoop();
-          toast(isUSRegularHoursNow()
-            ? '⏱️ Auto-Finnhub ativado (a cada 2 minutos).'
+          toast(isUSUpdateWindowNow()
+            ? '⏱️ Auto-Finnhub ativado (a cada 2 minutos até 30 min após o fechamento).'
             : '⏱️ Auto-Finnhub ativado (aguardando abertura do mercado).');
         } else {
           toast('⏱️ Auto-Finnhub desativado.', 'warn');
