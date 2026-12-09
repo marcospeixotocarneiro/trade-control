@@ -1963,7 +1963,7 @@
               <span class="badge badge-muted" id="dadosPriceCountBadge" title="Ativos com preço atual preenchido">Preços: 0/0</span>
               <span class="badge badge-muted" id="dadosVolCountBadge" title="Ativos com volatilidade semanal preenchida">Volatilidade: 0/0</span>
               <span class="badge badge-muted" id="dadosLogoCountBadge" title="Ativos com logo preenchido">Logos: 0/0</span>
-              <span class="badge badge-muted" id="dadosMarginCountBadge" title="Ativos com margem oficial da ActivTrades carregada">Margens: 0</span>
+              <span class="badge badge-muted" id="dadosMarginCountBadge" title="Clique em &quot;🔄 Atualizar Margens&quot; para baixar a tabela da ActivTrades">Margens: 0/0</span>
             </div>
             <div class="actions">
               <input type="text" id="dadosSearch" placeholder="🔍 Filtrar ticker..." style="width:170px" />
@@ -5123,6 +5123,7 @@
       let volTotalCount = 0;
       let filledVolCount = 0;
       let filledLogoCount = 0;
+      let filledMarginCount = 0;
       keys.forEach(k => {
         const d = state.dados[k] || {};
         const p = toNum(d.preco);
@@ -5133,6 +5134,10 @@
           if (vSem !== null && vSem > 0) filledVolCount++;
           const lg = String(d.logo || '').trim();
           if (lg && lg !== '-' && /^https?:\/\//i.test(lg)) filledLogoCount++;
+          const normTk = normalizeMarginTicker(k);
+          if (normTk && state.margens && Array.isArray(state.margens[normTk]) && state.margens[normTk].length > 0) {
+            filledMarginCount++;
+          }
         }
       });
 
@@ -5153,12 +5158,20 @@
       }
       const marginBadge = $('#dadosMarginCountBadge');
       if (marginBadge) {
-        const mCount = state.margens ? Object.keys(state.margens).length : 0;
-        marginBadge.textContent = `Margens: ${mCount}`;
-        marginBadge.className = 'badge ' + (mCount > 0 ? 'badge-blue' : 'badge-muted');
-        marginBadge.title = state.margensUpdatedAt
-          ? `Margens ActivTrades atualizadas em ${state.margensUpdatedAt} (${mCount} ativos)`
-          : 'Clique em "🔄 Atualizar Margens" para baixar a tabela da ActivTrades';
+        marginBadge.textContent = `Margens: ${filledMarginCount}/${volTotalCount}`;
+        marginBadge.className = 'badge ' + (
+          volTotalCount > 0 && filledMarginCount === volTotalCount
+            ? 'badge-green'
+            : (filledMarginCount > 0 ? 'badge-blue' : 'badge-muted')
+        );
+        if (state.margensUpdatedAt) {
+          const rawUpd = String(state.margensUpdatedAt).trim();
+          const mDt = rawUpd.match(/(\d{2}\/\d{2}\/\d{4})[,\s]+(\d{2}:\d{2})/);
+          const formattedUpd = mDt ? `${mDt[1]} às ${mDt[2]}` : rawUpd;
+          marginBadge.title = `Margens Atualizadas em ${formattedUpd}`;
+        } else {
+          marginBadge.title = 'Clique em "🔄 Atualizar Margens" para baixar a tabela da ActivTrades';
+        }
       }
 
       const tb = $('#tblDados tbody');
