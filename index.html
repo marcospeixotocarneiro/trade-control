@@ -1878,6 +1878,7 @@
                 <option value="ticker_asc">Ordenar: Nome (A–Z)</option>
               </select>
               <button class="btn primary" onclick="openOpModal(null)">➕ Nova Operação</button>
+              <button class="btn danger" id="btnClearAllOps" title="Excluir todas as operações cadastradas (com confirmação dupla)" onclick="openClearAllOpsModal()">🧹 Limpar Operações</button>
             </div>
           </div>
 
@@ -2344,6 +2345,32 @@
       <div class="modal-footer">
         <button class="btn" id="btnDeleteOpCancel">Cancelar</button>
         <button class="btn danger" id="btnDeleteOpConfirm">🗑️ Excluir</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL: LIMPAR TODAS AS OPERAÇÕES (CONFIRMAÇÃO DUPLA) ===================== -->
+  <div class="modal-backdrop" id="clearAllOpsModal">
+    <div class="modal" style="max-width:460px">
+      <div class="modal-header">
+        <h3>🧹 Limpar Todas as Operações</h3>
+        <button class="btn sm" id="btnClearAllOpsClose">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="clearAllOpsMsg" style="font-size:13.5px;line-height:1.55;margin-bottom:8px"></p>
+        <p class="muted" style="font-size:12px;margin-bottom:12px">Os ativos da aba <strong>Dados</strong>, as <strong>Margens</strong> e as configurações do <strong>Dashboard</strong> serão mantidos intactos.</p>
+        <label style="display:flex;align-items:center;gap:8px;font-size:12.5px;cursor:pointer;margin-bottom:12px;user-select:none">
+          <input type="checkbox" id="chkClearAllOpsAlerts" checked />
+          <span>Também zerar a memória de alertas e limpar o banner de avisos</span>
+        </label>
+        <div class="field" style="margin-bottom:4px">
+          <label for="clearAllOpsConfirmInput" style="font-size:12px;font-weight:600">Confirmação dupla: digite <code style="color:var(--red);font-weight:700">ZERAR</code> abaixo para liberar o botão</label>
+          <input type="text" id="clearAllOpsConfirmInput" placeholder="Digite ZERAR" autocomplete="off" style="text-transform:uppercase" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" id="btnClearAllOpsCancel">Cancelar</button>
+        <button class="btn danger" id="btnClearAllOpsConfirm" disabled>🧹 Confirmar Limpeza Total</button>
       </div>
     </div>
   </div>
@@ -5347,6 +5374,86 @@
       setTimeout(() => $('#btnDeleteOpConfirm')?.focus(), 30);
     }
 
+    function closeClearAllOpsModal() {
+      $('#clearAllOpsModal')?.classList.remove('open');
+      const inp = $('#clearAllOpsConfirmInput');
+      if (inp) inp.value = '';
+      const btn = $('#btnClearAllOpsConfirm');
+      if (btn) btn.disabled = true;
+    }
+
+    function openClearAllOpsModal() {
+      if (!Array.isArray(state.ops) || state.ops.length === 0) {
+        toast('Não há operações cadastradas para limpar.', 'info');
+        return;
+      }
+      const enriched = state.ops.map(enrichOp);
+      const abertas = enriched.filter(o => o.isOpen).length;
+      const pendentes = enriched.filter(o => o.isPending).length;
+      const finalizadas = enriched.filter(o => o.isClosed).length;
+      const msgEl = $('#clearAllOpsMsg');
+      if (msgEl) {
+        msgEl.innerHTML = `Você está prestes a excluir todas as <strong>${state.ops.length} operação(ões)</strong> cadastradas (<strong>${abertas}</strong> aberta(s), <strong>${pendentes}</strong> aguardando entrada e <strong>${finalizadas}</strong> finalizada(s)).`;
+      }
+      const inp = $('#clearAllOpsConfirmInput');
+      if (inp) inp.value = '';
+      const chk = $('#chkClearAllOpsAlerts');
+      if (chk) chk.checked = true;
+      const btn = $('#btnClearAllOpsConfirm');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = '🧹 Confirmar Limpeza Total';
+      }
+      $('#clearAllOpsModal')?.classList.add('open');
+      setTimeout(() => inp?.focus(), 40);
+    }
+
+    async function confirmClearAllOps() {
+      const inp = $('#clearAllOpsConfirmInput');
+      if ((inp?.value || '').trim().toUpperCase() !== 'ZERAR') return;
+      const alsoClearAlerts = Boolean($('#chkClearAllOpsAlerts')?.checked);
+      const btn = $('#btnClearAllOpsConfirm');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = '⏳ Limpando...';
+      }
+
+      pendingDeleteOpId = null;
+      state.ops = [];
+      markDirty();
+
+      if (alsoClearAlerts) {
+        try {
+          firedAlertKeys.clear();
+          firedEventKeys.clear();
+          saveFiredAlerts();
+          saveFiredEventKeys();
+          alertsSeeded = true;
+          clearAllBannerAlerts();
+        } catch (e) {}
+      }
+
+      closeClearAllOpsModal();
+
+      if ((isGasEnvironment || isCloudApiMode) && typeof window.saveDirectToFile === 'function') {
+        try {
+          if (alsoClearAlerts && typeof gasCall === 'function') {
+            const res = await gasCall('resetTelegramAlerts');
+            if (res && res.resetState) {
+              appliedResetState.globalVersion = Number(res.resetState.globalVersion) || Date.now();
+              appliedResetState.tickerVersions = {};
+              saveAppliedResetState();
+            }
+          }
+          await window.saveDirectToFile(true, '🧹 Todas as operações foram limpas e a planilha foi atualizada!');
+        } catch (err) {
+          toast('⚠️ Operações limpas no painel, mas erro ao salvar na planilha: ' + err.message, 'warn');
+        }
+      } else {
+        toast('🧹 Todas as operações foram removidas do painel! Lembre-se de salvar a planilha.', 'warn');
+      }
+    }
+
     function quickActivateOp(id) {
       const op = state.ops.find(o => o.id === id);
       if (!op) return;
@@ -6757,6 +6864,27 @@
       if ($('#deleteOpModal')?.classList.contains('open')) {
         if (e.key === 'Escape') { e.preventDefault(); closeDeleteOpModal(); }
         else if (e.key === 'Enter') { e.preventDefault(); confirmDeleteOp(); }
+      }
+    });
+
+    $('#btnClearAllOpsConfirm')?.addEventListener('click', confirmClearAllOps);
+    $('#btnClearAllOpsCancel')?.addEventListener('click', closeClearAllOpsModal);
+    $('#btnClearAllOpsClose')?.addEventListener('click', closeClearAllOpsModal);
+    $('#clearAllOpsConfirmInput')?.addEventListener('input', e => {
+      const ok = (e.target.value || '').trim().toUpperCase() === 'ZERAR';
+      const btn = $('#btnClearAllOpsConfirm');
+      if (btn) btn.disabled = !ok;
+    });
+    $('#clearAllOpsModal')?.addEventListener('click', e => {
+      if (e.target === $('#clearAllOpsModal')) closeClearAllOpsModal();
+    });
+    document.addEventListener('keydown', e => {
+      if ($('#clearAllOpsModal')?.classList.contains('open')) {
+        if (e.key === 'Escape') { e.preventDefault(); closeClearAllOpsModal(); }
+        else if (e.key === 'Enter' && ($('#clearAllOpsConfirmInput')?.value || '').trim().toUpperCase() === 'ZERAR') {
+          e.preventDefault();
+          confirmClearAllOps();
+        }
       }
     });
 
