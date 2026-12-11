@@ -5275,6 +5275,10 @@
         const d = state.dados[k];
         const v = getEffectiveVariacao(d);
         const atrVal = toNum(d.atrSemanal);
+        const blockInfo = getTickerActiveBlockReason(k);
+        const delBtnHtml = blockInfo
+          ? `<button class="btn sm" style="opacity:0.65;cursor:not-allowed" title="${blockInfo.message}" onclick="deleteTicker('${k}')">🔒</button>`
+          : `<button class="btn sm danger" title="Excluir ${k}" onclick="deleteTicker('${k}')">🗑️</button>`;
         return `<tr>
           <td>${getTickerLogoHTML(k)}<strong>${k}</strong></td>
           <td class="num"><input type="number" step="0.01" value="${d.preco ?? ''}" style="width:120px;text-align:center" onchange="updateTickerPrice('${k}', this.value)" /></td>
@@ -5283,7 +5287,7 @@
           <td>
             <div class="row-actions">
               ${!excludedIndices.has(k) ? `<button class="btn sm" title="Zerar alertas apenas de ${k} (Navegador + Telegram)" onclick="resetAlertsForTicker('${k}')">🔄</button>` : ''}
-              <button class="btn sm danger" title="Excluir ${k}" onclick="deleteTicker('${k}')">🗑️</button>
+              ${delBtnHtml}
             </div>
           </td>
         </tr>`;
@@ -5338,11 +5342,36 @@
       $('#deleteTickerModal')?.classList.remove('open');
     }
 
+    function getTickerActiveBlockReason(rawTicker) {
+      const tk = String(rawTicker || '').trim().toUpperCase();
+      if (!tk || !Array.isArray(state.ops)) return null;
+      const activeOp = state.ops
+        .map(enrichOp)
+        .find(o => o.ativo === tk && (o.isOpen || o.isPending));
+      if (!activeOp) return null;
+      if (activeOp.isOpen) {
+        const contaLbl = activeOp.entrei === 'Sim' ? 'Conta Real' : 'Simulador';
+        return {
+          status: 'open',
+          message: `Não é possível excluir ${tk}: há uma operação em aberto (${contaLbl}).`
+        };
+      }
+      return {
+        status: 'pending',
+        message: `Não é possível excluir ${tk}: o ativo está em Aguardando Entrada.`
+      };
+    }
+
     function confirmDeleteTicker() {
       if (!pendingDeleteTicker) return;
       const ticker = pendingDeleteTicker;
       closeDeleteTickerModal();
       if (!state.dados[ticker]) return;
+      const blockInfo = getTickerActiveBlockReason(ticker);
+      if (blockInfo) {
+        toast(`⚠️ ${blockInfo.message}`, 'warn');
+        return;
+      }
       delete state.dados[ticker];
       markDirty();
       toast(`${ticker} removido da lista de preços.`, 'warn');
@@ -5353,6 +5382,11 @@
 
     function deleteTicker(ticker) {
       if (!state.dados[ticker]) return;
+      const blockInfo = getTickerActiveBlockReason(ticker);
+      if (blockInfo) {
+        toast(`⚠️ ${blockInfo.message}`, 'warn');
+        return;
+      }
       pendingDeleteTicker = ticker;
       const preco = state.dados[ticker]?.preco;
       const precoInfo = (preco !== null && preco !== undefined && !isNaN(preco)) ? ` (Preço atual: ${fmtUSD(preco)})` : '';
