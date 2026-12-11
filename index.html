@@ -1795,6 +1795,7 @@
                   <option value="rr">Ordenar: Maior Retorno/Risco</option>
                 </select>
                 <button class="btn sm primary" onclick="openOpModal(null, {entrei:'', dataEntrada:'', dataSaida:''})">➕ Nova Ordem Pendente</button>
+                <button class="btn sm danger" id="btnClearPendingOps" title="Remover todas as operações aguardando entrada" onclick="openClearPendingOpsModal()">🧹 Limpar Pendentes</button>
               </div>
             </div>
             <div class="table-wrap">
@@ -2371,6 +2372,24 @@
       <div class="modal-footer">
         <button class="btn" id="btnClearAllOpsCancel">Cancelar</button>
         <button class="btn danger" id="btnClearAllOpsConfirm" disabled>🧹 Confirmar Limpeza Total</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== MODAL: LIMPAR OPERAÇÕES PENDENTES ===================== -->
+  <div class="modal-backdrop" id="clearPendingOpsModal">
+    <div class="modal" style="max-width:440px">
+      <div class="modal-header">
+        <h3>🧹 Limpar Operações Pendentes</h3>
+        <button class="btn sm" id="btnClearPendingOpsClose">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="clearPendingOpsMsg" style="font-size:13.5px;line-height:1.55;margin-bottom:8px"></p>
+        <p class="muted" style="font-size:12px">As operações <strong>em aberto</strong> (Conta Real e Simulador) e as <strong>finalizadas</strong> serão mantidas intactas.</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn" id="btnClearPendingOpsCancel">Cancelar</button>
+        <button class="btn danger" id="btnClearPendingOpsConfirm">🧹 Confirmar Limpeza</button>
       </div>
     </div>
   </div>
@@ -5457,6 +5476,78 @@
       }
     }
 
+    function closeClearPendingOpsModal() {
+      $('#clearPendingOpsModal')?.classList.remove('open');
+    }
+
+    function openClearPendingOpsModal() {
+      const pendingList = state.ops.map(enrichOp).filter(o => o.isPending);
+      if (pendingList.length === 0) {
+        toast('Não há operações aguardando entrada para limpar.', 'info');
+        return;
+      }
+      const blockedCount = pendingList.filter(o => o.isGap || o.isDescartada).length;
+      const validCount = pendingList.length - blockedCount;
+      const detailTxt = blockedCount > 0
+        ? ` (<strong>${validCount}</strong> válida(s) e <strong>${blockedCount}</strong> bloqueada(s) em Gap/Descartada)`
+        : '';
+      const msgEl = $('#clearPendingOpsMsg');
+      if (msgEl) {
+        msgEl.innerHTML = `Deseja realmente excluir todas as <strong>${pendingList.length} operação(ões)</strong> aguardando entrada${detailTxt}?`;
+      }
+      const btn = $('#btnClearPendingOpsConfirm');
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = '🧹 Confirmar Limpeza';
+      }
+      $('#clearPendingOpsModal')?.classList.add('open');
+      setTimeout(() => btn?.focus(), 35);
+    }
+
+    async function confirmClearPendingOps() {
+      const pendingList = state.ops.map(enrichOp).filter(o => o.isPending);
+      if (pendingList.length === 0) {
+        closeClearPendingOpsModal();
+        return;
+      }
+      const btn = $('#btnClearPendingOpsConfirm');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = '⏳ Limpando...';
+      }
+
+      const pendingIds = new Set(pendingList.map(o => o.id));
+      const pendingTickers = new Set(pendingList.map(o => o.ativo).filter(Boolean));
+      if (pendingDeleteOpId !== null && pendingIds.has(pendingDeleteOpId)) {
+        pendingDeleteOpId = null;
+      }
+
+      state.ops = state.ops.filter(o => !pendingIds.has(o.id));
+
+      let evPruned = false;
+      firedEventKeys.forEach(ek => {
+        const parts = String(ek).split(':');
+        if (parts[0] && pendingTickers.has(parts[0].trim().toUpperCase()) && parts[2] === 'ENTRADA') {
+          firedEventKeys.delete(ek);
+          evPruned = true;
+        }
+      });
+      if (evPruned) saveFiredEventKeys();
+
+      markDirty();
+      closeClearPendingOpsModal();
+
+      if ((isGasEnvironment || isCloudApiMode) && typeof window.saveDirectToFile === 'function') {
+        try {
+          await window.saveDirectToFile(true, `🧹 ${pendingList.length} operação(ões) pendente(s) removida(s) e planilha atualizada!`);
+        } catch (err) {
+          toast('⚠️ Operações pendentes removidas no painel, mas erro ao salvar na planilha: ' + err.message, 'warn');
+        }
+      } else {
+        toast(`🧹 ${pendingList.length} operação(ões) pendente(s) removida(s)! Lembre-se de salvar a planilha.`, 'warn');
+      }
+    }
+
     function quickActivateOp(id) {
       const op = state.ops.find(o => o.id === id);
       if (!op) return;
@@ -6891,6 +6982,19 @@
           e.preventDefault();
           confirmClearAllOps();
         }
+      }
+    });
+
+    $('#btnClearPendingOpsConfirm')?.addEventListener('click', confirmClearPendingOps);
+    $('#btnClearPendingOpsCancel')?.addEventListener('click', closeClearPendingOpsModal);
+    $('#btnClearPendingOpsClose')?.addEventListener('click', closeClearPendingOpsModal);
+    $('#clearPendingOpsModal')?.addEventListener('click', e => {
+      if (e.target === $('#clearPendingOpsModal')) closeClearPendingOpsModal();
+    });
+    document.addEventListener('keydown', e => {
+      if ($('#clearPendingOpsModal')?.classList.contains('open')) {
+        if (e.key === 'Escape') { e.preventDefault(); closeClearPendingOpsModal(); }
+        else if (e.key === 'Enter') { e.preventDefault(); confirmClearPendingOps(); }
       }
     });
 
