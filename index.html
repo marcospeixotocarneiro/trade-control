@@ -1443,10 +1443,10 @@
 
       <div class="nav-section">Performance</div>
       <button class="nav-btn" data-view="dashboard">
-        <span class="nav-left">📊 Conta Real</span>
+        <span class="nav-left">💵 Conta Real</span>
       </button>
       <button class="nav-btn" data-view="setup">
-        <span class="nav-left">⚙️ Simulador Setup</span>
+        <span class="nav-left">🎮 Simulador Setup</span>
       </button>
       <button class="nav-btn" data-view="comparativo">
         <span class="nav-left">⚖️ Comparativo</span>
@@ -1580,7 +1580,7 @@
           <!-- 1. ABERTAS REAL -->
           <div class="section">
             <div class="section-head">
-              <div class="section-title">🟢 1. Operações em Aberto — Real (Entrei = "Sim") <span class="badge badge-green" id="countPainelReal" style="font-size:11.5px;padding:2px 9px">0</span></div>
+              <div class="section-title">🟢 1. Operações em Aberto — Conta Real <span class="badge badge-green" id="countPainelReal" style="font-size:11.5px;padding:2px 9px">0</span></div>
               <div class="actions">
                 <select id="openSortSelect" title="Ordena simultaneamente as tabelas Real e Simulador" style="width:auto;padding:5px 10px;font-size:12px">
                   <option value="date_desc">Ordenar: Data (mais recente)</option>
@@ -1610,7 +1610,7 @@
           <!-- 2. ABERTAS SETUP -->
           <div class="section">
             <div class="section-head">
-              <div class="section-title">🔵 2. Operações em Aberto — Simulador (Entrei = "Não") <span class="badge badge-blue" id="countPainelSetup" style="font-size:11.5px;padding:2px 9px">0</span></div>
+              <div class="section-title">🔵 2. Operações em Aberto — Simulador <span class="badge badge-blue" id="countPainelSetup" style="font-size:11.5px;padding:2px 9px">0</span></div>
               <button class="btn sm primary" onclick="openOpModal(null, {entrei:'Não', dataEntrada: todayISO()})">➕ Nova Aberta (Setup)</button>
             </div>
             <div class="table-wrap">
@@ -1964,11 +1964,11 @@
               <span class="badge badge-muted" id="dadosPriceCountBadge" title="Ativos com preço atual preenchido">Preços: 0/0</span>
               <span class="badge badge-muted" id="dadosVolCountBadge" title="Ativos com volatilidade semanal preenchida">Volatilidade: 0/0</span>
               <span class="badge badge-muted" id="dadosLogoCountBadge" title="Ativos com logo preenchido">Logos: 0/0</span>
-              <span class="badge badge-muted" id="dadosMarginCountBadge" title="Clique em &quot;🔄 Atualizar Margens&quot; para baixar a tabela da ActivTrades">Margens: 0/0</span>
+              <span class="badge badge-muted" id="dadosMarginCountBadge" title="Clique em &quot;📊 Atualizar Margens&quot; para baixar a tabela da ActivTrades">Margens: 0/0</span>
             </div>
             <div class="actions">
               <input type="text" id="dadosSearch" placeholder="🔍 Filtrar ticker..." style="width:170px" />
-              <button class="btn" id="btnFetchMargins" title="Consultar tabela de margens online da ActivTrades e salvar na planilha">🔄 Atualizar Margens</button>
+              <button class="btn" id="btnFetchMargins" title="Consultar tabela de margens online da ActivTrades e salvar na planilha">📊 Atualizar Margens</button>
               <button class="btn" id="btnFetchMissingLogos" title="Buscar logos faltantes na Finnhub (salva na coluna F da aba Dados)">🖼️ Buscar Logos</button>
               <button class="btn" id="btnFetchPendingAtr" title="Atualizar volatilidade semanal em sequência para os ativos Aguardando Entrada (em branco ou > 6 dias / obrigatório no sábado)">🔋 Volatilidade (Pendentes)</button>
               <button class="btn primary" id="btnAddTicker">➕ Novo Ativo</button>
@@ -4399,12 +4399,12 @@
 
       $('#painelKpis').innerHTML = `
         <div class="card" style="--accent:var(--green)">
-          <div class="label">🟢 Abertas — Real ("Sim")</div>
+          <div class="label">🟢 Abertas — Conta Real</div>
           <div class="value ${valCls(realM.resParcial)}">${fmtUSD(realM.resParcial, true)}</div>
           <div class="sub">${openReal.length} ativa(s) • Margem utilizada: <strong>${fmtUSD(margemRealUsada)}</strong> (${fmtPct(margemRealPct, 1)})</div>
         </div>
         <div class="card" style="--accent:var(--blue)">
-          <div class="label">🔵 Abertas — Setup Total</div>
+          <div class="label">🔵 Abertas — Simulador</div>
           <div class="value ${valCls(setupTotalParcial)}">${fmtUSD(setupTotalParcial, true)}</div>
           <div class="sub">${openTotalCount} aberta(s) no total • Simulador ("Não"): <strong class="${valCls(setupOnlyParcial)}">${fmtUSD(setupOnlyParcial, true)}</strong> (${openSetupOnly.length})</div>
         </div>
@@ -5236,7 +5236,7 @@
         if (state.margensUpdatedAt) {
           lines.push(`Margens Atualizadas em ${formatMarginsUpdatedAtBR(state.margensUpdatedAt)}`);
         } else {
-          lines.push('Clique em "🔄 Atualizar Margens" para baixar a tabela da ActivTrades');
+          lines.push('Clique em "📊 Atualizar Margens" para baixar a tabela da ActivTrades');
         }
         if (missingMarginTickers.length > 0 && state.margens && Object.keys(state.margens).length > 0) {
           const maxShow = 25;
@@ -5327,6 +5327,9 @@
       delete state.dados[ticker];
       markDirty();
       toast(`${ticker} removido da lista de preços.`, 'warn');
+      if ((isGasEnvironment || isCloudApiMode) && typeof window.saveDirectToFile === 'function') {
+        Promise.resolve(window.saveDirectToFile(true, `💾 Exclusão de ${ticker} salva na planilha!`)).catch(() => {});
+      }
     }
 
     function deleteTicker(ticker) {
@@ -5486,6 +5489,9 @@
       saveFiredAlerts();
       markDirty();
       toast(`🛡️ ${op.ativo}: Stop movido para o 0x0 ($${fmt(entrada)})!`, 'info');
+      if ((isGasEnvironment || isCloudApiMode) && typeof window.saveDirectToFile === 'function') {
+        Promise.resolve(window.saveDirectToFile(true, `💾 Stop 0x0 de ${op.ativo} ($${fmt(entrada)}) salvo na planilha!`)).catch(() => {});
+      }
     }
 
     function toggleDescOverride(id) {
@@ -8656,7 +8662,7 @@
           isFetchingMargins = false;
           if (btn) {
             btn.disabled = false;
-            btn.textContent = prevTxt || '🔄 Atualizar Margens';
+            btn.textContent = prevTxt || '📊 Atualizar Margens';
           }
         }
       };
