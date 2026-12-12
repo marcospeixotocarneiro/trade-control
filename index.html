@@ -10479,23 +10479,25 @@ html,body{overflow-x:hidden!important;max-width:100%}
     var target=num(txt(cellBy(tr,hs,['Alvo (Gain)','Gain'])));
     var head=tr.cells[headIdx];if(!head)return;
     if(price===null||entry===null||stop===null||target===null||stop===target)return;
-    var vals=[price,entry,stop,target];
-    var min=Math.min.apply(null,vals),max=Math.max.apply(null,vals);
-    var pad=(max-min)*0.06||1;min-=pad;max+=pad;
+    /* Stop sempre à esquerda, alvo sempre à direita.
+       Posição = progresso do stop (0%) até o alvo (100%), compra ou venda. */
+    function pos(v){
+      var p=(stop<target)?(v-stop)/(target-stop):(stop-v)/(stop-target);
+      return Math.max(0,Math.min(100,p*100));
+    }
+    var pEntry=pos(entry),pPrice=pos(price);
+    var inGain=(stop<target)?price>=entry:price<=entry;
     var sig=[price,entry,stop,target].join('|');
     var bar=head.querySelector('.tc-pricebar')||(tr.nextElementSibling&&tr.nextElementSibling.classList.contains('tc-bar-row')?tr.nextElementSibling.querySelector('.tc-pricebar'):null);
     if(bar&&bar.dataset.sig===sig)return;
     if(!bar){bar=document.createElement('div');bar.className='tc-pricebar';head.appendChild(bar);}
     bar.dataset.sig=sig;
-    var pStop=pct(stop,min,max),pEntry=pct(entry,min,max),pTarget=pct(target,min,max),pPrice=pct(price,min,max);
-    var lo=Math.min(pStop,pTarget),hi=Math.max(pStop,pTarget);
     bar.innerHTML=
-      '<div class="tc-pb-track">'+
-        '<div class="tc-pb-fill" style="left:'+lo+'%;width:'+(hi-lo)+'%"></div>'+
-        '<div class="tc-pb-tick stop" style="left:'+pStop+'%"></div>'+
+      '<div class="tc-pb-track" style="background:linear-gradient(90deg,var(--red-bg) 0%,var(--red-bg) '+pEntry+'%,var(--green-bg) '+pEntry+'%,var(--green-bg) 100%)">'+
+        '<div class="tc-pb-tick stop" style="left:0%"></div>'+
         '<div class="tc-pb-tick entry" style="left:'+pEntry+'%"></div>'+
-        '<div class="tc-pb-tick target" style="left:'+pTarget+'%"></div>'+
-        '<div class="tc-pb-dot" style="left:'+pPrice+'%"></div>'+
+        '<div class="tc-pb-tick target" style="left:100%"></div>'+
+        '<div class="tc-pb-dot" style="left:'+pPrice+'%;border-color:'+(inGain?'var(--green)':'var(--red)')+'"></div>'+
       '</div>'+
       '<div class="tc-pb-labels"><span>Stop <b>'+fmt(stop)+'</b></span>'+
       '<span>Entrada <b>'+fmt(entry)+'</b></span>'+
@@ -10626,7 +10628,8 @@ html,body{overflow-x:hidden!important;max-width:100%}
   td{padding:9px 6px!important;font-size:12.3px}
   .badge{padding:3px 7px!important;font-size:10.5px!important}
   .row-actions{gap:4px!important;flex-wrap:nowrap}
-  .row-actions .btn.sm{min-width:34px!important;padding:6px 8px!important}
+  .row-actions .btn.sm{min-width:32px!important;padding:6px 7px!important}
+  td:last-child{padding-right:12px!important}
   /* barra cabe dentro da coluna do ativo, sem invadir a vizinha */
   td.tc-head{display:table-cell!important;overflow:hidden}
   .tc-pricebar,.tc-distbar{min-width:0!important;width:100%!important;max-width:100%!important}
@@ -10635,7 +10638,7 @@ html,body{overflow-x:hidden!important;max-width:100%}
   #tblPainelReal,#tblPainelSetup{table-layout:fixed!important}
   #tblPainelReal th:nth-child(1),#tblPainelSetup th:nth-child(1){width:17%!important}
   #tblPainelReal th:nth-child(9),#tblPainelSetup th:nth-child(9){width:9%!important}
-  #tblPainelReal th:nth-child(14),#tblPainelSetup th:nth-child(14){width:9%!important}
+  #tblPainelReal th:nth-child(14),#tblPainelSetup th:nth-child(14){width:11%!important}
   #tblRadar{table-layout:fixed!important}
   #tblRadar th:nth-child(3){width:19%!important}
   #tblRadar th:nth-child(2){width:9%!important}
@@ -10652,6 +10655,84 @@ html,body{overflow-x:hidden!important;max-width:100%}
   th{font-size:10.5px!important;padding:11px 9px!important}
 }
 </style>
+
+<style id="tc-correcao-v5">
+/* ===== Fique de Olho + Aguardando: lista de cartões, abre no clique ===== */
+.table-wrap.tc-list-mode{overflow:visible!important;border:none!important;background:transparent!important;box-shadow:none!important}
+.table-wrap.tc-list-mode table,.table-wrap.tc-list-mode tbody{display:block!important;width:100%!important;min-width:0!important}
+.table-wrap.tc-list-mode thead{display:none!important}
+.table-wrap.tc-list-mode tbody tr{
+  display:grid!important;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));
+  gap:10px 18px;background:var(--card);border:1px solid var(--border);
+  border-radius:18px;padding:15px 18px;margin-bottom:11px;box-shadow:var(--tc-shadow-sm);
+}
+.table-wrap.tc-list-mode tbody td{
+  display:flex!important;flex-direction:column;gap:3px;border:none!important;
+  padding:0!important;text-align:left!important;white-space:normal!important;background:transparent!important;
+}
+.table-wrap.tc-list-mode tbody td::before{
+  content:attr(data-label);font-size:10px;font-weight:800;letter-spacing:.7px;
+  text-transform:uppercase;color:var(--muted);
+}
+.table-wrap.tc-list-mode td.tc-head{
+  grid-column:1/-1;order:-3;flex-direction:row!important;align-items:center;
+  flex-wrap:wrap;gap:8px;font-size:16px;padding-bottom:10px!important;
+  border-bottom:1px solid var(--row-border)!important;cursor:pointer;
+}
+.table-wrap.tc-list-mode td.tc-head::before{display:none!important}
+.table-wrap.tc-list-mode tr.tc-expandable:not(.tc-open) td:not(.tc-head):not(.tc-key){display:none!important}
+.table-wrap.tc-list-mode tr.tc-expandable:not(.tc-open) td.tc-head{border-bottom:none!important;padding-bottom:2px!important}
+.table-wrap.tc-list-mode tr.tc-expandable:not(.tc-open) .tc-distbar,
+.table-wrap.tc-list-mode tr.tc-expandable:not(.tc-open) .tc-scorebreak{display:none!important}
+.table-wrap.tc-list-mode .tc-chevron{
+  display:inline-flex!important;margin-left:auto;width:40px;height:40px;border-radius:12px;
+  border:1px solid var(--border);background:var(--bg2);color:var(--muted);font-size:16px;
+  cursor:pointer;align-items:center;justify-content:center;transition:transform .2s;
+}
+.table-wrap.tc-list-mode tr.tc-open .tc-chevron{transform:rotate(180deg);background:var(--blue-bg);color:var(--blue)}
+.table-wrap.tc-list-mode .row-actions{justify-content:flex-start!important;gap:8px!important;flex-wrap:wrap!important}
+.table-wrap.tc-list-mode .row-actions .btn.sm{min-height:42px!important;padding:9px 14px!important;border-radius:12px!important}
+.table-wrap.tc-list-mode .row-actions .btn.sm[data-tc-label]::after{
+  content:attr(data-tc-label);font-size:12px;font-weight:700;margin-left:5px;
+}
+.table-wrap.tc-list-mode tr.tc-group-row{display:block!important;padding:0!important;overflow:hidden}
+.table-wrap.tc-list-mode tr.tc-group-row td{display:block!important;padding:0!important}
+.table-wrap.tc-list-mode tr.tc-group-row td::before{display:none!important}
+.table-wrap.tc-list-mode tr.tc-rank-1{border-color:#e5a15c!important;background:linear-gradient(90deg,rgba(138,82,0,.08),var(--card) 55%)!important}
+.tc-compact-sub{font-size:12.5px;color:var(--muted);font-weight:650}
+.table-wrap.tc-list-mode tbody tr.tc-group-hidden{display:none!important}
+#tcDecision{display:none!important}
+</style>
+<script>
+/* Correção v5 — lista expansível no Fique de Olho e no Aguardando (desktop e celular) */
+(function(){
+  'use strict';
+  var LIST_TABLES=['tblRadar','tblPainelAguardando','tblAguardandoFull'];
+  function txt(el){return el?(el.textContent||'').replace(/\s+/g,' ').trim():'';}
+  function enhance(){
+    try{
+      LIST_TABLES.forEach(function(id){
+        var tbl=document.getElementById(id);if(!tbl)return;
+        var wrap=tbl.closest('.table-wrap');if(wrap)wrap.classList.add('tc-list-mode');
+      });
+    }catch(e){}
+  }
+  document.addEventListener('click',function(ev){
+    var head=ev.target.closest('.tc-list-mode td.tc-head');
+    if(!head)return;
+    if(ev.target.closest('button:not(.tc-chevron),a,input,select,textarea,label'))return;
+    var tr=head.closest('tr.tc-expandable');if(!tr)return;
+    var open=tr.classList.toggle('tc-open');
+    var chev=head.querySelector('.tc-chevron');
+    if(chev)chev.setAttribute('aria-expanded',open?'true':'false');
+  });
+  var timer=null;
+  function schedule(){clearTimeout(timer);timer=setTimeout(enhance,100);}
+  var obs=new MutationObserver(schedule);
+  function start(){enhance();obs.observe(document.body,{childList:true,subtree:true});setInterval(enhance,4000);}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+})();
+</script>
 
 </body>
 </html>
