@@ -10483,7 +10483,7 @@ html,body{overflow-x:hidden!important;max-width:100%}
     var min=Math.min.apply(null,vals),max=Math.max.apply(null,vals);
     var pad=(max-min)*0.06||1;min-=pad;max+=pad;
     var sig=[price,entry,stop,target].join('|');
-    var bar=head.querySelector('.tc-pricebar');
+    var bar=head.querySelector('.tc-pricebar')||(tr.nextElementSibling&&tr.nextElementSibling.classList.contains('tc-bar-row')?tr.nextElementSibling.querySelector('.tc-pricebar'):null);
     if(bar&&bar.dataset.sig===sig)return;
     if(!bar){bar=document.createElement('div');bar.className='tc-pricebar';head.appendChild(bar);}
     bar.dataset.sig=sig;
@@ -10517,7 +10517,7 @@ html,body{overflow-x:hidden!important;max-width:100%}
     if(dist===null)return;
     var fill=trigger?100:Math.max(4,Math.min(100,100-dist*7));
     var sig=t+'|'+price+'|'+entry;
-    var bar=head.querySelector('.tc-distbar');
+    var bar=head.querySelector('.tc-distbar')||(tr.nextElementSibling&&tr.nextElementSibling.classList.contains('tc-bar-row')?tr.nextElementSibling.querySelector('.tc-distbar'):null);
     if(bar&&bar.dataset.sig===sig)return;
     if(!bar){bar=document.createElement('div');bar.className='tc-distbar';head.appendChild(bar);}
     bar.dataset.sig=sig;
@@ -10577,7 +10577,7 @@ html,body{overflow-x:hidden!important;max-width:100%}
       var iSobra=hs.indexOf('Sobra Volat.'),iStop=hs.indexOf('Stop (%)'),iDist=hs.indexOf('Dist. Entrada');
       Array.prototype.forEach.call(tbl.querySelectorAll('tbody > tr'),function(tr){
         if(tr.cells.length<5)return;
-        var head=tr.cells[2];if(!head||head.querySelector('.tc-scorebreak'))return;
+        var head=tr.cells[2];if(!head||head.querySelector('.tc-scorebreak')||(tr.nextElementSibling&&tr.nextElementSibling.classList.contains('tc-bar-row')&&tr.nextElementSibling.querySelector('.tc-scorebreak')))return;
         var sobra=num(txt(tr.cells[iSobra]));       // % acima do necessário
         var stopPct=num(txt(tr.cells[iStop]));      // em %
         var distTxt=txt(tr.cells[iDist]);
@@ -10615,6 +10615,43 @@ html,body{overflow-x:hidden!important;max-width:100%}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
 </script>
+
+<style id="tc-correcao-v4">
+/* ===== Correção v4: desktop sem sobreposição e sem rolagem horizontal ===== */
+@media(min-width:769px){
+  .main{max-width:none!important;width:auto!important}
+  .table-wrap{overflow-x:hidden!important;max-width:100%}
+  .table-wrap table{min-width:0!important;width:100%!important}
+  th{white-space:normal!important;padding:10px 5px!important;font-size:10px!important;line-height:1.25;letter-spacing:.2px!important;overflow:hidden}
+  td{padding:9px 6px!important;font-size:12.3px}
+  .badge{padding:3px 7px!important;font-size:10.5px!important}
+  .row-actions{gap:4px!important;flex-wrap:nowrap}
+  .row-actions .btn.sm{min-width:34px!important;padding:6px 8px!important}
+  /* barra cabe dentro da coluna do ativo, sem invadir a vizinha */
+  td.tc-head{display:table-cell!important;overflow:hidden}
+  .tc-pricebar,.tc-distbar{min-width:0!important;width:100%!important;max-width:100%!important}
+  .tc-pb-labels,.tc-db-labels{flex-wrap:wrap;font-size:9.5px!important;gap:2px 7px}
+  .tc-scorebreak{width:100%}
+  #tblPainelReal,#tblPainelSetup{table-layout:fixed!important}
+  #tblPainelReal th:nth-child(1),#tblPainelSetup th:nth-child(1){width:17%!important}
+  #tblPainelReal th:nth-child(9),#tblPainelSetup th:nth-child(9){width:9%!important}
+  #tblPainelReal th:nth-child(14),#tblPainelSetup th:nth-child(14){width:9%!important}
+  #tblRadar{table-layout:fixed!important}
+  #tblRadar th:nth-child(3){width:19%!important}
+  #tblRadar th:nth-child(2){width:9%!important}
+  #tblPainelAguardando,#tblAguardandoFull{table-layout:fixed!important}
+  #tblPainelAguardando th:nth-child(1){width:18%!important}
+  #tblAguardandoFull th:nth-child(1){width:16%!important}
+  #tblRadar th:nth-child(1){width:3%!important}
+  #tblRadar th:last-child,#tblPainelAguardando th:last-child{width:8.5%!important}
+  #tblAguardandoFull th:last-child{width:8%!important}
+  .row-actions{justify-content:center}
+}
+@media(min-width:1600px){
+  td{font-size:13px;padding:10px 9px!important}
+  th{font-size:10.5px!important;padding:11px 9px!important}
+}
+</style>
 
 </body>
 </html>
