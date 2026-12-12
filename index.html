@@ -1650,6 +1650,7 @@
     .dyn-brick.on-gain { background: var(--green); }
     .dyn-brick.on-loss { background: var(--red); }
     .dyn-brick.is-1x1 { background: var(--blue); }
+    .dyn-arrow { position: absolute; top: -9px; transform: translateX(-50%); font-size: 8px; line-height: 1; color: var(--text); }
 
     /* Lado direito do cabeçalho */
     .op-metrics-right {
@@ -4970,12 +4971,14 @@
               return `<div class="dyn-brick ${on ? 'on-gain' : ''} ${is1x1 ? 'is-1x1' : ''}" ${is1x1 ? `title="1x1: $${fmt(tb.target1x1)}"` : ''}></div>`;
             }).join('');
             const lbl1x1 = tickIdx !== null ? `<div class="dyn-bar-lbl1x1" style="left:${((tickIdx + 0.5) * 10).toFixed(1)}%">1x1</div>` : '';
+            const arrowGain = (movedDyn > 0 && spanGainDyn > 0) ? `<div class="dyn-arrow" style="left:${Math.min(100, movedDyn / spanGainDyn * 100).toFixed(1)}%">▼</div>` : '';
+            const arrowLoss = (movedDyn < 0 && spanLossDyn > 0) ? `<div class="dyn-arrow" style="left:${Math.max(0, (1 - Math.abs(movedDyn) / spanLossDyn) * 100).toFixed(1)}%">▼</div>` : '';
             return `<div class="dyn-bar-wrap" title="${barTip}">
             <div class="dyn-bar-top"><span>Stop $${fmt(o.loss)}</span><span>Entrada $${fmt(o.entrada)}</span><span>Alvo $${fmt(o.gain)}</span></div>
             <div style="display:flex;gap:2px;align-items:stretch">
-              <div class="dyn-bricks" style="flex:1">${leftBricks}</div>
+              <div style="flex:1;position:relative">${arrowLoss}<div class="dyn-bricks">${leftBricks}</div></div>
               <div style="width:3px;flex:0 0 3px;background:var(--muted);border-radius:2px"></div>
-              <div style="flex:1;position:relative">${lbl1x1}<div class="dyn-bricks">${rightBricks}</div></div>
+              <div style="flex:1;position:relative">${lbl1x1}${arrowGain}<div class="dyn-bricks">${rightBricks}</div></div>
             </div>
           </div>`;
           })()}
