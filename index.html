@@ -4952,20 +4952,30 @@
           ${(() => {
             const isBuyDyn = o.tipoU === 'COMPRA';
             const movedDyn = (o.precoAtual !== null && o.entrada !== null) ? (isBuyDyn ? (o.precoAtual - o.entrada) : (o.entrada - o.precoAtual)) : 0;
-            const inGainDyn = movedDyn >= 0;
-            const spanDyn = inGainDyn ? Math.abs((o.gain ?? o.entrada) - o.entrada) : Math.abs(o.entrada - (o.loss ?? o.entrada));
-            const fillDyn = spanDyn > 0 ? Math.max(0, Math.min(100, Math.abs(movedDyn) / spanDyn * 100)) : 0;
+            const spanGainDyn = Math.abs((o.gain ?? o.entrada) - o.entrada);
+            const spanLossDyn = Math.abs(o.entrada - (o.loss ?? o.entrada));
+            const HALF = 10;
+            const gainOn = movedDyn > 0 && spanGainDyn > 0 ? Math.round(Math.min(1, movedDyn / spanGainDyn) * HALF) : 0;
+            const lossOn = movedDyn < 0 && spanLossDyn > 0 ? Math.round(Math.min(1, Math.abs(movedDyn) / spanLossDyn) * HALF) : 0;
             const distIniDyn = (o.stopIni !== null && o.entrada !== null) ? Math.abs(o.entrada - o.stopIni) : null;
-            const tickDyn = (inGainDyn && distIniDyn !== null && spanDyn > 0) ? Math.min(100, distIniDyn / spanDyn * 100) : null;
+            const tickIdx = (distIniDyn !== null && spanGainDyn > 0) ? Math.min(HALF - 1, Math.floor(Math.min(1, distIniDyn / spanGainDyn) * HALF)) : null;
+            const leftBricks = Array.from({length: HALF}, (_, i) => {
+              const fromCenter = HALF - i; // 1 = encostado na entrada
+              const on = fromCenter <= lossOn;
+              return `<div class="dyn-brick ${on ? 'on-loss' : ''}"></div>`;
+            }).join('');
+            const rightBricks = Array.from({length: HALF}, (_, i) => {
+              const on = (i + 1) <= gainOn;
+              const is1x1 = tickIdx !== null && i === tickIdx;
+              return `<div class="dyn-brick ${on ? 'on-gain' : ''} ${is1x1 ? 'is-1x1' : ''}" ${is1x1 ? `title="1x1: $${fmt(tb.target1x1)}"` : ''}></div>`;
+            }).join('');
+            const lbl1x1 = tickIdx !== null ? `<div class="dyn-bar-lbl1x1" style="left:${((tickIdx + 0.5) * 10).toFixed(1)}%">1x1</div>` : '';
             return `<div class="dyn-bar-wrap" title="${barTip}">
-            <div class="dyn-bar-top"><span>Entrada $${fmt(o.entrada)}</span><span>${inGainDyn ? 'Alvo' : 'Stop'} $${fmt(inGainDyn ? o.gain : o.loss)}</span></div>
-            <div style="position:relative">
-              ${tickDyn !== null && tickDyn > 4 && tickDyn < 96 ? `<div class="dyn-bar-lbl1x1" style="left:${((Math.min(19, Math.floor(tickDyn/5)) + 0.5) * 5).toFixed(1)}%">1x1</div>` : ''}
-              <div class="dyn-bricks">${Array.from({length:20},(_,i)=>{
-                const on = (i+1) <= Math.round(fillDyn/5);
-                const is1x1 = tickDyn !== null && i === Math.min(19, Math.floor(tickDyn/5));
-                return `<div class="dyn-brick ${on ? (inGainDyn ? 'on-gain' : 'on-loss') : ''} ${is1x1 ? 'is-1x1' : ''}" ${is1x1 ? `title="1x1: $${fmt(tb.target1x1)}"` : ''}></div>`;
-              }).join('')}</div>
+            <div class="dyn-bar-top"><span>Stop $${fmt(o.loss)}</span><span>Entrada $${fmt(o.entrada)}</span><span>Alvo $${fmt(o.gain)}</span></div>
+            <div style="display:flex;gap:2px;align-items:stretch">
+              <div class="dyn-bricks" style="flex:1">${leftBricks}</div>
+              <div style="width:3px;flex:0 0 3px;background:var(--muted);border-radius:2px"></div>
+              <div style="flex:1;position:relative">${lbl1x1}<div class="dyn-bricks">${rightBricks}</div></div>
             </div>
           </div>`;
           })()}
