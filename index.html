@@ -1649,7 +1649,7 @@
     .dyn-brick { flex: 1 1 0; height: 13px; border-radius: 2px; background: var(--surface-2, rgba(0,0,0,.06)); }
     .dyn-brick.on-gain { background: var(--green); }
     .dyn-brick.on-loss { background: var(--red); }
-    .dyn-brick.is-1x1 { box-shadow: inset 0 0 0 2px #fff; }
+    .dyn-brick.is-1x1 { background: var(--blue); }
 
     /* Lado direito do cabeçalho */
     .op-metrics-right {
@@ -4960,7 +4960,7 @@
             return `<div class="dyn-bar-wrap" title="${barTip}">
             <div class="dyn-bar-top"><span>Entrada $${fmt(o.entrada)}</span><span>${inGainDyn ? 'Alvo' : 'Stop'} $${fmt(inGainDyn ? o.gain : o.loss)}</span></div>
             <div style="position:relative">
-              ${tickDyn !== null && tickDyn > 4 && tickDyn < 96 ? `<div class="dyn-bar-lbl1x1" style="left:${tickDyn.toFixed(1)}%">1x1</div>` : ''}
+              ${tickDyn !== null && tickDyn > 4 && tickDyn < 96 ? `<div class="dyn-bar-lbl1x1" style="left:${((Math.min(19, Math.floor(tickDyn/5)) + 0.5) * 5).toFixed(1)}%">1x1</div>` : ''}
               <div class="dyn-bricks">${Array.from({length:20},(_,i)=>{
                 const on = (i+1) <= Math.round(fillDyn/5);
                 const is1x1 = tickDyn !== null && i === Math.min(19, Math.floor(tickDyn/5));
