@@ -1413,6 +1413,299 @@
       }
     }
   </style>
+<style id="tc-nova-interface">
+/* ============================================================
+   TRADE CONTROL — NOVA INTERFACE (camada visual)
+   Mesma lógica, mesmos dados, mesma paleta quente do tema claro.
+   ============================================================ */
+:root{
+  --tc-radius:20px;
+  --tc-shadow:0 10px 30px rgba(38,35,29,.08),0 2px 8px rgba(38,35,29,.05);
+  --tc-shadow-sm:0 4px 14px rgba(38,35,29,.07),0 1px 4px rgba(38,35,29,.05);
+}
+html{scroll-behavior:smooth}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,"Helvetica Neue",Arial,sans-serif;
+  background:
+    radial-gradient(900px 480px at 85% -120px,rgba(29,78,216,.07),transparent 60%),
+    radial-gradient(760px 420px at -180px 12%,rgba(181,71,8,.07),transparent 60%),
+    var(--bg);
+  background-attachment:fixed;
+  font-size:14px;
+  -webkit-font-smoothing:antialiased;
+}
+::selection{background:var(--blue-bg);color:var(--blue)}
+:focus-visible{outline:3px solid rgba(29,78,216,.35);outline-offset:2px;border-radius:8px}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:var(--border-light);border-radius:99px;border:2px solid var(--bg)}
+::-webkit-scrollbar-track{background:transparent}
+
+/* ---------- Layout / Sidebar ---------- */
+.app{grid-template-columns:268px minmax(0,1fr)}
+.sidebar{
+  margin:14px 0 14px 14px;height:calc(100vh - 28px);top:14px;
+  border:1px solid var(--border);border-radius:24px;
+  background:linear-gradient(180deg,var(--bg2),var(--card));
+  box-shadow:var(--tc-shadow);padding:20px 14px;
+}
+body.sidebar-collapsed .sidebar{margin-left:0}
+.logo{padding:4px 10px 18px}
+.logo-title{font-size:17px;letter-spacing:.2px;color:var(--text)}
+.logo span{font-size:11.5px;margin-top:4px}
+.nav-section{padding:16px 12px 6px}
+.nav-btn{padding:11px 12px;border-radius:14px;font-size:13.5px;min-height:44px}
+.nav-btn:hover{background:var(--card-hover);color:var(--text);transform:translateX(2px)}
+.nav-btn.active{
+  background:linear-gradient(90deg,var(--blue-bg),transparent);
+  color:var(--blue);border-color:transparent;font-weight:700;
+  box-shadow:inset 3px 0 0 var(--blue);
+}
+.nav-btn .nav-pill{padding:2px 8px;border-radius:99px}
+.extras-toggle{border-radius:14px;padding:11px 12px;min-height:44px}
+.main{padding:22px 26px 72px;max-width:1560px;width:100%;margin:0 auto}
+@media(min-width:769px){
+  .sticky-top-wrap{background:transparent;padding-top:0;margin-top:0}
+}
+
+/* ---------- Topbar / status ---------- */
+.topbar{
+  background:color-mix(in srgb,var(--card) 88%,transparent);
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+  border:1px solid var(--border);border-radius:20px;
+  padding:12px 16px;margin-bottom:14px;box-shadow:var(--tc-shadow-sm);
+  position:sticky;top:14px;z-index:60;
+}
+.topbar h1{font-size:22px;font-weight:800;letter-spacing:-.3px}
+.menu-toggle{border-radius:12px;padding:9px 12px;min-width:44px;min-height:44px;background:var(--bg2)}
+.indices-bar{
+  border-radius:18px;padding:11px 16px;margin-bottom:18px;
+  background:var(--card);box-shadow:var(--tc-shadow-sm);
+}
+.idx-chip{border-radius:99px;padding:6px 12px;background:var(--bg2)}
+.dot{width:9px;height:9px}
+
+/* ---------- Botões / filtros / campos ---------- */
+.btn{border-radius:12px;padding:9px 15px;min-height:40px;font-weight:650;box-shadow:0 1px 3px rgba(38,35,29,.06)}
+.btn:hover{transform:translateY(-1px)}
+.btn:active{transform:translateY(0)}
+.btn.sm{min-height:34px;padding:6px 11px;border-radius:10px}
+body.light-theme .btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+body.light-theme .btn.primary:hover{background:#1e40af;border-color:#1e40af;color:#fff;filter:none}
+body.light-theme .btn.success{background:var(--green);border-color:var(--green);color:#fff}
+body.light-theme .btn.success:hover{background:#0f5729;border-color:#0f5729;color:#fff;filter:none}
+body.light-theme .btn:hover{color:var(--blue)}
+body.light-theme .btn.danger:hover,body.light-theme .btn.auto-on:hover,body.light-theme .btn.cyan:hover{color:#fff}
+.pill{border-radius:99px;padding:8px 15px;min-height:38px;background:var(--card)}
+.pill.active{box-shadow:0 4px 12px rgba(29,78,216,.25)}
+input,select,textarea{border-radius:12px;padding:10px 13px;min-height:42px;background:var(--card)}
+input:focus,select:focus,textarea:focus{box-shadow:0 0 0 4px rgba(29,78,216,.14)}
+.search-box input,.search-box select{background:var(--card);border-radius:12px;min-height:42px}
+.badge{padding:4px 10px;border-radius:99px}
+
+/* ---------- Cards / KPIs / seções ---------- */
+.grid{gap:16px}
+.card{
+  border-radius:var(--tc-radius);padding:18px 20px;
+  box-shadow:var(--tc-shadow-sm);
+}
+.card::before{height:4px;background:linear-gradient(90deg,var(--accent,var(--blue)),transparent 85%)}
+.card .label{font-size:11px;letter-spacing:.8px}
+.card .value{font-size:27px;letter-spacing:-.6px}
+.card .sub{font-size:12.5px;line-height:1.5}
+.section{
+  margin-top:20px;background:color-mix(in srgb,var(--card) 55%,transparent);
+  border:1px solid var(--border);border-radius:24px;padding:18px;
+  box-shadow:var(--tc-shadow-sm);
+}
+.section-head{margin-bottom:14px}
+.section-title{font-size:13.5px;color:var(--text);letter-spacing:.5px;text-transform:none;font-weight:800}
+.mini-stat{padding:9px 0}
+.chart-box{height:230px}
+
+/* ---------- Faixa de decisão (nova) ---------- */
+.tc-decision{
+  margin-top:16px;border-radius:24px;padding:20px 22px;color:#faf8f2;
+  background:linear-gradient(125deg,#26231d 0%,#38322a 55%,#4a3a28 100%);
+  box-shadow:0 18px 40px rgba(38,35,29,.25);
+  display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap;
+}
+.tc-decision-eyebrow{font-size:11px;font-weight:800;letter-spacing:1.4px;text-transform:uppercase;color:#e8c98a}
+.tc-decision-title{font-size:21px;font-weight:800;letter-spacing:-.3px;margin-top:5px;line-height:1.25}
+.tc-decision-sub{font-size:13px;color:#d8d2c4;margin-top:5px;line-height:1.5}
+.tc-decision-actions{display:flex;gap:9px;flex-wrap:wrap}
+.tc-decision-actions button{
+  border:1px solid rgba(250,248,242,.28);background:rgba(250,248,242,.1);color:#faf8f2;
+  border-radius:99px;padding:10px 16px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;min-height:44px;
+  transition:background .15s,transform .15s;
+}
+.tc-decision-actions button:hover{background:rgba(250,248,242,.22);transform:translateY(-1px)}
+.tc-decision-actions button.tc-hot{background:#b54708;border-color:#b54708}
+.tc-decision-actions button.tc-hot:hover{background:#9a3d06}
+
+/* ---------- Tabelas (desktop: auditoria completa) ---------- */
+.table-wrap{border-radius:18px;box-shadow:none;background:var(--card)}
+th{background:var(--bg2);padding:12px;font-size:10.5px;letter-spacing:.7px}
+td{padding:11px 12px}
+tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--bg2) 45%,transparent)}
+tbody tr:hover td{background:var(--blue-bg)}
+.ticker-logo{width:27px;height:27px;border-radius:9px;padding:2px;margin-right:8px;box-shadow:0 1px 4px rgba(38,35,29,.12)}
+.tc-initials{
+  display:inline-flex;align-items:center;justify-content:center;vertical-align:middle;
+  width:27px;height:27px;border-radius:9px;margin-right:8px;flex-shrink:0;
+  background:var(--blue-bg);color:var(--blue);font-size:10.5px;font-weight:900;letter-spacing:.3px;
+  border:1px solid var(--border);
+}
+.viab-battery svg{width:22px;height:auto}
+.row-actions{gap:6px}
+.row-actions .btn.sm{min-height:36px;min-width:38px;justify-content:center}
+
+/* Grupos por urgência (Aguardando Entrada) */
+tr.tc-group-row td{
+  background:var(--bg3)!important;padding:0;border-bottom:1px solid var(--border);
+}
+.tc-group-btn{
+  display:flex;align-items:center;gap:10px;width:100%;text-align:left;
+  background:transparent;border:none;cursor:pointer;font:inherit;
+  padding:13px 16px;font-weight:800;font-size:13.5px;color:var(--text);min-height:48px;
+}
+.tc-group-btn .tc-group-count{
+  background:var(--card);border:1px solid var(--border);border-radius:99px;
+  padding:2px 10px;font-size:11.5px;color:var(--muted);
+}
+.tc-group-btn .tc-group-chev{margin-left:auto;color:var(--muted);transition:transform .2s;font-size:15px}
+.tc-group-btn[aria-expanded="true"] .tc-group-chev{transform:rotate(180deg)}
+tr.tc-group-hidden{display:none!important}
+tr.tc-urgent td:first-child{box-shadow:inset 4px 0 0 var(--orange)}
+tr.tc-blocked{opacity:.72}
+tr.tc-rank-1 td{background:linear-gradient(90deg,rgba(138,82,0,.13),transparent 55%)!important}
+tr.tc-rank-1 td:first-child{box-shadow:inset 4px 0 0 #b8860b}
+
+/* ---------- Alertas / loader / drop zone ---------- */
+.alert-banner{border-radius:20px;padding:16px 18px;border-left:5px solid var(--orange);box-shadow:var(--tc-shadow-sm)}
+.alert-item{border-radius:13px;padding:11px 14px}
+.cloud-loader,.drop-zone{border-radius:28px;box-shadow:var(--tc-shadow);padding:52px 36px}
+.cloud-loader h2{font-size:22px;letter-spacing:-.3px}
+
+/* ---------- Modais / toasts ---------- */
+.modal{border-radius:24px;box-shadow:0 30px 80px rgba(38,35,29,.35)}
+.modal-header{padding:18px 24px;position:sticky;top:0;background:var(--bg2);z-index:2;border-radius:24px 24px 0 0}
+.modal-header h3{font-size:17px;letter-spacing:-.2px}
+.modal-body{padding:22px 24px}
+.modal-footer{padding:16px 24px;position:sticky;bottom:0;border-radius:0 0 24px 24px}
+.modal-footer .btn{min-height:46px;padding:11px 20px}
+.calc-preview{border-radius:16px;padding:16px}
+.toast{border-radius:14px;padding:13px 17px;box-shadow:var(--tc-shadow)}
+
+/* ============================================================
+   CELULAR — experiência principal
+   ============================================================ */
+@media(max-width:960px){
+  .sidebar{margin:0;height:100dvh;top:0;border-radius:0 26px 26px 0}
+}
+@media(max-width:768px){
+  body{font-size:14.5px}
+  .main{padding:10px 10px calc(104px + env(safe-area-inset-bottom,0px))}
+  .topbar{top:8px;border-radius:18px;padding:10px 12px;margin-bottom:10px}
+  .topbar h1{font-size:19px}
+  .topbar .actions{
+    flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;
+    scrollbar-width:none;padding-bottom:2px;
+  }
+  .topbar .actions::-webkit-scrollbar{display:none}
+  .topbar .actions .btn{flex:0 0 auto;min-height:42px;padding:9px 13px;font-size:12.5px}
+  .indices-bar{border-radius:16px;padding:10px 12px;margin-bottom:12px}
+  .grid{gap:11px}
+  .card{border-radius:18px;padding:14px 15px}
+  .card .value{font-size:20px}
+  .tc-decision{border-radius:20px;padding:17px;margin-top:12px}
+  .tc-decision-title{font-size:18px}
+  .tc-decision-actions{width:100%}
+  .tc-decision-actions button{flex:1 1 auto;padding:10px 10px}
+  .section{border-radius:20px;padding:13px;margin-top:14px}
+  .section-head .actions{width:100%}
+  .section-head .actions .btn,.section-head .actions select{flex:1 1 auto;min-height:44px;justify-content:center}
+  .filter-bar{gap:10px}
+  .pills{scrollbar-width:none}
+  .pills::-webkit-scrollbar{display:none}
+  .pill{min-height:42px;padding:9px 15px}
+  .search-box{width:100%}
+  .search-box input,.search-box select{flex:1 1 140px;min-height:46px}
+  .search-box .btn{min-height:46px;flex:1 1 auto;justify-content:center}
+  .alert-banner{border-radius:18px;padding:14px}
+  .cloud-loader,.drop-zone{border-radius:24px;padding:38px 22px;margin:34px auto}
+
+  /* Todas as tabelas viram cartões legíveis, sem rolagem horizontal */
+  .table-wrap{overflow:visible}
+  .table-wrap.mobile-card-wrap tbody tr{
+    border-radius:18px;padding:14px 15px;margin-bottom:11px;
+    box-shadow:var(--tc-shadow-sm);gap:9px 14px;
+  }
+  .table-wrap.mobile-card-wrap tbody td{font-size:13.5px}
+  .table-wrap.mobile-card-wrap tbody td::before{font-size:10px}
+  .table-wrap.mobile-card-wrap td.tc-head{
+    grid-column:1/-1;order:-3;flex-direction:row;align-items:center;flex-wrap:wrap;gap:7px;
+    font-size:16px;padding-bottom:9px;margin-bottom:2px;
+    border-bottom:1px solid var(--row-border)!important;
+  }
+  .table-wrap.mobile-card-wrap td.tc-head::before{display:none}
+  .ticker-logo,.tc-initials{width:31px;height:31px;border-radius:10px;margin-right:4px}
+  .tc-initials{font-size:11.5px}
+
+  /* Linha compacta que expande ao tocar no ativo */
+  .tc-chevron{
+    margin-left:auto;flex:0 0 auto;width:40px;height:40px;border-radius:12px;
+    border:1px solid var(--border);background:var(--bg2);color:var(--muted);
+    font-size:16px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;
+    transition:transform .2s,background .15s;
+  }
+  tr.tc-open .tc-chevron{transform:rotate(180deg);background:var(--blue-bg);color:var(--blue)}
+  .table-wrap.mobile-card-wrap tr.tc-expandable:not(.tc-open) td:not(.tc-head):not(.tc-key){display:none}
+  .table-wrap.mobile-card-wrap tr.tc-expandable:not(.tc-open) td.tc-head{border-bottom:none!important;padding-bottom:2px}
+  .table-wrap.mobile-card-wrap .row-actions{justify-content:flex-start;gap:8px}
+  .table-wrap.mobile-card-wrap .row-actions .btn.sm{
+    min-height:44px;padding:9px 13px;font-size:14px;border-radius:12px;flex:1 1 auto;
+  }
+  .table-wrap.mobile-card-wrap .row-actions .btn.sm[data-tc-label]::after{
+    content:attr(data-tc-label);font-size:12px;font-weight:700;margin-left:5px;
+  }
+  tr.tc-group-row{display:block!important;padding:0!important;margin-bottom:11px;overflow:hidden}
+  tr.tc-group-row td{display:block!important;padding:0!important}
+  tr.tc-group-row td::before{display:none!important}
+  .tc-group-btn{padding:14px 15px;font-size:14px}
+
+  /* Navegação inferior flutuante, estilo app */
+  .mobile-bottom-nav{
+    left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));
+    border:1px solid var(--border);border-radius:24px;padding:7px 6px;
+    background:color-mix(in srgb,var(--card) 92%,transparent);
+    backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+    box-shadow:0 16px 40px rgba(38,35,29,.22);
+  }
+  .mbn-btn{min-height:52px;border-radius:17px;font-size:11px}
+  .mbn-btn .mbn-ico{font-size:19px}
+  .mbn-btn.active{box-shadow:inset 0 0 0 1px rgba(29,78,216,.25)}
+  .toast-wrap{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+  .modal-backdrop{padding:0;align-items:flex-end}
+  .modal{border-radius:26px 26px 0 0;max-height:94dvh}
+  .modal-header{border-radius:26px 26px 0 0;padding:16px 18px}
+  .modal-body{padding:16px 18px}
+  .modal-footer{border-radius:0;padding:14px 18px calc(14px + env(safe-area-inset-bottom,0px))}
+  .modal-footer .btn{min-height:50px}
+  input,select,textarea{min-height:48px}
+}
+@media(max-width:400px){
+  .card .value{font-size:18px}
+  .tc-decision-actions button{font-size:12px;padding:9px 7px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{transition:none!important;animation:none!important;scroll-behavior:auto!important}
+}
+.tc-chevron{display:none}
+tr.tc-group-row td{text-align:left}
+
+@media(max-width:768px){.table-wrap.mobile-card-wrap tbody td:last-child{grid-column:1/-1}}
+
+</style>
 </head>
 <body class="light-theme">
   <div class="app">
@@ -9774,5 +10067,343 @@
       initCloud();
     })();
   </script>
-  </body>
+  <script id="tc-nova-interface-js">
+/* ============================================================
+   TRADE CONTROL — camada de experiência da nova interface.
+   Não altera dados, state, backend nem funções existentes:
+   apenas reorganiza a apresentação (cartões expansíveis no
+   celular, grupos por urgência, faixa de decisão, logo com
+   fallback de iniciais e rótulos nas ações).
+   ============================================================ */
+(function () {
+  'use strict';
+
+  var EXPANDABLE = {
+    tblPainelReal:      { head: 0, keys: ['Direção', 'Preço Atual', 'Situação', 'Res. Parcial ($)'] },
+    tblPainelSetup:     { head: 0, keys: ['Direção', 'Preço Atual', 'Situação', 'Res. Parcial ($)'] },
+    tblPainelAguardando:{ head: 0, keys: ['Direção', 'Status Entrada', 'Dist. Entrada'] },
+    tblAguardandoFull:  { head: 0, keys: ['Direção', 'Status', 'Dist. Gatilho'] },
+    tblRadar:           { head: 2, keys: ['#', 'Score', 'Direção', 'Dist. Entrada'] },
+    tblOperacoes:       { head: 3, keys: ['Entrei?', 'Direção', 'Preço Atual', 'Status'] }
+  };
+  var GROUP_TABLES = { tblPainelAguardando: 'Dist. Entrada', tblAguardandoFull: 'Dist. Gatilho' };
+  var GROUPS = [
+    { id: 'hot',     label: '⚡ Prestes a disparar', hint: 'até 2% do gatilho', open: true },
+    { id: 'radar',   label: '👀 No radar',           hint: '2% a 6% do gatilho', open: true },
+    { id: 'far',     label: '🌙 Longe do gatilho',   hint: 'acima de 6%', open: false },
+    { id: 'blocked', label: '🔒 Bloqueadas',         hint: 'gap ou descartada', open: false }
+  ];
+  var ACTION_LABELS = [
+    [/editar/i, 'Editar'], [/excluir/i, 'Excluir'], [/ativar/i, 'Ativar'],
+    [/fechar/i, 'Fechar'], [/0x0/i, 'Stop 0x0'],
+    [/liberar a operação e ignorar o gap/i, 'Liberar gap'],
+    [/liberar a operação hoje/i, 'Liberar descartada'],
+    [/reativar/i, 'Reativar trava']
+  ];
+
+  var openRows = new Set();
+  var groupState = {}; // tableId:groupId -> bool
+  var enhancing = false;
+  var timer = null;
+
+  function txt(el) { return el ? (el.textContent || '').replace(/\s+/g, ' ').trim() : ''; }
+  function parsePct(s) {
+    var m = String(s || '').replace(/\./g, '').replace(',', '.').match(/-?\d+(\.\d+)?/);
+    return m ? parseFloat(m[0]) : null;
+  }
+  function headersOf(tbl) {
+    return Array.prototype.map.call(tbl.querySelectorAll('thead th'), function (th) { return txt(th); });
+  }
+  function dataRows(tbl) {
+    return Array.prototype.filter.call(tbl.querySelectorAll('tbody > tr'), function (tr) {
+      return !tr.classList.contains('tc-group-row') &&
+        !(tr.cells.length === 1 && tr.cells[0].classList.contains('empty-row'));
+    });
+  }
+
+  /* ---------- Logo com fallback de iniciais ---------- */
+  function ensureLogoFallback(cell) {
+    if (!cell) return;
+    var strong = cell.querySelector('strong');
+    if (!strong) return;
+    var ticker = txt(strong).toUpperCase();
+    if (!/^[A-Z][A-Z0-9.\-]{0,9}$/.test(ticker)) return;
+    var img = cell.querySelector('img.ticker-logo');
+    var visible = img && !img.classList.contains('is-hidden');
+    var initials = cell.querySelector('.tc-initials');
+    if (visible) { if (initials) initials.remove(); return; }
+    if (initials) return;
+    var span = document.createElement('span');
+    span.className = 'tc-initials';
+    span.setAttribute('aria-hidden', 'true');
+    span.textContent = ticker.replace(/[^A-Z0-9]/g, '').slice(0, 2);
+    cell.insertBefore(span, cell.firstChild);
+  }
+
+  /* ---------- Rótulos textuais nas ações (celular) ---------- */
+  function labelActions(scope) {
+    scope.querySelectorAll('.row-actions .btn').forEach(function (btn) {
+      if (btn.dataset.tcLabel) return;
+      var title = btn.getAttribute('title') || '';
+      for (var i = 0; i < ACTION_LABELS.length; i++) {
+        if (ACTION_LABELS[i][0].test(title)) { btn.dataset.tcLabel = ACTION_LABELS[i][1]; break; }
+      }
+    });
+  }
+
+  /* ---------- Cartões expansíveis ---------- */
+  function enhanceExpandable(tbl, cfg) {
+    var headers = headersOf(tbl);
+    dataRows(tbl).forEach(function (tr) {
+      var cells = tr.cells;
+      if (!cells[cfg.head]) return;
+      tr.classList.add('tc-expandable');
+      var head = cells[cfg.head];
+      head.classList.add('tc-head');
+      Array.prototype.forEach.call(cells, function (td, i) {
+        if (cfg.keys.indexOf(headers[i]) !== -1) td.classList.add('tc-key');
+      });
+      var key = tbl.id + '|' + txt(head).slice(0, 40);
+      tr.dataset.tcKey = key;
+      if (openRows.has(key)) tr.classList.add('tc-open');
+      if (!head.querySelector('.tc-chevron')) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'tc-chevron';
+        btn.textContent = '⌄';
+        btn.title = 'Mostrar / ocultar detalhes';
+        btn.setAttribute('aria-label', 'Mostrar ou ocultar detalhes da operação');
+        btn.setAttribute('aria-expanded', tr.classList.contains('tc-open') ? 'true' : 'false');
+        head.appendChild(btn);
+      }
+      ensureLogoFallback(head);
+    });
+  }
+
+  /* ---------- Grupos por urgência (Aguardando Entrada) ---------- */
+  function classify(tr, distIdx) {
+    var cell = distIdx >= 0 ? tr.cells[distIdx] : null;
+    var t = txt(cell);
+    if (/🚫|descartada|gap/i.test(t)) return 'blocked';
+    if (/⚡|entrada/i.test(t) && !/%/.test(t)) return 'hot';
+    var pct = parsePct(t);
+    if (pct === null) return 'far';
+    if (pct <= 2) return 'hot';
+    if (pct <= 6) return 'radar';
+    return 'far';
+  }
+
+  function enhanceGroups(tbl, distLabel) {
+    var headers = headersOf(tbl);
+    var distIdx = headers.indexOf(distLabel);
+    var rows = dataRows(tbl);
+    if (rows.length < 4) return;
+    var buckets = { hot: [], radar: [], far: [], blocked: [] };
+    rows.forEach(function (tr) {
+      var g = classify(tr, distIdx);
+      tr.dataset.tcGroup = g;
+      tr.classList.toggle('tc-urgent', g === 'hot');
+      tr.classList.toggle('tc-blocked', g === 'blocked');
+      buckets[g].push(tr);
+    });
+    var present = GROUPS.filter(function (g) { return buckets[g.id].length; });
+    if (present.length < 2) return;
+
+    var signature = rows.map(function (tr) { return tr.dataset.tcKey || txt(tr.cells[0]); }).join('~');
+    var tbody = tbl.querySelector('tbody');
+    if (tbody.dataset.tcSignature === signature && tbody.querySelector('.tc-group-row')) {
+      applyGroupVisibility(tbl);
+      return;
+    }
+    tbody.dataset.tcSignature = signature;
+    tbody.querySelectorAll('.tc-group-row').forEach(function (r) { r.remove(); });
+
+    present.forEach(function (g) {
+      var stateKey = tbl.id + ':' + g.id;
+      if (!(stateKey in groupState)) groupState[stateKey] = g.open;
+      var header = document.createElement('tr');
+      header.className = 'tc-group-row';
+      header.dataset.tcGroupHeader = g.id;
+      var td = document.createElement('td');
+      td.colSpan = Math.max(headers.length, 1);
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'tc-group-btn';
+      btn.dataset.tcGroupBtn = g.id;
+      btn.dataset.tcTable = tbl.id;
+      btn.setAttribute('aria-expanded', groupState[stateKey] ? 'true' : 'false');
+      btn.innerHTML = '<span></span><span class="tc-group-count"></span><span class="tc-group-chev">⌄</span>';
+      btn.children[0].textContent = g.label + ' · ' + g.hint;
+      btn.children[1].textContent = buckets[g.id].length;
+      td.appendChild(btn);
+      header.appendChild(td);
+      tbody.appendChild(header);
+      buckets[g.id].forEach(function (tr) { tbody.appendChild(tr); });
+    });
+    applyGroupVisibility(tbl);
+  }
+
+  function applyGroupVisibility(tbl) {
+    dataRows(tbl).forEach(function (tr) {
+      var g = tr.dataset.tcGroup;
+      if (!g) return;
+      var open = groupState[tbl.id + ':' + g];
+      tr.classList.toggle('tc-group-hidden', open === false);
+    });
+    tbl.querySelectorAll('[data-tc-group-btn]').forEach(function (btn) {
+      btn.setAttribute('aria-expanded', groupState[tbl.id + ':' + btn.dataset.tcGroupBtn] ? 'true' : 'false');
+    });
+  }
+
+  /* ---------- Faixa de decisão do Painel Panorâmico ---------- */
+  function countOf(id) {
+    var el = document.getElementById(id);
+    var n = el ? parseInt(txt(el), 10) : 0;
+    return isNaN(n) ? 0 : n;
+  }
+  function ensureDecision() {
+    var view = document.getElementById('view-painel');
+    var kpis = document.getElementById('painelKpis');
+    if (!view || !kpis) return;
+    var box = document.getElementById('tcDecision');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'tcDecision';
+      box.className = 'tc-decision';
+      box.innerHTML =
+        '<div><div class="tc-decision-eyebrow">Hoje no seu radar</div>' +
+        '<div class="tc-decision-title"></div><div class="tc-decision-sub"></div></div>' +
+        '<div class="tc-decision-actions">' +
+        '<button type="button" data-tc-go="radar">👀 Fique de Olho</button>' +
+        '<button type="button" data-tc-go="aguardando">⏳ Fila de entrada</button>' +
+        '<button type="button" data-tc-go="agenda">📆 Agenda &amp; balanços</button></div>';
+      kpis.insertAdjacentElement('afterend', box);
+    }
+    var real = countOf('countPainelReal');
+    var setup = countOf('countPainelSetup');
+    var pending = countOf('countPainelAguardando');
+    var blocked = countOf('countPainelAguardandoBlocked');
+    var radar = countOf('pillRadar');
+    var hot = 0;
+    var tbl = document.getElementById('tblPainelAguardando');
+    if (tbl) {
+      var distIdx = headersOf(tbl).indexOf('Dist. Entrada');
+      dataRows(tbl).forEach(function (tr) { if (classify(tr, distIdx) === 'hot') hot++; });
+    }
+    var banner = document.getElementById('alertBanner');
+    var alerts = (banner && banner.classList.contains('open'))
+      ? banner.querySelectorAll('.alert-item').length : 0;
+
+    var title, sub;
+    if (alerts > 0) {
+      title = '🔔 ' + alerts + (alerts === 1 ? ' alerta disparado' : ' alertas disparados');
+      sub = 'Confira o banner de alertas logo acima — entrada, 1x1, alvo ou stop.';
+    } else if (hot > 0) {
+      title = '⚡ ' + hot + (hot === 1 ? ' ordem prestes' : ' ordens prestes') + ' a disparar';
+      sub = radar + ' no Fique de Olho · ' + pending + ' aguardando entrada' +
+        (blocked ? ' · ' + blocked + ' bloqueada(s) pelas suas regras' : '') + '.';
+    } else if (real + setup > 0) {
+      title = '🟢 ' + real + ' na conta real · ' + setup + ' no simulador';
+      sub = 'Nenhuma urgência na fila agora. ' + pending + ' aguardando entrada · ' +
+        radar + ' no Fique de Olho.';
+    } else {
+      title = 'Tudo tranquilo por aqui';
+      sub = pending + ' aguardando entrada · ' + radar + ' no Fique de Olho.';
+    }
+    var titleEl = box.querySelector('.tc-decision-title');
+    var subEl = box.querySelector('.tc-decision-sub');
+    if (titleEl.textContent !== title) titleEl.textContent = title;
+    if (subEl.textContent !== sub) subEl.textContent = sub;
+    var hotBtn = box.querySelector('[data-tc-go="aguardando"]');
+    if (hotBtn) hotBtn.classList.toggle('tc-hot', hot > 0 || alerts > 0);
+  }
+
+  /* ---------- Aprimoramento geral ---------- */
+  function enhance() {
+    if (enhancing) return;
+    enhancing = true;
+    try {
+      document.querySelectorAll('.table-wrap > table').forEach(function (tbl) {
+        var wrap = tbl.closest('.table-wrap');
+        if (wrap) wrap.classList.add('mobile-card-wrap');
+        var headers = headersOf(tbl);
+        dataRows(tbl).forEach(function (tr) {
+          Array.prototype.forEach.call(tr.cells, function (td, i) {
+            if (headers[i] && !td.getAttribute('data-label')) td.setAttribute('data-label', headers[i]);
+          });
+          if (tr.cells[0] && !EXPANDABLE[tbl.id]) tr.cells[0].classList.add('tc-head');
+        });
+        labelActions(tbl);
+      });
+      Object.keys(EXPANDABLE).forEach(function (id) {
+        var tbl = document.getElementById(id);
+        if (tbl) enhanceExpandable(tbl, EXPANDABLE[id]);
+      });
+      Object.keys(GROUP_TABLES).forEach(function (id) {
+        var tbl = document.getElementById(id);
+        if (tbl) enhanceGroups(tbl, GROUP_TABLES[id]);
+      });
+      // Ranking do Fique de Olho: destaque para o 1º lugar
+      var radar = document.getElementById('tblRadar');
+      if (radar) dataRows(radar).forEach(function (tr, i) {
+        tr.classList.toggle('tc-rank-1', i === 0);
+      });
+      // Logos também nas tabelas de resumo/dados
+      ['tblDados', 'tblDashAtivos', 'tblSetupAtivos', 'tblNoticiasEarnings'].forEach(function (id) {
+        var tbl = document.getElementById(id);
+        if (tbl) dataRows(tbl).forEach(function (tr) { ensureLogoFallback(tr.cells[0]); });
+      });
+      ensureDecision();
+    } catch (e) { /* camada visual nunca pode quebrar o sistema */ }
+    enhancing = false;
+  }
+
+  function schedule() {
+    clearTimeout(timer);
+    timer = setTimeout(enhance, 70);
+  }
+
+  /* ---------- Interações ---------- */
+  document.addEventListener('click', function (ev) {
+    var goBtn = ev.target.closest('[data-tc-go]');
+    if (goBtn) {
+      var nav = document.querySelector('.nav-btn[data-view="' + goBtn.dataset.tcGo + '"]');
+      if (nav) nav.click();
+      return;
+    }
+    var groupBtn = ev.target.closest('[data-tc-group-btn]');
+    if (groupBtn) {
+      var key = groupBtn.dataset.tcTable + ':' + groupBtn.dataset.tcGroupBtn;
+      groupState[key] = !groupState[key];
+      var tbl = document.getElementById(groupBtn.dataset.tcTable);
+      if (tbl) applyGroupVisibility(tbl);
+      return;
+    }
+    var head = ev.target.closest('td.tc-head');
+    if (!head) return;
+    if (ev.target.closest('button:not(.tc-chevron), a, input, select, textarea, label')) return;
+    var tr = head.closest('tr.tc-expandable');
+    if (!tr) return;
+    // No desktop a tabela já mostra tudo; expandir é gesto do celular.
+    if (window.innerWidth > 768 && !ev.target.closest('.tc-chevron')) return;
+    var open = tr.classList.toggle('tc-open');
+    if (tr.dataset.tcKey) {
+      if (open) openRows.add(tr.dataset.tcKey); else openRows.delete(tr.dataset.tcKey);
+    }
+    var chev = head.querySelector('.tc-chevron');
+    if (chev) chev.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+
+  var observer = new MutationObserver(function () { if (!enhancing) schedule(); });
+  function start() {
+    enhance();
+    observer.observe(document.body, { childList: true, subtree: true });
+    setInterval(enhance, 4000); // logos que quebram depois, contadores
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+  else start();
+})();
+
+</script>
+</body>
 </html>
