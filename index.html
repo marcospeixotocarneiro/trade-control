@@ -1636,6 +1636,20 @@
     .trade-bar-labels .lbl-ent { transform: translateX(-50%); }
     .trade-bar-labels .lbl-1x1 { transform: translateX(-50%); color: var(--blue); font-weight: 700; }
     .trade-bar-labels .lbl-alvo { right: 0; }
+    .dyn-bar-wrap { flex: 1 1 auto; min-width: 180px; padding-top: 12px; }
+    .dyn-bar-top { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); margin-bottom: 3px; }
+    .dyn-bar-top b { font-weight: 700; }
+    .dyn-bar-track { position: relative; height: 12px; border-radius: 6px; background: var(--surface-2, rgba(0,0,0,.06)); }
+    .dyn-bar-fill { height: 100%; border-radius: 6px; }
+    .dyn-bar-fill.gain { background: var(--green); }
+    .dyn-bar-fill.loss { background: var(--red); }
+    .dyn-bar-tick1x1 { position: absolute; top: 0; width: 2px; height: 12px; background: #fff; opacity: .9; }
+    .dyn-bar-lbl1x1 { position: absolute; top: -12px; transform: translateX(-50%); font-size: 8.5px; letter-spacing: .5px; color: var(--muted); }
+    .dyn-bricks { display: flex; gap: 2px; }
+    .dyn-brick { flex: 1 1 0; height: 13px; border-radius: 2px; background: var(--surface-2, rgba(0,0,0,.06)); }
+    .dyn-brick.on-gain { background: var(--green); }
+    .dyn-brick.on-loss { background: var(--red); }
+    .dyn-brick.is-1x1 { box-shadow: inset 0 0 0 2px #fff; }
 
     /* Lado direito do cabeçalho */
     .op-metrics-right {
@@ -1814,6 +1828,11 @@
       .op-card-head .trade-bar-wrap {
         grid-column: 1 / -1;
         order: 3;
+      }
+      .op-card-head .dyn-bar-wrap {
+        grid-column: 1 / -1;
+        order: 3;
+        min-width: 0;
       }
       .op-card-head.pending-head {
         grid-template-columns: 1fr auto 20px;
@@ -4930,20 +4949,26 @@
             </div>
           </div>
 
-          <div class="trade-bar-wrap" title="${barTip}">
-            <div class="trade-bar-track">
-              <div class="trade-bar-fill ${tb.isProtected ? 'is-protected' : ''}"></div>
-              ${!tb.isProtected ? `<div class="trade-bar-tick" style="left:${tb.entTickPct}%" title="Entrada: $${fmt(o.entrada)}"></div>` : ''}
-              ${tb.t1x1Pct !== null ? `<div class="trade-bar-tick t-1x1" style="left:${tb.t1x1Pct.toFixed(1)}%" title="1x1: $${fmt(tb.target1x1)}"></div>` : ''}
-              ${tb.showDot ? `<div class="trade-bar-dot ${dotCls}" style="left:${tb.posPct.toFixed(1)}%"></div>` : ''}
+          ${(() => {
+            const isBuyDyn = o.tipoU === 'COMPRA';
+            const movedDyn = (o.precoAtual !== null && o.entrada !== null) ? (isBuyDyn ? (o.precoAtual - o.entrada) : (o.entrada - o.precoAtual)) : 0;
+            const inGainDyn = movedDyn >= 0;
+            const spanDyn = inGainDyn ? Math.abs((o.gain ?? o.entrada) - o.entrada) : Math.abs(o.entrada - (o.loss ?? o.entrada));
+            const fillDyn = spanDyn > 0 ? Math.max(0, Math.min(100, Math.abs(movedDyn) / spanDyn * 100)) : 0;
+            const distIniDyn = (o.stopIni !== null && o.entrada !== null) ? Math.abs(o.entrada - o.stopIni) : null;
+            const tickDyn = (inGainDyn && distIniDyn !== null && spanDyn > 0) ? Math.min(100, distIniDyn / spanDyn * 100) : null;
+            return `<div class="dyn-bar-wrap" title="${barTip}">
+            <div class="dyn-bar-top"><span>Entrada $${fmt(o.entrada)}</span><span>${inGainDyn ? 'Alvo' : 'Stop'} $${fmt(inGainDyn ? o.gain : o.loss)}</span></div>
+            <div style="position:relative">
+              ${tickDyn !== null && tickDyn > 4 && tickDyn < 96 ? `<div class="dyn-bar-lbl1x1" style="left:${tickDyn.toFixed(1)}%">1x1</div>` : ''}
+              <div class="dyn-bricks">${Array.from({length:20},(_,i)=>{
+                const on = (i+1) <= Math.round(fillDyn/5);
+                const is1x1 = tickDyn !== null && i === Math.min(19, Math.floor(tickDyn/5));
+                return `<div class="dyn-brick ${on ? (inGainDyn ? 'on-gain' : 'on-loss') : ''} ${is1x1 ? 'is-1x1' : ''}" ${is1x1 ? `title="1x1: $${fmt(tb.target1x1)}"` : ''}></div>`;
+              }).join('')}</div>
             </div>
-            <div class="trade-bar-labels">
-              <span class="lbl-stop">${stopLabelBar}</span>
-              ${!tb.isProtected ? `<span class="lbl-ent" style="left:${tb.entTickPct}%">Entrada</span>` : ''}
-              ${tb.t1x1Pct !== null ? `<span class="lbl-1x1" style="left:${tb.t1x1Pct.toFixed(1)}%">1x1</span>` : ''}
-              <span class="lbl-alvo">Alvo</span>
-            </div>
-          </div>
+          </div>`;
+          })()}
 
           <div class="op-metrics-right">
             <div class="op-pnl-row">
