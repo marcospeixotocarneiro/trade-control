@@ -10405,5 +10405,216 @@ tr.tc-group-row td{text-align:left}
 })();
 
 </script>
+<style id="tc-correcao-v2">
+/* ===== Correção v2: celular em tela cheia, sem rolagem desnecessária ===== */
+html,body{overflow-x:hidden!important;max-width:100%}
+@media(max-width:960px){
+  .app{grid-template-columns:1fr!important;display:block!important}
+  .main{width:100%!important;max-width:100%!important;margin:0!important}
+  .sidebar{margin:0!important}
+}
+@media(max-width:768px){
+  .main{padding:10px 10px calc(104px + env(safe-area-inset-bottom,0px))!important}
+  .section,.card,.table-wrap,.indices-bar,.topbar{max-width:100%!important;overflow:visible!important}
+  .table-wrap{overflow-x:visible!important}
+  table{width:100%!important;max-width:100%!important}
+  .topbar .actions{flex-wrap:wrap!important;overflow:visible!important}
+  .pills{flex-wrap:wrap!important;overflow:visible!important}
+  .indices-bar{display:flex;flex-wrap:wrap;gap:7px}
+  .grid{grid-template-columns:1fr 1fr!important}
+  .grid .card{min-width:0}
+  .section-head{flex-wrap:wrap}
+  .alert-list{max-height:none!important;overflow:visible!important}
+  .modal-body{overflow-x:hidden!important}
+  img{max-width:100%}
+}
+/* ===== Barra de preço: stop — entrada — preço atual — alvo ===== */
+.tc-pricebar{flex:1 1 100%;order:99;margin-top:9px;min-width:150px}
+.tc-pb-track{position:relative;height:8px;border-radius:99px;background:linear-gradient(90deg,var(--red-bg),var(--bg3) 30%,var(--bg3) 70%,var(--green-bg));border:1px solid var(--border)}
+.tc-pb-fill{position:absolute;top:0;bottom:0;border-radius:99px;background:linear-gradient(90deg,rgba(180,35,24,.45),rgba(29,78,216,.45),rgba(20,108,53,.55))}
+.tc-pb-tick{position:absolute;top:-4px;width:3px;height:14px;border-radius:2px;transform:translateX(-50%)}
+.tc-pb-tick.stop{background:var(--red)}
+.tc-pb-tick.entry{background:var(--blue)}
+.tc-pb-tick.target{background:var(--green)}
+.tc-pb-dot{position:absolute;top:50%;width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid var(--blue);box-shadow:0 2px 7px rgba(38,35,29,.3);transform:translate(-50%,-50%);z-index:2}
+.tc-pb-labels{display:flex;justify-content:space-between;gap:6px;margin-top:6px;font-size:10.5px;color:var(--muted);font-weight:650}
+.tc-pb-labels b{color:var(--text)}
+/* ===== Barra de distância até o gatilho (aguardando / radar) ===== */
+.tc-distbar{flex:1 1 100%;order:99;margin-top:9px;min-width:150px}
+.tc-db-track{position:relative;height:8px;border-radius:99px;background:var(--bg3);border:1px solid var(--border)}
+.tc-db-fill{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:linear-gradient(90deg,var(--blue),var(--orange))}
+.tc-db-tick{position:absolute;right:-1px;top:-5px;width:3px;height:16px;border-radius:2px;background:var(--text)}
+.tc-db-labels{display:flex;justify-content:space-between;gap:6px;margin-top:6px;font-size:10.5px;color:var(--muted);font-weight:650}
+.tc-db-labels b{color:var(--orange)}
+@media(min-width:769px){
+  .tc-pricebar,.tc-distbar{min-width:170px;max-width:230px}
+  td.tc-head{display:block}
+}
+</style>
+<script>
+/* Correção v2 — barras de preço e de distância (só apresentação) */
+(function(){
+  'use strict';
+  function txt(el){return el?(el.textContent||'').replace(/\s+/g,' ').trim():'';}
+  function num(s){
+    var m=String(s||'').replace(/[^\d.,-]/g,'').match(/-?\d[\d.,]*/);
+    if(!m)return null;
+    var v=m[0].replace(/\./g,'').replace(',','.');
+    var n=parseFloat(v);return isNaN(n)?null:n;
+  }
+  function headers(tbl){return Array.prototype.map.call(tbl.querySelectorAll('thead th'),function(th){return txt(th);});}
+  function rows(tbl){return Array.prototype.filter.call(tbl.querySelectorAll('tbody > tr'),function(tr){
+    return !tr.classList.contains('tc-group-row')&&!(tr.cells.length===1&&tr.cells[0].classList.contains('empty-row'));});}
+  function cellBy(tr,hs,names){
+    for(var i=0;i<names.length;i++){var idx=hs.indexOf(names[i]);if(idx>=0&&tr.cells[idx])return tr.cells[idx];}
+    return null;
+  }
+  function pct(v,min,max){return Math.max(0,Math.min(100,((v-min)/(max-min))*100));}
+  function fmt(v){return v.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});}
+
+  function priceBar(tr,hs,headIdx){
+    var price=num(txt(cellBy(tr,hs,['Preço Atual'])));
+    var entry=num(txt(cellBy(tr,hs,['Entrada'])));
+    var stop=num(txt(cellBy(tr,hs,['Stop (Loss)','Loss'])));
+    var target=num(txt(cellBy(tr,hs,['Alvo (Gain)','Gain'])));
+    var head=tr.cells[headIdx];if(!head)return;
+    if(price===null||entry===null||stop===null||target===null||stop===target)return;
+    var vals=[price,entry,stop,target];
+    var min=Math.min.apply(null,vals),max=Math.max.apply(null,vals);
+    var pad=(max-min)*0.06||1;min-=pad;max+=pad;
+    var sig=[price,entry,stop,target].join('|');
+    var bar=head.querySelector('.tc-pricebar');
+    if(bar&&bar.dataset.sig===sig)return;
+    if(!bar){bar=document.createElement('div');bar.className='tc-pricebar';head.appendChild(bar);}
+    bar.dataset.sig=sig;
+    var pStop=pct(stop,min,max),pEntry=pct(entry,min,max),pTarget=pct(target,min,max),pPrice=pct(price,min,max);
+    var lo=Math.min(pStop,pTarget),hi=Math.max(pStop,pTarget);
+    bar.innerHTML=
+      '<div class="tc-pb-track">'+
+        '<div class="tc-pb-fill" style="left:'+lo+'%;width:'+(hi-lo)+'%"></div>'+
+        '<div class="tc-pb-tick stop" style="left:'+pStop+'%"></div>'+
+        '<div class="tc-pb-tick entry" style="left:'+pEntry+'%"></div>'+
+        '<div class="tc-pb-tick target" style="left:'+pTarget+'%"></div>'+
+        '<div class="tc-pb-dot" style="left:'+pPrice+'%"></div>'+
+      '</div>'+
+      '<div class="tc-pb-labels"><span>Stop <b>'+fmt(stop)+'</b></span>'+
+      '<span>Entrada <b>'+fmt(entry)+'</b></span>'+
+      '<span>Atual <b>'+fmt(price)+'</b></span>'+
+      '<span>Alvo <b>'+fmt(target)+'</b></span></div>';
+    bar.title='Stop '+fmt(stop)+' · Entrada '+fmt(entry)+' · Preço atual '+fmt(price)+' · Alvo '+fmt(target);
+  }
+
+  function distBar(tr,hs,headIdx){
+    var head=tr.cells[headIdx];if(!head)return;
+    var distCell=cellBy(tr,hs,['Dist. Entrada','Dist. Gatilho']);
+    var t=txt(distCell);
+    var price=num(txt(cellBy(tr,hs,['Preço Atual'])));
+    var entry=num(txt(cellBy(tr,hs,['Entrada'])));
+    var blocked=/🚫|descartada|gap/i.test(t);
+    var trigger=/⚡/.test(t);
+    var dist=trigger?0:num(t);
+    if(dist===null&&price!==null&&entry){dist=Math.abs((entry-price)/entry)*100;}
+    if(dist===null)return;
+    var fill=trigger?100:Math.max(4,Math.min(100,100-dist*7));
+    var sig=t+'|'+price+'|'+entry;
+    var bar=head.querySelector('.tc-distbar');
+    if(bar&&bar.dataset.sig===sig)return;
+    if(!bar){bar=document.createElement('div');bar.className='tc-distbar';head.appendChild(bar);}
+    bar.dataset.sig=sig;
+    var label=blocked?'🔒 bloqueada':(trigger?'⚡ no gatilho':'a <b>'+dist.toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+'%</b> do gatilho');
+    bar.innerHTML=
+      '<div class="tc-db-track"><div class="tc-db-fill" style="width:'+fill+'%'+(blocked?';background:var(--red)':'')+'"></div><div class="tc-db-tick"></div></div>'+
+      '<div class="tc-db-labels"><span>'+(price!==null?'Atual <b>'+fmt(price)+'</b>':'')+'</span><span>'+label+'</span><span>'+(entry!==null?'Entrada <b>'+fmt(entry)+'</b>':'')+'</span></div>';
+  }
+
+  function enhance(){
+    try{
+      [['tblPainelReal',0],['tblPainelSetup',0],['tblOperacoes',3]].forEach(function(cfg){
+        var tbl=document.getElementById(cfg[0]);if(!tbl)return;
+        var hs=headers(tbl);
+        rows(tbl).forEach(function(tr){priceBar(tr,hs,cfg[1]);});
+      });
+      [['tblPainelAguardando',0],['tblAguardandoFull',0],['tblRadar',2]].forEach(function(cfg){
+        var tbl=document.getElementById(cfg[0]);if(!tbl)return;
+        var hs=headers(tbl);
+        rows(tbl).forEach(function(tr){distBar(tr,hs,cfg[1]);});
+      });
+    }catch(e){/* apresentação nunca quebra o sistema */}
+  }
+  var timer=null;
+  function schedule(){clearTimeout(timer);timer=setTimeout(enhance,90);}
+  var obs=new MutationObserver(schedule);
+  function start(){enhance();obs.observe(document.body,{childList:true,subtree:true});setInterval(enhance,4000);}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+})();
+</script>
+
+<style id="tc-correcao-v3">
+/* Fique de Olho: score aberto nas três componentes */
+.tc-scorebreak{flex:1 1 100%;order:100;margin-top:10px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tc-sb{font-size:10.5px;color:var(--muted);font-weight:650;line-height:1.35}
+.tc-sb .tc-sb-track{display:block;height:6px;background:var(--bg3);border-radius:99px;margin:5px 0 4px;overflow:hidden}
+.tc-sb .tc-sb-fill{display:block;height:100%;border-radius:99px}
+.tc-sb b{color:var(--text);font-size:11px}
+@media(max-width:768px){.tc-scorebreak{gap:8px}}
+@media(max-width:768px){
+  .table-wrap.mobile-card-wrap td.tc-head{justify-content:flex-start!important;text-align:left!important}
+  .tc-chevron{display:inline-flex!important;margin-left:auto}
+}
+
+</style>
+<script>
+/* Correção v3 — Fique de Olho: decomposição do score (40/35/25), mesma fórmula do sistema */
+(function(){
+  'use strict';
+  function txt(el){return el?(el.textContent||'').replace(/\s+/g,' ').trim():'';}
+  function num(s){var m=String(s||'').replace(/[^\d.,-]/g,'').match(/-?\d[\d.,]*/);if(!m)return null;
+    var n=parseFloat(m[0].replace(/\./g,'').replace(',','.'));return isNaN(n)?null:n;}
+  function enhance(){
+    try{
+      var tbl=document.getElementById('tblRadar');if(!tbl)return;
+      var hs=Array.prototype.map.call(tbl.querySelectorAll('thead th'),function(th){return txt(th);});
+      var iSobra=hs.indexOf('Sobra Volat.'),iStop=hs.indexOf('Stop (%)'),iDist=hs.indexOf('Dist. Entrada');
+      Array.prototype.forEach.call(tbl.querySelectorAll('tbody > tr'),function(tr){
+        if(tr.cells.length<5)return;
+        var head=tr.cells[2];if(!head||head.querySelector('.tc-scorebreak'))return;
+        var sobra=num(txt(tr.cells[iSobra]));       // % acima do necessário
+        var stopPct=num(txt(tr.cells[iStop]));      // em %
+        var distTxt=txt(tr.cells[iDist]);
+        var dist=/⚡/.test(distTxt)?0:num(distTxt);  // em %
+        if(sobra===null||stopPct===null||dist===null)return;
+        var folga=1+sobra/100;
+        var ptsVol=folga>=1.5?40:25+Math.max(0,(folga-1)/0.5)*15;
+        var sp=stopPct/100,ptsStop=0;
+        if(sp<=0.05)ptsStop=35;
+        else if(sp<=0.07)ptsStop=17+((0.07-sp)/0.02)*18;
+        else if(sp<=0.10)ptsStop=((0.10-sp)/0.03)*17;
+        var d=dist/100,ptsDist=0;
+        if(d<=0.01)ptsDist=25;
+        else if(d<=0.03)ptsDist=13+((0.03-d)/0.02)*12;
+        else if(d<=0.06)ptsDist=4+((0.06-d)/0.03)*9;
+        else ptsDist=Math.max(0,4-((d-0.06)/0.04)*4);
+        function sb(label,pts,max,color){
+          return '<span class="tc-sb">'+label+
+            '<span class="tc-sb-track"><span class="tc-sb-fill" style="width:'+Math.round(pts/max*100)+'%;background:'+color+'"></span></span>'+
+            '<b>'+Math.round(pts)+'/'+max+'</b></span>';
+        }
+        var div=document.createElement('div');
+        div.className='tc-scorebreak';
+        div.innerHTML=sb('Folga de volatilidade',ptsVol,40,'var(--green)')+
+                      sb('Stop curto',ptsStop,35,'var(--blue)')+
+                      sb('Proximidade',ptsDist,25,'var(--orange)');
+        head.appendChild(div);
+      });
+    }catch(e){/* apresentação nunca quebra o sistema */}
+  }
+  var timer=null;
+  function schedule(){clearTimeout(timer);timer=setTimeout(enhance,120);}
+  var obs=new MutationObserver(schedule);
+  function start(){enhance();obs.observe(document.body,{childList:true,subtree:true});setInterval(enhance,4000);}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+})();
+</script>
+
 </body>
 </html>
