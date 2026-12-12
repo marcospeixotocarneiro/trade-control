@@ -4960,15 +4960,22 @@
             const lossOn = movedDyn < 0 && spanLossDyn > 0 ? Math.round(Math.min(1, Math.abs(movedDyn) / spanLossDyn) * HALF) : 0;
             const distIniDyn = (o.stopIni !== null && o.entrada !== null) ? Math.abs(o.entrada - o.stopIni) : null;
             const tickIdx = (distIniDyn !== null && spanGainDyn > 0) ? Math.min(HALF - 1, Math.floor(Math.min(1, distIniDyn / spanGainDyn) * HALF)) : null;
+            const gainPctDyn = (movedDyn > 0 && spanGainDyn > 0) ? Math.min(100, movedDyn / spanGainDyn * 100) : 0;
+            const lossPctDyn = (movedDyn < 0 && spanLossDyn > 0) ? Math.min(100, Math.abs(movedDyn) / spanLossDyn * 100) : 0;
             const leftBricks = Array.from({length: HALF}, (_, i) => {
               const fromCenter = HALF - i; // 1 = encostado na entrada
               const on = fromCenter <= lossOn;
-              return `<div class="dyn-brick ${on ? 'on-loss' : ''}"></div>`;
+              const partial = !on && fromCenter === lossOn + 1 && lossPctDyn > 0 ? (lossPctDyn - lossOn * 10) * 10 : 0;
+              const style = partial > 0 ? ` style="background:linear-gradient(to left, var(--red) ${partial.toFixed(0)}%, var(--surface-2, rgba(0,0,0,.06)) ${partial.toFixed(0)}%)"` : '';
+              return `<div class="dyn-brick ${on ? 'on-loss' : ''}"${style}></div>`;
             }).join('');
             const rightBricks = Array.from({length: HALF}, (_, i) => {
               const on = (i + 1) <= gainOn;
               const is1x1 = tickIdx !== null && i === tickIdx;
-              return `<div class="dyn-brick ${on ? 'on-gain' : ''} ${is1x1 ? 'is-1x1' : ''}" ${is1x1 ? `title="1x1: $${fmt(tb.target1x1)}"` : ''}></div>`;
+              const partial = !on && i === gainOn && gainPctDyn > 0 ? (gainPctDyn - gainOn * 10) * 10 : 0;
+              const col = is1x1 ? 'var(--blue)' : 'var(--green)';
+              const style = partial > 0 ? ` style="background:linear-gradient(to right, ${col} ${partial.toFixed(0)}%, var(--surface-2, rgba(0,0,0,.06)) ${partial.toFixed(0)}%)"` : '';
+              return `<div class="dyn-brick ${on ? 'on-gain' : ''} ${is1x1 ? 'is-1x1' : ''}"${style} ${is1x1 ? `title="1x1: $${fmt(tb.target1x1)}"` : ''}></div>`;
             }).join('');
             const lbl1x1 = tickIdx !== null ? `<div class="dyn-bar-lbl1x1" style="left:${((tickIdx + 0.5) * 10).toFixed(1)}%">1x1</div>` : '';
             const arrowGain = (movedDyn > 0 && spanGainDyn > 0) ? `<div class="dyn-arrow" style="left:${Math.min(100, movedDyn / spanGainDyn * 100).toFixed(1)}%">▼</div>` : '';
