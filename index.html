@@ -4639,6 +4639,30 @@
     // =========================================================================
     // RENDER ENGINE
     // =========================================================================
+
+    let lastRenderCtx = null;
+    const viewDirty = { painel: true, radar: true, aguardando: true, agenda: true, dashboard: true, setup: true, comparativo: true, operacoes: true, financeiro: true, dados: true };
+
+    function renderView(viewName) {
+      if (!lastRenderCtx) return;
+      const { enriched, realM, setupM, pendingOps } = lastRenderCtx;
+      switch (viewName) {
+        case 'painel': renderPainel(enriched, realM, pendingOps); break;
+        case 'radar': renderRadar(pendingOps); break;
+        case 'aguardando': renderAguardando(pendingOps, realM); break;
+        case 'agenda': renderAgendaEBalancos(enriched); break;
+        case 'dashboard': renderDashboard(realM, 'dash', true); break;
+        case 'setup': renderDashboard(setupM, 'setup', false); break;
+        case 'comparativo': renderComparativo(enriched, realM, setupM); break;
+        case 'operacoes': renderOperacoes(enriched); break;
+        case 'financeiro': renderFinanceiro(realM); break;
+        case 'dados': renderDados(); break;
+        default: return;
+      }
+      if (viewName === 'operacoes' || viewName === 'agenda') applyMobileTableLabels();
+      viewDirty[viewName] = false;
+    }
+
     function renderAll() {
       const enriched = state.ops.map(enrichOp);
       const realM = computeMetrics(enriched, true);
@@ -4661,19 +4685,14 @@
       lastUpdEl.title = state.lastUpdate ? `Última sincronização: ${state.lastUpdate}` : '';
 
       renderIndices();
-      renderPainel(enriched, realM, pendingOps);
-      renderDashboard(realM, 'dash', true);
-      renderDashboard(setupM, 'setup', false);
-      renderAguardando(pendingOps, realM);
-      renderRadar(pendingOps);
-      renderOperacoes(enriched);
-      renderFinanceiro(realM);
-      renderComparativo(enriched, realM, setupM);
-      renderDados();
-      renderAgendaEBalancos(enriched);
+      const pillRadarEl = $('#pillRadar');
+      if (pillRadarEl) pillRadarEl.textContent = computeRadar(pendingOps).qualified.length;
+      updateAgendaHeader(computeAgendaData(enriched));
       refreshTickersDatalist();
       evaluateAlerts(enriched);
-      applyMobileTableLabels();
+      lastRenderCtx = { enriched, realM, setupM, pendingOps };
+      Object.keys(viewDirty).forEach(k => { viewDirty[k] = true; });
+      renderView(currentView);
       syncMobileBadges();
     }
 
@@ -5582,7 +5601,7 @@
       return `<span title="Entrada oriunda do Fique de Olho" style="margin-left:4px;font-size:13px;line-height:1;cursor:help">👀</span>`;
     }
 
-    function renderRadar(pendingOps) {
+    function computeRadar(pendingOps) {
       let exclGap = 0, exclRed = 0, exclYellow = 0, exclNoAtr = 0, exclEarn = 0, exclScore = 0;
       const qualified = [];
 
@@ -5608,6 +5627,11 @@
       });
 
       qualified.forEach((o, i) => { o._radarRank = i + 1; });
+      return { qualified, exclGap, exclRed, exclYellow, exclNoAtr, exclEarn, exclScore };
+    }
+
+    function renderRadar(pendingOps) {
+      const { qualified, exclGap, exclRed, exclYellow, exclNoAtr, exclEarn, exclScore } = computeRadar(pendingOps);
 
       const pillRadar = $('#pillRadar');
       if (pillRadar) pillRadar.textContent = qualified.length;
@@ -7592,6 +7616,7 @@
       $$('.view').forEach(v => v.classList.remove('active'));
       $('#view-' + currentView)?.classList.add('active');
       $('#pageTitle').textContent = viewTitles[currentView];
+      if (viewDirty[currentView]) renderView(currentView);
       setMobileSidebarOpen(false);
       if (window.innerWidth <= 768) window.scrollTo({ top: 0, behavior: 'smooth' });
       if (currentView === 'aguardando' || currentView === 'painel' || currentView === 'radar') {
@@ -8877,7 +8902,7 @@
       return translated + suffixStr;
     }
 
-    function renderAgendaEBalancos(enriched) {
+    function computeAgendaData(enriched) {
       const monitored = getMonitoredAssetsMap(enriched);
       const tickers = Object.keys(monitored).sort();
 
@@ -8928,6 +8953,11 @@
           return (a._mins ?? 9999) - (b._mins ?? 9999);
         });
 
+      return { monitored, tickers, earningsRows, allEvents, nowBRT };
+    }
+
+    function updateAgendaHeader(agendaData) {
+      const { tickers, earningsRows, allEvents, nowBRT } = agendaData;
       const nextNewsEl = $('#nextNewsBadge');
       if (nextNewsEl) {
         const todayTimedEvents = allEvents.filter(e => e._dayKey === 'today' && e._mins !== null && e._mins >= nowBRT.mins);
@@ -8979,6 +9009,18 @@
           topBadge.style.display = 'none';
         }
       }
+    }
+
+    function renderAgendaEBalancos(enriched) {
+      const agendaData = computeAgendaData(enriched);
+      const { monitored, tickers, earningsRows, allEvents, nowBRT } = agendaData;
+      updateAgendaHeader(agendaData);
+      const hojeCount = allEvents.filter(e => e._dayKey === 'today').length;
+      const amanhaCount = allEvents.filter(e => e._dayKey === 'tomorrow').length;
+      const usCount = allEvents.filter(e => e.country === 'US').length;
+      const brCount = allEvents.filter(e => e.country === 'BR').length;
+      const lastTime = agendaCache.fetchedAt || noticiasCache.fetchedAt;
+      const shortAgendaTime = lastTime ? fmtHHMM(lastTime) : '';
       const btnKey = $('#btnOpenFinnhubKey');
       if (btnKey) {
         const hasKey = Boolean((state.finnhubKey || ($('#finnhubKeyInput')?.value || '').trim()));
