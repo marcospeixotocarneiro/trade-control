@@ -5142,6 +5142,8 @@
               ? `<span class="muted" style="font-size:12px">a <strong>${fmtPct(o.distEntrada, 1)}</strong> da entrada</span>`
               : '<span class="muted" style="font-size:12px">Sem cotação</span>')));
       const riscoCap = (capRef !== null && capRef > 0 && o.riscoTotal !== null) ? (-Math.abs(o.riscoTotal) / capRef) : null;
+      const refMargPrice = (o.entrada !== null && o.entrada > 0) ? o.entrada : o.precoAtual;
+      const margemVal = calcRequiredMargin(o.ativo, refMargPrice, o.qtd);
 
       return `<div class="op-card ${isExpanded ? 'is-open' : ''} ${isBlocked ? 'is-blocked' : ''}" id="opcard-${cardKey}">
         <div class="op-card-head pending-head" onclick="toggleOpCard('${cardKey}')">
@@ -5191,6 +5193,7 @@
               <div class="detail-box-line"><span>Risco Total</span><strong class="negative">${o.riscoTotal !== null ? fmtUSD(-Math.abs(o.riscoTotal)) : '—'}</strong></div>
               <div class="detail-box-line"><span>Lucro Potencial</span><strong class="positive">${o.lucroPotencial ? fmtUSD(o.lucroPotencial, true) : '—'}</strong></div>
               <div class="detail-box-line"><span>Quantidade</span><strong>${fmt(o.qtd)}</strong></div>
+              <div class="detail-box-line"><span>Margem Exigida</span><strong>${margemVal !== null ? fmtUSD(margemVal) : '—'}</strong></div>
               ${riscoCap !== null ? `<div class="detail-box-line"><span>Risco / Capital</span><strong>${fmtPct(riscoCap)}</strong></div>` : ''}
             </div>
           </div>
@@ -5750,6 +5753,8 @@
           ? '<span class="positive"><strong>⚡ No gatilho</strong></span>'
           : (typeof o.distEntrada === 'number' ? `a <strong>${fmtPct(o.distEntrada, 1)}</strong> da entrada` : 'aguardando cotação');
         const riscoHeadStr = o.riscoTotal !== null ? ` • risco ${fmtUSD(Math.abs(o.riscoTotal))}` : '';
+        const refMargPrice = (o.entrada !== null && o.entrada > 0) ? o.entrada : o.precoAtual;
+        const margemVal = calcRequiredMargin(o.ativo, refMargPrice, o.qtd);
 
         return `<div class="op-card is-radar-top ${isExpanded ? 'is-open' : ''}" id="opcard-${cardKey}">
           <div class="op-card-head radar-head" onclick="toggleOpCard('${cardKey}')">
@@ -5807,6 +5812,7 @@
                 <div class="detail-box-line"><span>Risco Total</span><strong class="negative">${o.riscoTotal !== null ? fmtUSD(-Math.abs(o.riscoTotal)) : '—'}</strong></div>
                 <div class="detail-box-line"><span>Lucro Potencial</span><strong class="positive">${o.lucroPotencial ? fmtUSD(o.lucroPotencial, true) : '—'}</strong></div>
                 <div class="detail-box-line"><span>Quantidade</span><strong>${fmt(o.qtd)}</strong></div>
+                <div class="detail-box-line"><span>Margem Exigida</span><strong>${margemVal !== null ? fmtUSD(margemVal) : '—'}</strong></div>
                 <div class="detail-box-line"><span>Preço Atual</span><strong>$${fmt(o.precoAtual)}</strong></div>
               </div>
             </div>
