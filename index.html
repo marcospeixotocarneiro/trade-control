@@ -3244,29 +3244,39 @@
       return Math.max(0, Math.round((b - a) / 86400000));
     }
 
+    const _numFmtCache = {};
+    function getNumFmt(dec = 2) {
+      let f = _numFmtCache[dec];
+      if (!f) {
+        f = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+        _numFmtCache[dec] = f;
+      }
+      return f;
+    }
+
     function fmt(n, dec = 2) {
       if (n === null || n === undefined || n === '' || isNaN(n)) return '—';
-      return Number(n).toLocaleString('pt-BR', { minimumFractionDigits: dec, maximumFractionDigits: dec });
+      return getNumFmt(dec).format(Number(n));
     }
 
     function fmtUSD(n, showPlus = false) {
       if (n === null || n === undefined || n === '' || isNaN(n)) return '—';
       const v = Number(n);
       const sign = v < 0 ? '-' : (showPlus && v > 0 ? '+' : '');
-      return `${sign}$${fmt(Math.abs(v), 2)}`;
+      return `${sign}$${getNumFmt(2).format(Math.abs(v))}`;
     }
 
     function fmtPct(n, dec = 2) {
       if (n === null || n === undefined || n === '' || isNaN(n)) return '—';
       const v = Math.abs(Number(n)) < 1e-9 ? 0 : Number(n);
-      return (v * 100).toLocaleString('pt-BR', { minimumFractionDigits: dec, maximumFractionDigits: dec }) + '%';
+      return getNumFmt(dec).format(v * 100) + '%';
     }
 
     function fmtPctSigned(n, dec = 2) {
       if (n === null || n === undefined || n === '' || isNaN(n)) return '—';
       const v = Number(n);
       const sign = v > 0.00005 ? '+' : '';
-      return sign + (v * 100).toLocaleString('pt-BR', { minimumFractionDigits: dec, maximumFractionDigits: dec }) + '%';
+      return sign + getNumFmt(dec).format(v * 100) + '%';
     }
 
     function valCls(n) {
@@ -3294,6 +3304,35 @@
       return String(ativo || '').trim().toUpperCase().replace(/(\.US|-US)$/, '');
     }
 
+    const _DTF_SP_BR_FULL = new Intl.DateTimeFormat('pt-BR', {
+      timeZone: 'America/Sao_Paulo',
+      day: '2-digit', month: '2-digit', year: 'numeric',
+      hour: '2-digit', minute: '2-digit', hour12: false
+    });
+    const _DTF_NY_PARTS = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'America/New_York',
+      weekday: 'short',
+      year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', hour12: false
+    });
+    const _DTF_SP_HM = new Intl.DateTimeFormat('pt-BR', {
+      timeZone: 'America/Sao_Paulo',
+      hour: '2-digit', minute: '2-digit', hour12: false
+    });
+    const _DTF_BRT_PARTS = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'America/Sao_Paulo',
+      year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', hour12: false
+    });
+    const _DTF_SP_WD = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'America/Sao_Paulo',
+      weekday: 'short'
+    });
+    const _DTF_SP_YMD = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'America/Sao_Paulo',
+      year: 'numeric', month: '2-digit', day: '2-digit'
+    });
+
     function formatMarginsUpdatedAtBR(rawVal) {
       const raw = String(rawVal || '').trim();
       if (!raw) return '';
@@ -3303,11 +3342,7 @@
       const dt = new Date(cleaned);
       if (!isNaN(dt.getTime())) {
         try {
-          const parts = new Intl.DateTimeFormat('pt-BR', {
-            timeZone: 'America/Sao_Paulo',
-            day: '2-digit', month: '2-digit', year: 'numeric',
-            hour: '2-digit', minute: '2-digit', hour12: false
-          }).formatToParts(dt);
+          const parts = _DTF_SP_BR_FULL.formatToParts(dt);
           const map = {};
           parts.forEach(p => { if (p.type !== 'literal') map[p.type] = p.value; });
           const hh = map.hour === '24' ? '00' : (map.hour || '00');
@@ -3367,14 +3402,14 @@
       return FINNHUB_SYMBOL_MAP[clean] || clean;
     }
 
+    let _nyNowCacheTs = 0;
+    let _nyNowCacheVal = null;
+    let _brtNowCacheTs = 0;
+    let _brtNowCacheVal = null;
+
     function getNYDateParts(dateObj) {
       try {
-        const parts = new Intl.DateTimeFormat('en-US', {
-          timeZone: 'America/New_York',
-          weekday: 'short',
-          year: 'numeric', month: '2-digit', day: '2-digit',
-          hour: '2-digit', minute: '2-digit', hour12: false
-        }).formatToParts(dateObj);
+        const parts = _DTF_NY_PARTS.formatToParts(dateObj);
         const map = {};
         parts.forEach(p => { if (p.type !== 'literal') map[p.type] = p.value; });
         const h = Number(map.hour) === 24 ? 0 : Number(map.hour);
@@ -3385,15 +3420,31 @@
       }
     }
 
+    function getNowNYParts() {
+      const nowMs = Date.now();
+      if (_nyNowCacheVal && (nowMs - _nyNowCacheTs) < 1000) return _nyNowCacheVal;
+      _nyNowCacheVal = getNYDateParts(new Date(nowMs));
+      _nyNowCacheTs = nowMs;
+      return _nyNowCacheVal;
+    }
+
+    function getNowBRTParts() {
+      const nowMs = Date.now();
+      if (_brtNowCacheVal && (nowMs - _brtNowCacheTs) < 1000) return _brtNowCacheVal;
+      _brtNowCacheVal = getBRTDateParts(new Date(nowMs));
+      _brtNowCacheTs = nowMs;
+      return _brtNowCacheVal;
+    }
+
     function isUSRegularHoursNow() {
-      const nowNY = getNYDateParts(new Date());
+      const nowNY = getNowNYParts();
       if (!nowNY) return false;
       if (nowNY.weekday === 'Sat' || nowNY.weekday === 'Sun') return false;
       return nowNY.mins >= 9 * 60 + 30 && nowNY.mins < 16 * 60;
     }
 
     function isUSUpdateWindowNow() {
-      const nowNY = getNYDateParts(new Date());
+      const nowNY = getNowNYParts();
       if (!nowNY) return false;
       if (nowNY.weekday === 'Sat' || nowNY.weekday === 'Sun') return false;
       // Atualizações e alertas automáticos seguem até 30 minutos após o fechamento (16:30 NY)
@@ -3402,7 +3453,7 @@
 
     function getUSMarketSessionInfo() {
       const now = new Date();
-      const nowNY = getNYDateParts(now);
+      const nowNY = getNowNYParts();
       if (!nowNY) return { isOpen: true, openBRStr: '11:30', nextOpenWhen: 'Hoje' };
 
       const openMinsNY = 9 * 60 + 30;
@@ -3413,10 +3464,7 @@
       let openBRStr = '11:30';
       try {
         const openDate = new Date(now.getTime() + (openMinsNY - nowNY.mins) * 60000);
-        const parts = new Intl.DateTimeFormat('pt-BR', {
-          timeZone: 'America/Sao_Paulo',
-          hour: '2-digit', minute: '2-digit', hour12: false
-        }).formatToParts(openDate);
+        const parts = _DTF_SP_HM.formatToParts(openDate);
         const map = {};
         parts.forEach(p => { if (p.type !== 'literal') map[p.type] = p.value; });
         if (map.hour && map.minute) openBRStr = `${map.hour.padStart(2, '0')}:${map.minute.padStart(2, '0')}`;
@@ -3438,11 +3486,7 @@
 
     function getBRTDateParts(dateObj) {
       try {
-        const parts = new Intl.DateTimeFormat('en-US', {
-          timeZone: 'America/Sao_Paulo',
-          year: 'numeric', month: '2-digit', day: '2-digit',
-          hour: '2-digit', minute: '2-digit', hour12: false
-        }).formatToParts(dateObj);
+        const parts = _DTF_BRT_PARTS.formatToParts(dateObj);
         const map = {};
         parts.forEach(p => { if (p.type !== 'literal') map[p.type] = p.value; });
         const h = Number(map.hour) === 24 ? 0 : Number(map.hour);
@@ -3458,9 +3502,8 @@
       const rawV = d.variacao;
       if (rawV === null || rawV === undefined || isNaN(Number(rawV))) return null;
 
-      const now = new Date();
-      const nowNY = getNYDateParts(now);
-      const nowBRT = getBRTDateParts(now);
+      const nowNY = getNowNYParts();
+      const nowBRT = getNowBRTParts();
       if (nowNY && nowBRT) {
         const isWeekend = nowNY.weekday === 'Sat' || nowNY.weekday === 'Sun';
         const openMinsNY = 9 * 60 + 30;
@@ -3529,11 +3572,7 @@
 
     function isSaturdayInSP(dateObj = new Date()) {
       try {
-        const wd = new Intl.DateTimeFormat('en-US', {
-          timeZone: 'America/Sao_Paulo',
-          weekday: 'short'
-        }).format(dateObj);
-        return wd === 'Sat';
+        return _DTF_SP_WD.format(dateObj) === 'Sat';
       } catch (e) {
         return dateObj.getDay() === 6;
       }
@@ -3541,10 +3580,7 @@
 
     function getSPDateKey(dateObj = new Date()) {
       try {
-        const parts = new Intl.DateTimeFormat('en-US', {
-          timeZone: 'America/Sao_Paulo',
-          year: 'numeric', month: '2-digit', day: '2-digit'
-        }).formatToParts(dateObj);
+        const parts = _DTF_SP_YMD.formatToParts(dateObj);
         const map = {};
         parts.forEach(p => { if (p.type !== 'literal') map[p.type] = p.value; });
         return `${map.year}-${map.month}-${map.day}`;
@@ -4103,7 +4139,7 @@
       }
 
       const STALE_MS = 10 * 60 * 1000;
-      const nowNY = getNYDateParts(new Date());
+      const nowNY = getNowNYParts();
       const marketOpen = isUSRegularHoursNow();
       let staleMs = null;
 
@@ -4124,7 +4160,7 @@
     }
 
     function isTodayUSSessionOpen(quoteUnixSec = null) {
-      const nowNY = getNYDateParts(new Date());
+      const nowNY = getNowNYParts();
       if (!nowNY) return true;
       // Pregão regular dos EUA abre às 09:30 (horário de Nova York — ajusta automático para horário de verão)
       if (nowNY.mins < 9 * 60 + 30) return false;
@@ -4254,7 +4290,23 @@
       return false;
     }
 
-    function saveCache() {
+    const MARGENS_CACHE_KEY = 'trade_control_margens_cache_v1';
+    let _saveCacheTimer = null;
+
+    function saveMargensCache() {
+      try {
+        localStorage.setItem(MARGENS_CACHE_KEY, JSON.stringify({
+          margens: state.margens || {},
+          margensUpdatedAt: state.margensUpdatedAt || null
+        }));
+      } catch (e) {}
+    }
+
+    function _flushSaveCacheNow() {
+      if (_saveCacheTimer) {
+        clearTimeout(_saveCacheTimer);
+        _saveCacheTimer = null;
+      }
       try {
         const cleanDados = {};
         Object.keys(state.dados || {}).forEach(tk => {
@@ -4262,8 +4314,18 @@
           const { maximaDia, minimaDia, ...rest } = d;
           cleanDados[tk] = rest;
         });
-        localStorage.setItem(CACHE_KEY, JSON.stringify({ ...state, dados: cleanDados, dirty: false }));
+        const { margens, ...lightState } = state;
+        localStorage.setItem(CACHE_KEY, JSON.stringify({ ...lightState, dados: cleanDados, dirty: false }));
       } catch (e) {}
+    }
+
+    function saveCache(immediate = false) {
+      if (immediate) {
+        _flushSaveCacheNow();
+        return;
+      }
+      if (_saveCacheTimer) clearTimeout(_saveCacheTimer);
+      _saveCacheTimer = setTimeout(_flushSaveCacheNow, 250);
     }
 
     function markDirty() {
@@ -4282,8 +4344,12 @@
       const tipoU = tipo.toUpperCase();
       const entreiNorm = (op.entrei || '').trim().toLowerCase() === 'sim' ? 'Sim' :
                          ((op.entrei || '').trim().toLowerCase() === 'não' || (op.entrei || '').trim().toLowerCase() === 'nao') ? 'Não' : '';
+      const isPending = Boolean(ativo && !op.dataEntrada && !op.dataSaida);
+      const isOpen = Boolean(ativo && op.dataEntrada && !op.dataSaida);
+      const isClosed = Boolean(ativo && op.dataSaida);
+
       const precoAtual = getPrice(ativo);
-      const abertura = getOpenPrice(ativo);
+      const abertura = isPending ? getOpenPrice(ativo) : null;
       const qtd = toNum(op.qtd);
       const spread = toNum(op.spread) || 0;
       const entrada = toNum(op.entrada);
@@ -4291,10 +4357,6 @@
       const gain = toNum(op.gain);
       const loss = toNum(op.loss);
       const stopIni = toNum(op.stopIni);
-
-      const isPending = Boolean(ativo && !op.dataEntrada && !op.dataSaida);
-      const isOpen = Boolean(ativo && op.dataEntrada && !op.dataSaida);
-      const isClosed = Boolean(ativo && op.dataSaida);
 
       // Qtd Ideal Sugerida (col H)
       const refStop = stopIni !== null ? stopIni : loss;
@@ -4419,7 +4481,7 @@
       }
       const isGap = Boolean(isPending && !hasSemGapTag && (hasGapTag || gapDetectedNow));
 
-      const { maximaDia, minimaDia } = getDayHighLow(ativo);
+      const { maximaDia, minimaDia } = isPending ? getDayHighLow(ativo) : { maximaDia: null, minimaDia: null };
       let triggerHitIntraday = false;
 
       const hasSemDescTag = hasSemDescForToday(op.obs);
@@ -5590,9 +5652,12 @@
     }
 
     function getFiqueDeOlhoBadgeHTML(o) {
-      if (!isFiqueDeOlhoOp(o)) return '';
+      if (!o || !o.isPending || o.isGap || o.isDescartada) return '';
+      const earn = getUpcomingEarningsForTicker(o.ativo);
+      if (radarHideEarnings && earn && earn.daysLeft <= 5) return '';
       const sc = scoreRadarOp(o);
-      const tip = sc ? `Em Fique de Olho (${sc.stars}★ • ${sc.total} pts)` : 'Em Fique de Olho';
+      if (!sc || sc.stars < 4) return '';
+      const tip = `Em Fique de Olho (${sc.stars}★ • ${sc.total} pts)`;
       return `<span title="${tip}" style="margin-left:4px;font-size:13px;line-height:1;cursor:help">👀</span>`;
     }
 
@@ -6025,11 +6090,12 @@
         tb.innerHTML = '<tr><td colspan="5" class="empty-row">Nenhum ativo encontrado. Clique em "+ Novo Ativo" para cadastrar.</td></tr>';
         return;
       }
+      const activeBlockMap = buildActiveTickerBlockMap();
       tb.innerHTML = keys.map(k => {
         const d = state.dados[k];
         const v = getEffectiveVariacao(d);
         const atrVal = toNum(d.atrSemanal);
-        const blockInfo = getTickerActiveBlockReason(k);
+        const blockInfo = activeBlockMap.get(k) || null;
         const delBtnHtml = blockInfo
           ? `<button class="btn sm" style="opacity:0.65;cursor:not-allowed" title="${blockInfo.message}" onclick="deleteTicker('${k}')">🔒</button>`
           : `<button class="btn sm danger" title="Excluir ${k}" onclick="deleteTicker('${k}')">🗑️</button>`;
@@ -6096,24 +6162,50 @@
       $('#deleteTickerModal')?.classList.remove('open');
     }
 
+    function buildActiveTickerBlockMap() {
+      const map = new Map();
+      if (!Array.isArray(state.ops)) return map;
+      for (let i = 0; i < state.ops.length; i++) {
+        const op = state.ops[i];
+        if (!op || op.dataSaida) continue;
+        const tk = String(op.ativo || '').trim().toUpperCase();
+        if (!tk || map.has(tk)) continue;
+        if (op.dataEntrada) {
+          const isReal = String(op.entrei || '').trim().toLowerCase() === 'sim';
+          map.set(tk, {
+            status: 'open',
+            message: `Não é possível excluir ${tk}: há uma operação em aberto (${isReal ? 'Conta Real' : 'Simulador'}).`
+          });
+        } else {
+          map.set(tk, {
+            status: 'pending',
+            message: `Não é possível excluir ${tk}: o ativo está em Aguardando Entrada.`
+          });
+        }
+      }
+      return map;
+    }
+
     function getTickerActiveBlockReason(rawTicker) {
       const tk = String(rawTicker || '').trim().toUpperCase();
       if (!tk || !Array.isArray(state.ops)) return null;
-      const activeOp = state.ops
-        .map(enrichOp)
-        .find(o => o.ativo === tk && (o.isOpen || o.isPending));
-      if (!activeOp) return null;
-      if (activeOp.isOpen) {
-        const contaLbl = activeOp.entrei === 'Sim' ? 'Conta Real' : 'Simulador';
+      for (let i = 0; i < state.ops.length; i++) {
+        const op = state.ops[i];
+        if (!op || op.dataSaida) continue;
+        if (String(op.ativo || '').trim().toUpperCase() !== tk) continue;
+        if (op.dataEntrada) {
+          const isReal = String(op.entrei || '').trim().toLowerCase() === 'sim';
+          return {
+            status: 'open',
+            message: `Não é possível excluir ${tk}: há uma operação em aberto (${isReal ? 'Conta Real' : 'Simulador'}).`
+          };
+        }
         return {
-          status: 'open',
-          message: `Não é possível excluir ${tk}: há uma operação em aberto (${contaLbl}).`
+          status: 'pending',
+          message: `Não é possível excluir ${tk}: o ativo está em Aguardando Entrada.`
         };
       }
-      return {
-        status: 'pending',
-        message: `Não é possível excluir ${tk}: o ativo está em Aguardando Entrada.`
-      };
+      return null;
     }
 
     function confirmDeleteTicker() {
@@ -6858,13 +6950,16 @@
           }
         }
       }
-      const conflictOp = state.ops
-        .map(enrichOp)
-        .find(o => o.ativo === ativo && (o.isOpen || o.isPending) && (editIdNum === null || o.id !== editIdNum));
+      const conflictOp = state.ops.find(op => {
+        if (!op || op.dataSaida) return false;
+        if (editIdNum !== null && op.id === editIdNum) return false;
+        return String(op.ativo || '').trim().toUpperCase() === ativo;
+      });
 
       if (conflictOp) {
-        const etapa = conflictOp.isOpen
-          ? (conflictOp.entrei === 'Sim' ? 'Aberta — Real' : 'Aberta — Simulador')
+        const isRealConflict = String(conflictOp.entrei || '').trim().toLowerCase() === 'sim';
+        const etapa = conflictOp.dataEntrada
+          ? (isRealConflict ? 'Aberta — Real' : 'Aberta — Simulador')
           : 'Aguardando Entrada';
         const msg = `⚠️ O ativo ${ativo} já possui uma operação em andamento (${etapa}). Finalize ou exclua a atual antes de cadastrar outra.`;
         toast(msg, 'warn');
@@ -7677,6 +7772,11 @@
     }
     $('#btnMenu').addEventListener('click', toggleSidebarMenu);
 
+    function rerenderOnly(viewName) {
+      if (lastRenderCtx) renderView(viewName);
+      else renderAll();
+    }
+
     // Filter pills
     $$('#opsFilterPills .pill').forEach(p => {
       p.addEventListener('click', () => {
@@ -7685,7 +7785,7 @@
         opsFilter = p.dataset.filter;
         const subBox = $('#opsClosedSubPills');
         if (subBox) subBox.style.display = opsFilter === 'closed' ? 'flex' : 'none';
-        renderAll();
+        rerenderOnly('operacoes');
       });
     });
 
@@ -7694,7 +7794,7 @@
         $$('#opsClosedSubPills .pill').forEach(x => x.classList.remove('active'));
         p.classList.add('active');
         opsClosedSubFilter = p.dataset.csub;
-        renderAll();
+        rerenderOnly('operacoes');
       });
     });
 
@@ -7703,7 +7803,7 @@
         $$('#aguardDirPills .pill').forEach(x => x.classList.remove('active'));
         p.classList.add('active');
         aguardDirFilter = p.dataset.adir;
-        renderAll();
+        rerenderOnly('aguardando');
       });
     });
 
@@ -7712,7 +7812,7 @@
         $$('#radarDirPills .pill').forEach(x => x.classList.remove('active'));
         p.classList.add('active');
         radarDirFilter = p.dataset.rdir;
-        renderAll();
+        rerenderOnly('radar');
       });
     });
 
@@ -7722,9 +7822,13 @@
       renderAll();
     });
 
-    $('#opsSearch').addEventListener('input', renderAll);
-    $('#opsDirFilter').addEventListener('change', renderAll);
-    $('#opsSortSelect')?.addEventListener('change', renderAll);
+    let _opsSearchTimer = null;
+    $('#opsSearch').addEventListener('input', () => {
+      if (_opsSearchTimer) clearTimeout(_opsSearchTimer);
+      _opsSearchTimer = setTimeout(() => { _opsSearchTimer = null; rerenderOnly('operacoes'); }, 120);
+    });
+    $('#opsDirFilter').addEventListener('change', () => rerenderOnly('operacoes'));
+    $('#opsSortSelect')?.addEventListener('change', () => rerenderOnly('operacoes'));
     const OPEN_SORT_KEY = 'trade_control_open_sort';
     const openSortEl = $('#openSortSelect');
     if (openSortEl) {
@@ -7736,7 +7840,7 @@
       } catch (e) {}
       openSortEl.addEventListener('change', () => {
         try { localStorage.setItem(OPEN_SORT_KEY, openSortEl.value); } catch (e) {}
-        renderAll();
+        rerenderOnly('painel');
       });
     }
 
@@ -7816,12 +7920,16 @@
       } catch (e) {}
       painelPendingSortEl.addEventListener('change', () => {
         try { localStorage.setItem(PAINEL_PENDING_SORT_KEY, painelPendingSortEl.value); } catch (e) {}
-        renderAll();
+        rerenderOnly('painel');
       });
     }
 
-    $('#aguardSort').addEventListener('change', renderAll);
-    $('#dadosSearch').addEventListener('input', renderDados);
+    $('#aguardSort').addEventListener('change', () => rerenderOnly('aguardando'));
+    let _dadosSearchTimer = null;
+    $('#dadosSearch').addEventListener('input', () => {
+      if (_dadosSearchTimer) clearTimeout(_dadosSearchTimer);
+      _dadosSearchTimer = setTimeout(() => { _dadosSearchTimer = null; renderDados(); }, 120);
+    });
 
     // Buttons
     $('#btnNewOpTop').addEventListener('click', () => openOpModal(null));
@@ -8195,6 +8303,7 @@
 
     // Aviso nativo de segurança do navegador caso feche a aba/janela pelo botão X sem salvar
     window.addEventListener('beforeunload', e => {
+      if (_saveCacheTimer) _flushSaveCacheNow();
       if (state.dirty) {
         e.preventDefault();
         e.returnValue = '';
@@ -8219,7 +8328,16 @@
         if (cached) {
           const parsed = JSON.parse(cached);
           if (parsed && Array.isArray(parsed.ops)) {
-            state = parsed;
+            state = { margens: {}, margensUpdatedAt: null, ...parsed };
+            if (!state.margens || !Object.keys(state.margens).length) {
+              try {
+                const mc = JSON.parse(localStorage.getItem(MARGENS_CACHE_KEY) || 'null');
+                if (mc && mc.margens) {
+                  state.margens = mc.margens;
+                  if (mc.margensUpdatedAt) state.margensUpdatedAt = mc.margensUpdatedAt;
+                }
+              } catch (e) {}
+            }
             nextId = Math.max(1, ...state.ops.map(o => o.id || 0)) + 1;
             showApp();
             renderAll();
@@ -8915,29 +9033,15 @@
       earningsRows.sort((a, b) => a.daysLeft - b.daysLeft);
 
       // 2. Agenda Econômica (apenas Alto Impacto e ainda não vencidas)
-      const getNowBRT = () => {
-        try {
-          const parts = new Intl.DateTimeFormat('en-US', {
-            timeZone: 'America/Sao_Paulo',
-            year: 'numeric', month: '2-digit', day: '2-digit',
-            hour: '2-digit', minute: '2-digit', hour12: false
-          }).formatToParts(new Date());
-          const map = {};
-          parts.forEach(p => { if (p.type !== 'literal') map[p.type] = p.value; });
-          const h = Number(map.hour) === 24 ? 0 : Number(map.hour);
-          const m = Number(map.minute) || 0;
-          return { date: `${map.year}-${map.month}-${map.day}`, mins: h * 60 + m };
-        } catch (e) {
-          const d = new Date();
-          return { date: todayISO(), mins: d.getHours() * 60 + d.getMinutes() };
-        }
-      };
       const parseTimeBRMins = (tStr) => {
         const m = String(tStr || '').trim().match(/^(\d{1,2}):(\d{2})/);
         if (!m) return null;
         return Number(m[1]) * 60 + Number(m[2]);
       };
-      const nowBRT = getNowBRT();
+      const nowBRT = getNowBRTParts() || (() => {
+        const d = new Date();
+        return { date: todayISO(), mins: d.getHours() * 60 + d.getMinutes() };
+      })();
       const allEvents = (Array.isArray(agendaCache.events) ? agendaCache.events : [])
         .filter(e => e && e.impact === 'high')
         .map(e => ({ ...e, _dayKey: getEventDayKey(e), _mins: parseTimeBRMins(e.timeBR) }))
@@ -9563,6 +9667,7 @@
           }
           state.margens = res.margens || {};
           state.margensUpdatedAt = res.updatedAt || new Date().toLocaleString('pt-BR');
+          saveMargensCache();
           saveCache();
           renderAll();
           toast(`✅ Margens atualizadas online: ${res.count || Object.keys(state.margens).length} ativos salvos no Drive!`);
@@ -10463,6 +10568,7 @@
           if (data.margens && typeof data.margens === 'object') {
             state.margens = data.margens;
             state.margensUpdatedAt = data.margensUpdatedAt || null;
+            saveMargensCache();
           }
           if (Array.isArray(data.financeiro) && data.financeiro.length === 12) {
             state.financeiro = data.financeiro;
