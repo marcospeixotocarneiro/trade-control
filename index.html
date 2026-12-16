@@ -6549,15 +6549,22 @@
       const op = state.ops.find(o => o.id === id);
       if (!op) return;
       const enr = enrichOp(op);
+      const e = toNum(op.entrada);
       const g = toNum(op.gain);
       const l = toNum(op.loss);
       const si = toNum(op.stopIni);
       const p = getPrice(op.ativo);
+      const isStopInGain = Boolean(e !== null && l !== null && ((enr.tipoU === 'COMPRA' && l > e) || (enr.tipoU === 'VENDA' && l < e)));
+      const isStopAt0x0 = Boolean(e !== null && l !== null && l === e);
       let defaultSaida;
-      if (enr.status1x1 === '❌ Stop') {
+      if (enr.status1x1 === '🏆 Alvo Alcançado') {
+        defaultSaida = g !== null ? g : (p !== null ? p : op.saida);
+      } else if (enr.status1x1 === '❌ Stop') {
         defaultSaida = si !== null ? si : (l !== null ? l : (p !== null ? p : op.saida));
-      } else if (enr.status1x1 === '🛡️ Stop (0x0)' || enr.status1x1 === '💰 Stop (Gain)') {
+      } else if (enr.status1x1 === '💰 Stop (Gain)' || isStopInGain) {
         defaultSaida = l !== null ? l : (p !== null ? p : op.saida);
+      } else if (enr.status1x1 === '🛡️ Stop (0x0)' || isStopAt0x0 || enr.status1x1 === '✅ 1x1 Alcançado') {
+        defaultSaida = e !== null ? e : (l !== null ? l : (p !== null ? p : op.saida));
       } else {
         defaultSaida = g !== null ? g : (p !== null ? p : op.saida);
       }
