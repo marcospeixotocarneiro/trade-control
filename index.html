@@ -3443,12 +3443,18 @@
       return nowNY.mins >= 9 * 60 + 30 && nowNY.mins < 16 * 60;
     }
 
-    function isUSUpdateWindowNow() {
+    function isMarketMonitoringActiveNow() {
       const nowNY = getNowNYParts();
       if (!nowNY) return false;
       if (nowNY.weekday === 'Sat' || nowNY.weekday === 'Sun') return false;
-      // Atualizações e alertas automáticos seguem até 30 minutos após o fechamento (16:30 NY)
-      return nowNY.mins >= 9 * 60 + 30 && nowNY.mins <= 16 * 60 + 30;
+      const nowBRT = getNowBRTParts();
+      if (nowBRT && nowBRT.mins >= 18 * 60 + 30) return false;
+      // Pregão regular EUA + 30 min após o fechamento (09:30 até 16:30 NY; limite máximo 18:30 BRT)
+      return nowNY.mins >= 9 * 60 + 30 && nowNY.mins < 16 * 60 + 30;
+    }
+
+    function isUSUpdateWindowNow() {
+      return isMarketMonitoringActiveNow();
     }
 
     function getUSMarketSessionInfo() {
@@ -4160,10 +4166,9 @@
     }
 
     function isTodayUSSessionOpen(quoteUnixSec = null) {
+      if (!isMarketMonitoringActiveNow()) return false;
       const nowNY = getNowNYParts();
       if (!nowNY) return true;
-      // Pregão regular dos EUA abre às 09:30 (horário de Nova York — ajusta automático para horário de verão)
-      if (nowNY.mins < 9 * 60 + 30) return false;
       if (quoteUnixSec !== null && quoteUnixSec !== undefined && !isNaN(Number(quoteUnixSec)) && Number(quoteUnixSec) > 0) {
         const qNY = getNYDateParts(new Date(Number(quoteUnixSec) * 1000));
         if (qNY && (qNY.date !== nowNY.date || qNY.mins < 9 * 60 + 30)) return false;
@@ -4225,6 +4230,7 @@
 
     let autoGapSaving = false;
     function lockDetectedGaps(autoSaveCloud = false) {
+      if (!isMarketMonitoringActiveNow()) return false;
       const newlyLockedGap = [];
       const newlyLockedDesc = [];
       state.ops.forEach(op => {
@@ -4472,22 +4478,23 @@
       let distEntrada = null; // number, 'TRIGGER' or 'GAP'
       let statusEntrada = '';
       let rr = null;
+      const sessionActiveNow = isMarketMonitoringActiveNow();
       const hasSemGapTag = hasSemGapForToday(op.obs);
       const hasGapTag = !hasSemGapTag && /\[GAP\]/i.test(op.obs || '');
       let gapDetectedNow = false;
-      if (isPending && !hasSemGapTag && abertura !== null && entrada !== null) {
+      if (isPending && sessionActiveNow && !hasSemGapTag && abertura !== null && entrada !== null) {
         if (tipoU === 'COMPRA' && abertura > entrada) gapDetectedNow = true;
         else if (tipoU === 'VENDA' && abertura < entrada) gapDetectedNow = true;
       }
       const isGap = Boolean(isPending && !hasSemGapTag && (hasGapTag || gapDetectedNow));
 
-      const { maximaDia, minimaDia } = isPending ? getDayHighLow(ativo) : { maximaDia: null, minimaDia: null };
+      const { maximaDia, minimaDia } = (isPending && sessionActiveNow) ? getDayHighLow(ativo) : { maximaDia: null, minimaDia: null };
       let triggerHitIntraday = false;
 
       const hasSemDescTag = hasSemDescForToday(op.obs);
       const hasDescTag = !hasSemDescTag && /\[DESCARTADA\]/i.test(op.obs || '');
       let descDetectedNow = false;
-      if (isPending && !hasSemDescTag && refStop !== null) {
+      if (isPending && sessionActiveNow && !hasSemDescTag && refStop !== null) {
         const hitAtual = precoAtual !== null && ((tipoU === 'COMPRA' && precoAtual <= refStop) || (tipoU === 'VENDA' && precoAtual >= refStop));
         const hitExtremo = tipoU === 'COMPRA'
           ? (minimaDia !== null && minimaDia <= refStop)
@@ -4508,9 +4515,9 @@
           distEntrada = 'GAP';
           statusEntrada = '🚫 Em Gap';
         } else {
-          const hitByCur = precoAtual !== null && precoAtual > 0 && entrada !== null &&
+          const hitByCur = sessionActiveNow && precoAtual !== null && precoAtual > 0 && entrada !== null &&
             (tipoU === 'COMPRA' ? (precoAtual >= entrada) : (precoAtual <= entrada));
-          const hitByExt = entrada !== null && (tipoU === 'COMPRA'
+          const hitByExt = sessionActiveNow && entrada !== null && (tipoU === 'COMPRA'
             ? (maximaDia !== null && maximaDia >= entrada)
             : (minimaDia !== null && minimaDia <= entrada));
           if (hitByCur || hitByExt) {
@@ -4524,7 +4531,7 @@
             }
           }
           if (distEntrada === 'TRIGGER') statusEntrada = '⚡ Gatilho!';
-          else if (typeof distEntrada === 'number' && distEntrada <= 0.015) statusEntrada = '🔥 Próxima';
+          else if (typeof distEntrada === 'number' && distEntrada >= 0 && distEntrada <= 0.015) statusEntrada = '🔥 Próxima';
           else if (distEntrada === null) statusEntrada = 'Sem RTD';
           else statusEntrada = '⏳ Aguardando';
         }
@@ -8712,6 +8719,12 @@
         return;
       }
 
+      // Fora do pregão (após 18:30 BRT / 16:30 NY, fins de semana ou antes da abertura), trava todos os alertas
+      if (!isMarketMonitoringActiveNow()) {
+        if (pruned) saveFiredAlerts();
+        return;
+      }
+
       // Dispara apenas alertas que NUNCA foram disparados antes (nem neste nem em outro dispositivo)
       let changed = pruned;
       let evChanged = false;
@@ -10158,8 +10171,10 @@
           if (nowUpdateWin !== lastKnownUpdateWindow) {
             lastKnownUpdateWindow = nowUpdateWin;
             if (!nowUpdateWin && cloudAutoOn && state.finnhubKey) {
-              // Última atualização ao encerrar a janela de +30 min após o fechamento (16:30 NY)
+              // Última atualização ao encerrar a janela do pregão (máx. 18:30 BRT / 16:30 NY)
               updatePricesFromDados(false, true);
+            } else if ($('#content')?.style.display !== 'none') {
+              renderAll();
             }
           }
         }, 15000);
