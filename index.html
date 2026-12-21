@@ -4598,6 +4598,10 @@
       const payoff = Math.abs(perdaMedia) > 0 ? ganhoMedio / Math.abs(perdaMedia) : 0;
       const mediaTrade = closedOps.length > 0 ? resFinal / closedOps.length : 0;
 
+      const riscoTotalFinalizadas = closedOps.reduce((s, o) => s + (o.riscoInicial !== null && o.riscoInicial > 0 ? o.riscoInicial : 0), 0);
+      const retornoSobreRisco = riscoTotalFinalizadas > 0
+        ? (Math.abs(resFinal) < 1e-9 ? 0 : (resFinal / riscoTotalFinalizadas))
+        : null;
       const retRList = closedOps.map(o => o.retornoR).filter(v => v !== null);
       const retMedioR = retRList.length > 0 ? retRList.reduce((a,b)=>a+b,0) / retRList.length : null;
       const maiorGanho = wins.length > 0 ? Math.max(...wins.map(o => o.resFinal)) : 0;
@@ -4695,6 +4699,7 @@
         openOps, closedOps, resParcial, resFinal, resGeral, capIni, fluxoLiq,
         saldoFechado, saldoAbertas, roiGeral, roiFechado,
         wins: wins.length, losses: losses.length, winRate, fatorLucro, fatorNum,
+        riscoTotalFinalizadas, retornoSobreRisco,
         riscoAberto, possivelLucro, totalSwap, riscoPctSaldo,
         ganhoMedio, perdaMedia, payoff, mediaTrade, retMedioR, maiorGanho, maiorPerda, duracaoMedia,
         maxDDUsd, maxDDPct, maxSeqW, maxSeqL, curve,
@@ -5401,9 +5406,9 @@
           <div class="sub">${m.wins} G / ${m.losses} L</div>
         </div>
         <div class="card" style="--accent:var(--cyan)">
-          <div class="label">⚖️ Fator de Lucro</div>
-          <div class="value" style="font-size:18px">${m.fatorLucro}</div>
-          <div class="sub">Meta &gt; 1,00x</div>
+          <div class="label">📊 Retorno s/ Risco</div>
+          <div class="value ${valCls(m.retornoSobreRisco)}">${m.retornoSobreRisco !== null ? fmtPctSigned(m.retornoSobreRisco, 1) : '—'}</div>
+          <div class="sub">${m.riscoTotalFinalizadas > 0 ? `Risco total: ${fmtUSD(m.riscoTotalFinalizadas)}` : 'Sem dados'}</div>
         </div>
         <div class="card" style="--accent:var(--red)">
           <div class="label">🚨 Risco em Aberto</div>
@@ -7386,8 +7391,8 @@
       dashAOA[0][0] = 'CONTROLE DE OPERAÇÕES | MERCADO AMERICANO (US$)';
       dashAOA[4][0] = 'RESULTADO GERAL (US$)'; dashAOA[4][3] = 'RESULTADO PARCIAL (ABERTAS)'; dashAOA[4][6] = 'RESULTADO FINAL (FECHADAS)'; dashAOA[4][9] = 'ROI GERAL';
       dashAOA[5][0] = realM.resGeral; dashAOA[5][3] = realM.resParcial; dashAOA[5][6] = realM.resFinal; dashAOA[5][9] = realM.roiGeral;
-      dashAOA[7][0] = 'WIN RATE'; dashAOA[7][3] = 'FATOR DE LUCRO'; dashAOA[7][6] = 'RISCO EM ABERTO'; dashAOA[7][9] = 'OPERAÇÕES';
-      dashAOA[8][0] = realM.winRate; dashAOA[8][3] = realM.fatorLucro; dashAOA[8][6] = realM.riscoAberto; dashAOA[8][9] = `${realM.openOps.length} abertas | ${realM.closedOps.length} fechadas`;
+      dashAOA[7][0] = 'WIN RATE'; dashAOA[7][3] = 'RETORNO S/ RISCO'; dashAOA[7][6] = 'RISCO EM ABERTO'; dashAOA[7][9] = 'OPERAÇÕES';
+      dashAOA[8][0] = realM.winRate; dashAOA[8][3] = realM.retornoSobreRisco; dashAOA[8][6] = realM.riscoAberto; dashAOA[8][9] = `${realM.openOps.length} abertas | ${realM.closedOps.length} fechadas`;
       dashAOA[11][0] = 'Valor inicial da conta'; dashAOA[11][3] = state.capitalInicial; // D12
       dashAOA[12][0] = 'Saldo atualizado (Finalizadas)'; dashAOA[12][3] = realM.saldoFechado;
       dashAOA[13][0] = 'Saldo atualizado (com Abertas)'; dashAOA[13][3] = realM.saldoAbertas;
