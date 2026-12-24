@@ -1812,6 +1812,7 @@
     }
     .score-bar-fill.vol { background: var(--green); }
     .score-bar-fill.stop { background: var(--blue); }
+    .score-bar-fill.trend { background: var(--purple); }
     .score-bar-fill.prox { background: var(--orange); }
     .score-bar-val {
       font-size: 12px;
@@ -5604,6 +5605,126 @@
     }
 
     // ---------- 4B. RADAR DE OPORTUNIDADES ----------
+    // Pontuacao aprovada em 24/12/2026: folga 40 + tendencia (medias
+    // exponenciais semanais 8/17) 40 + proximidade 20. Sem stop cru: a
+    // folga ja e o stop medido pela volatilidade. Trava de distancia:
+    // mais de ~1x a volatilidade semanal longe da entrada fica fora do
+    // Fique de Olho, independente da nota.
+    const TREND_CACHE_KEY = 'trade_control_trend_v1';
+    const TREND_TTL_MS = 6 * 60 * 60 * 1000;
+    let trendCache = (() => {
+      try { return JSON.parse(localStorage.getItem(TREND_CACHE_KEY) || '{}') || {}; }
+      catch (e) { return {}; }
+    })();
+    const trendInFlight = new Set();
+    let trendAutoRan = false;
+
+    function saveTrendCache() {
+      try { localStorage.setItem(TREND_CACHE_KEY, JSON.stringify(trendCache)); } catch (e) {}
+    }
+
+    function calcTrendFromWeeklyCloses(closes) {
+      const vals = (closes || []).filter(c => typeof c === 'number' && c > 0);
+      if (vals.length < 30) return null;
+      const ema = (n) => {
+        const k = 2 / (n + 1);
+        const out = [vals[0]];
+        for (let i = 1; i < vals.length; i++) out.push(out[i - 1] + k * (vals[i] - out[i - 1]));
+        return out;
+      };
+      const e8 = ema(8), e17 = ema(17);
+      const last = vals.length - 1;
+      const preco = vals[last];
+      return {
+        distPct: (e8[last] - e17[last]) / preco * 100,
+        dist4Pct: (e8[last - 4] - e17[last - 4]) / vals[last - 4] * 100,
+        incl8: (e8[last] / e8[last - 4] - 1) * 100,
+        incl17: (e17[last] / e17[last - 4] - 1) * 100
+      };
+    }
+
+    async function fetchTrendForTicker(rawTicker) {
+      const tk = String(rawTicker || '').trim().toUpperCase();
+      if (!tk || ['USATEC', 'USA500', 'USAIND'].includes(tk) || trendInFlight.has(tk)) return false;
+      const cached = trendCache[tk];
+      if (cached && (Date.now() - cached.ts) < TREND_TTL_MS) return true;
+      trendInFlight.add(tk);
+      try {
+        const ySym = toYahooSymbol(tk);
+        const yUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ySym)}?interval=1wk&range=5y`;
+        const candidates = [
+          `https://corsproxy.io/?${encodeURIComponent(yUrl)}`,
+          `https://api.allorigins.win/raw?url=${encodeURIComponent(yUrl)}`,
+          yUrl
+        ];
+        for (const u of candidates) {
+          try {
+            const resp = await fetchWithTimeout(u, 6500);
+            if (!resp.ok) continue;
+            const json = await resp.json();
+            const q = json?.chart?.result?.[0]?.indicators?.quote?.[0];
+            const trend = q ? calcTrendFromWeeklyCloses(q.close) : null;
+            if (trend) {
+              trendCache[tk] = { ...trend, ts: Date.now() };
+              saveTrendCache();
+              return true;
+            }
+          } catch (e) {}
+        }
+        return false;
+      } finally {
+        trendInFlight.delete(tk);
+      }
+    }
+
+    async function fetchTrendForPendingOps() {
+      const tickers = [...new Set(
+        state.ops.map(enrichOp).filter(o => o.isPending && o.ativo).map(o => o.ativo)
+      )].filter(tk => {
+        const c = trendCache[tk];
+        return !c || (Date.now() - c.ts) >= TREND_TTL_MS;
+      });
+      let got = 0;
+      for (let i = 0; i < tickers.length; i++) {
+        if (await fetchTrendForTicker(tickers[i])) got++;
+        if (i < tickers.length - 1) await new Promise(r => setTimeout(r, 350));
+      }
+      if (got > 0) renderAll();
+      return got;
+    }
+
+    function maybeAutoFetchTrend() {
+      if ($('#content')?.style.display === 'none') return;
+      if (trendAutoRan) { fetchTrendForPendingOps(); return; }
+      trendAutoRan = true;
+      setTimeout(() => { fetchTrendForPendingOps(); }, 600);
+    }
+
+    function trendScore25(o, atrPct) {
+      const t = trendCache[String(o.ativo || '').trim().toUpperCase()];
+      if (!t || !(atrPct > 0)) return null;
+      const sinal = o.tipoU === 'VENDA' ? -1 : 1;
+      const distNorm = sinal * t.distPct / atrPct;
+      let ptsDist = 0;
+      if (distNorm > 0.05) {
+        ptsDist = distNorm >= 0.60 ? 12 : ((distNorm - 0.05) / 0.55) * 12;
+      }
+      const ponta = (incl, cheio) => {
+        const x = sinal * incl;
+        return x > 0.2 ? cheio : (x >= -0.2 ? cheio / 2 : 0);
+      };
+      const ptsPontas = ponta(t.incl8, 5) + ponta(t.incl17, 4);
+      const cresceu = sinal * (t.distPct - t.dist4Pct);
+      const ptsAfast = cresceu > 0.3 ? 4 : (cresceu >= -0.3 ? 2 : 0);
+      let classe;
+      if (sinal * t.distPct < 0) classe = 'contra';
+      else if (Math.abs(t.distPct) < 1) classe = 'embolada';
+      else if (cresceu < -0.3) classe = 'a favor, fechando';
+      else if (cresceu > 0.3) classe = 'clara a favor, afastando';
+      else classe = 'a favor, estável';
+      return { pts: ptsDist + ptsPontas + ptsAfast, classe };
+    }
+
     function scoreRadarOp(o) {
       const v = evalAtrViability(o.ativo, o.entrada, o.gain);
       if (v.ratio === null || v.status !== 'green') return null;
@@ -5614,15 +5735,11 @@
       if (volFolga >= 1.5) ptsVol = 40;
       else if (volFolga >= 1.0) ptsVol = 25 + ((volFolga - 1.0) / 0.5) * 15;
 
-      // 2. Stop Curto (0 a 35 pts)
-      let ptsStop = 0;
-      if (o.stopPct !== null) {
-        if (o.stopPct <= 0.05) ptsStop = 35;
-        else if (o.stopPct <= 0.07) ptsStop = 17 + ((0.07 - o.stopPct) / 0.02) * 18;
-        else if (o.stopPct <= 0.10) ptsStop = ((0.10 - o.stopPct) / 0.03) * 17;
-      }
+      // 2. Tendência das médias exponenciais semanais 8/17 (0 a 40 pts)
+      const trend = trendScore25(o, v.atrPct);
+      const ptsTrend = trend ? (trend.pts / 25) * 40 : 0;
 
-      // 3. Proximidade da Entrada (0 a 25 pts)
+      // 3. Proximidade da Entrada (0 a 20 pts)
       let ptsDist = 0;
       if (o.distEntrada === 'TRIGGER') {
         ptsDist = 25;
@@ -5632,15 +5749,23 @@
         else if (o.distEntrada <= 0.06) ptsDist = 4 + ((0.06 - o.distEntrada) / 0.03) * 9;
         else ptsDist = Math.max(0, 4 - ((o.distEntrada - 0.06) / 0.04) * 4);
       }
+      ptsDist = (ptsDist / 25) * 20;
 
-      const total = Math.round(ptsVol + ptsStop + ptsDist);
-      const stars = total >= 85 ? 5 : total >= 70 ? 4 : total >= 55 ? 3 : total >= 40 ? 2 : 1;
+      // Trava de distância: longe demais do gatilho não é nata acionável
+      const longeDemais = typeof o.distEntrada === 'number' &&
+        v.atrPct > 0 && o.distEntrada > (v.atrPct / 100);
+
+      const total = Math.round(ptsVol + ptsTrend + ptsDist);
+      const stars = total >= 85 ? 5 : total >= 75 ? 4 : total >= 55 ? 3 : total >= 40 ? 2 : 1;
       return {
         total,
         stars,
         ptsVol: Math.round(ptsVol),
-        ptsStop: Math.round(ptsStop),
+        ptsTrend: Math.round(ptsTrend),
         ptsProx: Math.round(ptsDist),
+        trendOk: Boolean(trend),
+        trendClasse: trend ? trend.classe : null,
+        longeDemais,
         volFolga,
         atrPct: v.atrPct,
         requiredAtrPct: v.requiredAtrPct,
@@ -5653,7 +5778,7 @@
       const earn = getUpcomingEarningsForTicker(o.ativo);
       if (radarHideEarnings && earn && earn.daysLeft <= 5) return false;
       const sc = scoreRadarOp(o);
-      return Boolean(sc && sc.stars >= 4);
+      return Boolean(sc && sc.stars >= 4 && sc.trendOk && !sc.longeDemais);
     }
 
     function hasFiqueDeOlhoOrigin(op) {
@@ -5671,7 +5796,7 @@
       const earn = getUpcomingEarningsForTicker(o.ativo);
       if (radarHideEarnings && earn && earn.daysLeft <= 5) return '';
       const sc = scoreRadarOp(o);
-      if (!sc || sc.stars < 4) return '';
+      if (!sc || sc.stars < 4 || !sc.trendOk || sc.longeDemais) return '';
       const tip = `Em Fique de Olho (${sc.stars}★ • ${sc.total} pts)`;
       return `<span title="${tip}" style="margin-left:4px;font-size:13px;line-height:1;cursor:help">👀</span>`;
     }
@@ -5682,7 +5807,7 @@
     }
 
     function computeRadar(pendingOps) {
-      let exclGap = 0, exclRed = 0, exclYellow = 0, exclNoAtr = 0, exclEarn = 0, exclScore = 0;
+      let exclGap = 0, exclRed = 0, exclYellow = 0, exclNoAtr = 0, exclEarn = 0, exclScore = 0, exclTrend = 0, exclLonge = 0;
       const qualified = [];
 
       pendingOps.forEach(o => {
@@ -5695,6 +5820,8 @@
         if (v.status !== 'green') { exclYellow++; return; }
         const sc = scoreRadarOp(o);
         if (!sc || sc.stars < 4) { exclScore++; return; }
+        if (!sc.trendOk) { exclTrend++; return; }
+        if (sc.longeDemais) { exclLonge++; return; }
         qualified.push({ ...o, _radar: sc });
       });
 
@@ -5707,18 +5834,18 @@
       });
 
       qualified.forEach((o, i) => { o._radarRank = i + 1; });
-      return { qualified, exclGap, exclRed, exclYellow, exclNoAtr, exclEarn, exclScore };
+      return { qualified, exclGap, exclRed, exclYellow, exclNoAtr, exclEarn, exclScore, exclTrend, exclLonge };
     }
 
     function renderRadar(pendingOps) {
-      const { qualified, exclGap, exclRed, exclYellow, exclNoAtr, exclEarn, exclScore } = computeRadar(pendingOps);
+      const { qualified, exclGap, exclRed, exclYellow, exclNoAtr, exclEarn, exclScore, exclTrend, exclLonge } = computeRadar(pendingOps);
 
       const pillRadar = $('#pillRadar');
       if (pillRadar) pillRadar.textContent = qualified.length;
 
       const top5Stars = qualified.filter(o => o._radar.stars === 5).length;
       const proxRadar = qualified.filter(o => o.distEntrada === 'TRIGGER' || (typeof o.distEntrada === 'number' && o.distEntrada <= 0.015)).length;
-      const totalExcl = exclGap + exclRed + exclYellow + exclEarn + exclNoAtr + exclScore;
+      const totalExcl = exclGap + exclRed + exclYellow + exclEarn + exclNoAtr + exclScore + exclTrend + exclLonge;
 
       const kpiEl = $('#radarKpis');
       if (kpiEl) {
@@ -5741,7 +5868,7 @@
           <div class="card" style="--accent:var(--red)">
             <div class="label">🚫 Filtradas de Fora</div>
             <div class="value muted">${totalExcl}</div>
-            <div class="sub" style="display:flex;flex-wrap:wrap;align-items:center;gap:4px"><span>Gap: ${exclGap}</span><span>•</span><span style="display:inline-flex;align-items:center;gap:3px" title="Alvo Esticado (volatilidade insuficiente)">${getBatterySVG('red', false)} ${exclRed}</span>${exclYellow ? `<span>•</span><span style="display:inline-flex;align-items:center;gap:3px" title="Alvo no Limite (margem de 10%)">${getBatterySVG('orange', false)} ${exclYellow}</span>` : ''}${exclScore ? `<span>• &lt;4★: ${exclScore}</span>` : ''}${exclEarn ? `<span>• Bal.: ${exclEarn}</span>` : ''}${exclNoAtr ? `<span>• S/Vol: ${exclNoAtr}</span>` : ''}</div>
+            <div class="sub" style="display:flex;flex-wrap:wrap;align-items:center;gap:4px"><span>Gap: ${exclGap}</span><span>•</span><span style="display:inline-flex;align-items:center;gap:3px" title="Alvo Esticado (volatilidade insuficiente)">${getBatterySVG('red', false)} ${exclRed}</span>${exclYellow ? `<span>•</span><span style="display:inline-flex;align-items:center;gap:3px" title="Alvo no Limite (margem de 10%)">${getBatterySVG('orange', false)} ${exclYellow}</span>` : ''}${exclScore ? `<span>• &lt;4★: ${exclScore}</span>` : ''}${exclEarn ? `<span>• Bal.: ${exclEarn}</span>` : ''}${exclNoAtr ? `<span>• S/Vol: ${exclNoAtr}</span>` : ''}${exclTrend ? `<span>• S/Tend: ${exclTrend}</span>` : ''}${exclLonge ? `<span>• Longe: ${exclLonge}</span>` : ''}</div>
           </div>
         `;
       }
@@ -5799,12 +5926,12 @@
                 <div class="score-bar-track"><div class="score-bar-fill vol" style="width:${Math.min(100, (sc.ptsVol / 40) * 100).toFixed(1)}%"></div></div>
               </div>
               <div class="score-bar-item">
-                <div class="score-bar-head"><span>Stop curto</span><span class="score-bar-val">${sc.ptsStop}/35</span></div>
-                <div class="score-bar-track"><div class="score-bar-fill stop" style="width:${Math.min(100, (sc.ptsStop / 35) * 100).toFixed(1)}%"></div></div>
+                <div class="score-bar-head"><span>Tendência (médias 8/17)</span><span class="score-bar-val">${sc.ptsTrend}/40</span></div>
+                <div class="score-bar-track"><div class="score-bar-fill trend" style="width:${Math.min(100, (sc.ptsTrend / 40) * 100).toFixed(1)}%"></div></div>
               </div>
               <div class="score-bar-item">
-                <div class="score-bar-head"><span>Proximidade</span><span class="score-bar-val">${sc.ptsProx}/25</span></div>
-                <div class="score-bar-track"><div class="score-bar-fill prox" style="width:${Math.min(100, (sc.ptsProx / 25) * 100).toFixed(1)}%"></div></div>
+                <div class="score-bar-head"><span>Proximidade</span><span class="score-bar-val">${sc.ptsProx}/20</span></div>
+                <div class="score-bar-track"><div class="score-bar-fill prox" style="width:${Math.min(100, (sc.ptsProx / 20) * 100).toFixed(1)}%"></div></div>
               </div>
             </div>
 
@@ -7741,6 +7868,7 @@
       if (window.innerWidth <= 768) window.scrollTo({ top: 0, behavior: 'smooth' });
       if (currentView === 'aguardando' || currentView === 'painel' || currentView === 'radar') {
         maybeAutoFetchPendingVol();
+        maybeAutoFetchTrend();
       }
     }
 
@@ -8694,7 +8822,7 @@
           const earn = getUpcomingEarningsForTicker(o.ativo);
           const blockedEarn = Boolean(radarHideEarnings && earn && earn.daysLeft <= 5);
           const radarSc = blockedEarn ? null : scoreRadarOp(o);
-          const isFiqueDeOlho = Boolean(radarSc && radarSc.stars >= 4);
+          const isFiqueDeOlho = Boolean(radarSc && radarSc.stars >= 4 && radarSc.trendOk && !radarSc.longeDemais);
           const extRef = o.tipoU === 'COMPRA' ? o.maximaDia : o.minimaDia;
           const extLbl = o.tipoU === 'COMPRA' ? 'Máx. dia' : 'Mín. dia';
           const detailStr = (o.triggerHitIntraday && extRef !== null)
@@ -10644,6 +10772,7 @@
           telegramEnabled = data.telegramEnabled !== false;
           updateTelegramUI(false);
           maybeAutoFetchPendingVol();
+          maybeAutoFetchTrend();
           toast(`☁️ Planilha carregada: ${state.ops.length} operações.`);
 
           // Atualiza Agenda & Balanços automaticamente 1x na abertura (depois só quando clicar)
