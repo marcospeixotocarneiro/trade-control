@@ -5804,7 +5804,7 @@
 
     function getDiarioContraBadgeHTML(o) {
       if (!isDiarioContra(o)) return '';
-      const tip = 'Diário contra — médias 8/17 diárias contra a direção (fechamento anterior). Não muda a nota.';
+      const tip = 'Diário contra — médias 8/17 diárias contra a direção (fechamento anterior). Penalidade de −8 pts na nota.';
       return `<span title="${tip}" aria-label="Diário contra" role="img" style="margin-left:5px;line-height:1;cursor:help;display:inline-flex;vertical-align:-3px">${diarioContraIconSVG()}</span>`;
     }
 
@@ -5815,7 +5815,7 @@
       const ref = info.refDate ? `, fechamento de ${info.refDate.slice(8, 10)}/${info.refDate.slice(5, 7)}` : '';
       return `<div style="display:flex;gap:7px;align-items:center;margin:10px 0;padding:8px 10px;border:1px solid rgba(217,119,6,.35);border-radius:8px;background:rgba(245,158,11,.08);font-size:12px">`
         + `<span style="flex:0 0 auto;display:inline-flex">${diarioContraIconSVG()}</span>`
-        + `<span><strong>Diário contra:</strong> média 8 diária ${rel} da 17${ref}. Termômetro apenas — não muda a nota nem tira do Fique de Olho.</span></div>`;
+        + `<span><strong>Diário contra:</strong> média 8 diária ${rel} da 17${ref}. Penalidade de −8 pts na nota do Fique de Olho.</span></div>`;
     }
 
     function trendScore25(o, atrPct) {
@@ -5873,7 +5873,8 @@
       const longeDemais = typeof o.distEntrada === 'number' &&
         v.atrPct > 0 && o.distEntrada > (v.atrPct / 100);
 
-      const total = Math.round(ptsVol + ptsTrend + ptsDist);
+      const diarioContra = isDiarioContra(o);
+      const total = Math.max(0, Math.round(ptsVol + ptsTrend + ptsDist) - (diarioContra ? 8 : 0));
       const stars = total >= 85 ? 5 : total >= 75 ? 4 : total >= 55 ? 3 : total >= 40 ? 2 : 1;
       return {
         total,
@@ -5881,6 +5882,7 @@
         ptsVol: Math.round(ptsVol),
         ptsTrend: Math.round(ptsTrend),
         ptsProx: Math.round(ptsDist),
+        diarioContra,
         trendOk: Boolean(trend),
         trendClasse: trend ? trend.classe : null,
         longeDemais,
@@ -6051,6 +6053,10 @@
                 <div class="score-bar-head"><span>Proximidade</span><span class="score-bar-val">${sc.ptsProx}/20</span></div>
                 <div class="score-bar-track"><div class="score-bar-fill prox" style="width:${Math.min(100, (sc.ptsProx / 20) * 100).toFixed(1)}%"></div></div>
               </div>
+              ${sc.diarioContra ? `<div class="score-bar-item">
+                <div class="score-bar-head"><span>Diário contra</span><span class="score-bar-val" style="color:#d97706">−8</span></div>
+                <div class="score-bar-track"><div class="score-bar-fill" style="width:100%;background:#d97706"></div></div>
+              </div>` : ''}
             </div>
             ${getDiarioContraNoteHTML(o)}
 
