@@ -5166,7 +5166,7 @@
               <div class="op-title-row">
                 <span class="op-ticker">${o.ativo}</span>
                 ${badgeDir(o.tipo)}
-                ${getFiqueDeOlhoBadgeHTML(o)}${getViabilityBadgeHTML(o)}${getStalePriceBadgeHTML(o.ativo)}${getEarningsBadgeHTML(o.ativo)}
+                ${getFiqueDeOlhoBadgeHTML(o)}${getViabilityBadgeHTML(o)}${getStalePriceBadgeHTML(o.ativo)}${getEarningsBadgeHTML(o.ativo)}${getDiarioContraBadgeHTML(o)}
               </div>
               <div class="op-sub">Atual <strong>$${fmt(o.precoAtual)}</strong> → Entrada <strong>$${fmt(o.entrada)}</strong></div>
             </div>
@@ -5190,6 +5190,7 @@
         </div>
 
         <div class="op-card-body">
+          ${getDiarioContraNoteHTML(o)}
           <div class="detail-grid-3">
             ${renderVolDetailBoxHTML(o)}
 
@@ -5682,11 +5683,14 @@
         state.ops.map(enrichOp).filter(o => o.isPending && o.ativo).map(o => o.ativo)
       )].filter(tk => {
         const c = trendCache[tk];
-        return !c || (Date.now() - c.ts) >= TREND_TTL_MS;
+        const d = dailyCache[tk];
+        return !c || (Date.now() - c.ts) >= TREND_TTL_MS
+          || !d || (Date.now() - d.ts) >= TREND_TTL_MS;
       });
       let got = 0;
       for (let i = 0; i < tickers.length; i++) {
         if (await fetchTrendForTicker(tickers[i])) got++;
+        if (await fetchDailyForTicker(tickers[i])) got++;
         if (i < tickers.length - 1) await new Promise(r => setTimeout(r, 350));
       }
       if (got > 0) renderAll();
@@ -5698,6 +5702,120 @@
       if (trendAutoRan) { fetchTrendForPendingOps(); return; }
       trendAutoRan = true;
       setTimeout(() => { fetchTrendForPendingOps(); }, 600);
+    }
+
+    // Selo "Diário contra" (25/12/2026): EMA8/17 diárias no fechamento do
+    // dia anterior contra a direção da operação. Só termômetro: não mexe
+    // na nota nem tira do Fique de Olho. Cache de 6h, como o semanal.
+    const DAILY_CACHE_KEY = 'trade_control_daily_v1';
+    let dailyCache = (() => {
+      try { return JSON.parse(localStorage.getItem(DAILY_CACHE_KEY) || '{}') || {}; }
+      catch (e) { return {}; }
+    })();
+    const dailyInFlight = new Set();
+
+    function saveDailyCache() {
+      try { localStorage.setItem(DAILY_CACHE_KEY, JSON.stringify(dailyCache)); } catch (e) {}
+    }
+
+    function etDateISO(tsSec) {
+      return new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit'
+      }).format(new Date(tsSec * 1000));
+    }
+
+    function calcDailyFromChart(result) {
+      const ts = result?.timestamp || [];
+      const closes = result?.indicators?.quote?.[0]?.close || [];
+      const todayET = etDateISO(Date.now() / 1000);
+      const bars = [];
+      for (let i = 0; i < ts.length; i++) {
+        const c = closes[i];
+        if (typeof c !== 'number' || !(c > 0)) continue;
+        const d = etDateISO(ts[i]);
+        if (d >= todayET) continue; // só fechamento de dia anterior
+        bars.push({ d, c });
+      }
+      if (bars.length < 30) return null;
+      const vals = bars.map(b => b.c);
+      const ema = (n) => {
+        const k = 2 / (n + 1);
+        const out = [vals[0]];
+        for (let i = 1; i < vals.length; i++) out.push(out[i - 1] + k * (vals[i] - out[i - 1]));
+        return out;
+      };
+      const e8 = ema(8), e17 = ema(17), last = vals.length - 1;
+      return { ema8: e8[last], ema17: e17[last], refDate: bars[last].d };
+    }
+
+    async function fetchDailyForTicker(rawTicker) {
+      const tk = String(rawTicker || '').trim().toUpperCase();
+      if (!tk || ['USATEC', 'USA500', 'USAIND'].includes(tk) || dailyInFlight.has(tk)) return false;
+      const cached = dailyCache[tk];
+      if (cached && (Date.now() - cached.ts) < TREND_TTL_MS) return true;
+      dailyInFlight.add(tk);
+      try {
+        const ySym = toYahooSymbol(tk);
+        const yUrl = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(ySym)}?interval=1d&range=2y`;
+        const candidates = [
+          `https://corsproxy.io/?${encodeURIComponent(yUrl)}`,
+          `https://api.allorigins.win/raw?url=${encodeURIComponent(yUrl)}`,
+          yUrl
+        ];
+        for (const u of candidates) {
+          try {
+            const resp = await fetchWithTimeout(u, 6500);
+            if (!resp.ok) continue;
+            const json = await resp.json();
+            const daily = calcDailyFromChart(json?.chart?.result?.[0]);
+            if (daily) {
+              dailyCache[tk] = { ...daily, ts: Date.now() };
+              saveDailyCache();
+              return true;
+            }
+          } catch (e) {}
+        }
+        return false;
+      } finally {
+        dailyInFlight.delete(tk);
+      }
+    }
+
+    function diarioContraInfo(o) {
+      if (!o || !o.isPending) return null;
+      const d = dailyCache[String(o.ativo || '').trim().toUpperCase()];
+      if (!d || !(d.ema8 > 0) || !(d.ema17 > 0)) return null;
+      const contra = o.tipoU === 'VENDA' ? d.ema8 > d.ema17 : d.ema8 < d.ema17;
+      return { contra, ema8: d.ema8, ema17: d.ema17, refDate: d.refDate || '' };
+    }
+
+    function isDiarioContra(o) {
+      const info = diarioContraInfo(o);
+      return Boolean(info && info.contra);
+    }
+
+    function diarioContraIconSVG() {
+      return '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" style="display:block">'
+        + '<rect x="3" y="5" width="18" height="16" rx="2" fill="#fef3c7" stroke="#d97706" stroke-width="1.6"/>'
+        + '<path d="M3 10h18M8 3v4M16 3v4" fill="none" stroke="#d97706" stroke-width="1.6" stroke-linecap="round"/>'
+        + '<path d="M7 13h8.5M13.3 10.8 15.5 13l-2.2 2.2M17 17.5H8.5M10.7 15.3 8.5 17.5l2.2 2.2" fill="none" stroke="#b45309" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>'
+        + '</svg>';
+    }
+
+    function getDiarioContraBadgeHTML(o) {
+      if (!isDiarioContra(o)) return '';
+      const tip = 'Diário contra — médias 8/17 diárias contra a direção (fechamento anterior). Não muda a nota.';
+      return `<span title="${tip}" aria-label="Diário contra" role="img" style="margin-left:5px;line-height:1;cursor:help;display:inline-flex;vertical-align:-3px">${diarioContraIconSVG()}</span>`;
+    }
+
+    function getDiarioContraNoteHTML(o) {
+      const info = diarioContraInfo(o);
+      if (!info || !info.contra) return '';
+      const rel = o.tipoU === 'VENDA' ? 'acima' : 'abaixo';
+      const ref = info.refDate ? `, fechamento de ${info.refDate.slice(8, 10)}/${info.refDate.slice(5, 7)}` : '';
+      return `<div style="display:flex;gap:7px;align-items:center;margin:10px 0;padding:8px 10px;border:1px solid rgba(217,119,6,.35);border-radius:8px;background:rgba(245,158,11,.08);font-size:12px">`
+        + `<span style="flex:0 0 auto;display:inline-flex">${diarioContraIconSVG()}</span>`
+        + `<span><strong>Diário contra:</strong> média 8 diária ${rel} da 17${ref}. Termômetro apenas — não muda a nota nem tira do Fique de Olho.</span></div>`;
     }
 
     function trendScore25(o, atrPct) {
@@ -5905,7 +6023,7 @@
                 <div class="op-title-row">
                   <span class="op-ticker">${o.ativo}</span>
                   ${badgeDir(o.tipo)}
-                  ${getViabilityBadgeHTML(o)}${getStalePriceBadgeHTML(o.ativo)}${getEarningsBadgeHTML(o.ativo)}
+                  ${getViabilityBadgeHTML(o)}${getStalePriceBadgeHTML(o.ativo)}${getEarningsBadgeHTML(o.ativo)}${getDiarioContraBadgeHTML(o)}
                 </div>
                 <div class="op-sub">${distHeadStr}${riscoHeadStr}</div>
               </div>
@@ -5934,6 +6052,7 @@
                 <div class="score-bar-track"><div class="score-bar-fill prox" style="width:${Math.min(100, (sc.ptsProx / 20) * 100).toFixed(1)}%"></div></div>
               </div>
             </div>
+            ${getDiarioContraNoteHTML(o)}
 
             <div class="detail-grid-3">
               ${renderVolDetailBoxHTML(o)}
@@ -8835,7 +8954,7 @@
             title: isFiqueDeOlho
               ? `👀🥇 ENTRADA DE OURO: ${o.ativo} (${radarSc.stars}★ • ${radarSc.total} pts)`
               : `⚡ GATILHO DE ENTRADA: ${o.ativo}`,
-            text: `${o.tipo} • ${detailStr}`
+            text: `${o.tipo} • ${detailStr}${isDiarioContra(o) ? ' • ⇄ Diário contra' : ''}`
           });
         }
       });
