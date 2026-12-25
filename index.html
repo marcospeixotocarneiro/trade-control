@@ -6,9 +6,9 @@
   <meta name="theme-color" content="#f7f4ec" id="metaThemeColor" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="Trade Control" />
+  <meta name="apple-mobile-web-app-title" content="Swing Trade Internacional" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <title>Controle de Operações | Mercado Americano (US$)</title>
+  <title>Swing Trade Internacional | Mercado Americano (US$)</title>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
@@ -1886,7 +1886,7 @@
     <!-- SIDEBAR -->
     <aside class="sidebar" id="sidebar">
       <div class="logo">
-        <div class="logo-title">📈 TRADE CONTROL</div>
+        <div class="logo-title">📈 SWING TRADE INTERNACIONAL</div>
         <span>Mercado Americano (US$) • ActivTrades</span>
       </div>
 
@@ -2002,7 +2002,7 @@
           <div class="cloud-spinner"></div>
           <span class="cloud-spinner-icon" id="cloudLoaderIcon">📈</span>
         </div>
-        <h2 id="cloudLoaderTitle">Carregando Trade Control...</h2>
+        <h2 id="cloudLoaderTitle">Carregando Swing Trade Internacional...</h2>
         <p id="cloudLoaderSub">Sincronizando operações e parâmetros com o Google Drive.</p>
         <div class="cloud-loader-actions" id="cloudLoaderActions">
           <button class="btn primary" id="btnCloudLoaderConfig">🔑 Informar Senha</button>
@@ -2679,7 +2679,7 @@
   <div class="modal-backdrop" id="cloudAuthModal">
     <div class="modal" style="max-width:440px">
       <div class="modal-header">
-        <h3 id="cloudAuthTitle">🔐 Acesso ao Trade Control</h3>
+        <h3 id="cloudAuthTitle">🔐 Acesso ao Swing Trade Internacional</h3>
         <button class="btn sm" id="btnCloudAuthClose">✕</button>
       </div>
       <div class="modal-body">
@@ -9025,8 +9025,8 @@
       playAlertSound('alvo');
       soundEnabled = prevSound;
 
-      const sentWin = sendWindowsNotification('🔔 Teste de Alerta — Trade Control', 'Notificação do Windows e alerta sonoro funcionando!');
-      const sentPopup = await sendLocalWindowsPopup('🔔 Teste de Alerta — Trade Control', 'Janela flutuante do Windows funcionando por cima de qualquer app!', 'alvo');
+      const sentWin = sendWindowsNotification('🔔 Teste de Alerta — Swing Trade Internacional', 'Notificação do Windows e alerta sonoro funcionando!');
+      const sentPopup = await sendLocalWindowsPopup('🔔 Teste de Alerta — Swing Trade Internacional', 'Janela flutuante do Windows funcionando por cima de qualquer app!', 'alvo');
       const okVisual = sentWin || sentPopup;
       alertHistory.unshift({
         cls: 'alvo',
@@ -9695,7 +9695,7 @@
           const btnCancel = document.querySelector('#btnCloudAuthCancel');
           const btnClose = document.querySelector('#btnCloudAuthClose');
 
-          titleEl.textContent = force ? '☁️ Configurar Acesso' : '🔐 Acesso ao Trade Control';
+          titleEl.textContent = force ? '☁️ Configurar Acesso' : '🔐 Acesso ao Swing Trade Internacional';
           subEl.textContent = force
             ? 'Altere a URL (se necessário) e informe sua senha de acesso.'
             : 'Informe a senha para abrir o painel.';
@@ -10824,7 +10824,7 @@
 
       // 6. Carrega a planilha do Google Sheets automaticamente ao abrir
       async function initCloud() {
-        setCloudLoaderState('loading', 'Carregando Trade Control...', 'Sincronizando operações e parâmetros com o Google Drive.');
+        setCloudLoaderState('loading', 'Carregando Swing Trade Internacional...', 'Sincronizando operações e parâmetros com o Google Drive.');
         try {
           if (isCloudApiMode) {
             const cfg = await promptCloudConfig(false, initAuthErr);
