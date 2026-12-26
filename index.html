@@ -5688,11 +5688,24 @@
           || !d || (Date.now() - d.ts) >= TREND_TTL_MS;
       });
       let got = 0;
-      for (let i = 0; i < tickers.length; i++) {
-        if (await fetchTrendForTicker(tickers[i])) got++;
-        if (await fetchDailyForTicker(tickers[i])) got++;
-        if (i < tickers.length - 1) await new Promise(r => setTimeout(r, 350));
-      }
+      let done = 0;
+      let renderTimer = null;
+      const scheduleRender = () => {
+        if (renderTimer) return;
+        renderTimer = setTimeout(() => { renderTimer = null; renderAll(); }, 700);
+      };
+      const queue = [...tickers];
+      const worker = async () => {
+        while (queue.length) {
+          const tk = queue.shift();
+          const [a, b] = await Promise.all([fetchTrendForTicker(tk), fetchDailyForTicker(tk)]);
+          if (a) got++;
+          if (b) got++;
+          done++;
+          if (done % 4 === 0 || done === tickers.length) scheduleRender();
+        }
+      };
+      await Promise.all(Array.from({ length: Math.min(6, tickers.length) }, worker));
       if (got > 0) renderAll();
       return got;
     }
