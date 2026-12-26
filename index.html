@@ -5687,6 +5687,27 @@
         return !c || (Date.now() - c.ts) >= TREND_TTL_MS
           || !d || (Date.now() - d.ts) >= TREND_TTL_MS;
       });
+      // Caminho principal: lote pelo backend (Apps Script busca o Yahoo
+      // sem depender de proxy CORS, que falha com muitos ativos).
+      if (typeof window.fetchTrendBatchCloud === 'function') {
+        try {
+          const res = await window.fetchTrendBatchCloud(tickers);
+          if (res && res.ok && res.data) {
+            let gotCloud = 0;
+            Object.keys(res.data).forEach(tk => {
+              const d = res.data[tk] || {};
+              if (d.trend) { trendCache[tk] = { ...d.trend, ts: Date.now() }; gotCloud++; }
+              if (d.daily) { dailyCache[tk] = { ...d.daily, ts: Date.now() }; gotCloud++; }
+            });
+            if (gotCloud > 0) {
+              saveTrendCache(); saveDailyCache(); renderAll();
+              const faltam = tickers.filter(tk => !trendCache[tk] || !dailyCache[tk]);
+              if (!faltam.length) return gotCloud;
+              tickers.length = 0; tickers.push(...faltam);
+            }
+          }
+        } catch (e) { /* cai para a busca por proxy abaixo */ }
+      }
       let got = 0;
       let done = 0;
       let renderTimer = null;
@@ -9920,6 +9941,7 @@
         else if (fnName === 'fetchFinnhubEarnings') { body.apiKey = args[0]; body.tickers = args[1]; body.daysEarnings = args[2]; }
         else if (fnName === 'changePassword') { body.newSecret = args[0]; }
         else if (fnName === 'fetchWeeklyAtr') { body.ticker = args[0]; }
+        else if (fnName === 'fetchTrendBatch') { body.tickers = args[0]; }
         else if (fnName === 'setTelegramEnabled') { body.enabled = args[0]; }
         else if (fnName === 'resetTelegramAlertsForTicker') { body.ticker = args[0]; }
         else if (fnName === 'pushBannerAlerts') { body.items = args[0]; }
@@ -9934,6 +9956,10 @@
         const json = await res.json();
         if (json && json.error && json.ok === false) throw new Error(json.error);
         return json;
+      };
+
+      window.fetchTrendBatchCloud = async function (tickers) {
+        return gasCall('fetchTrendBatch', tickers);
       };
 
       window.fetchWeeklyAtrCloud = async function (tk) {
