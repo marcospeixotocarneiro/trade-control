@@ -5612,7 +5612,7 @@
     // mais de ~1x a volatilidade semanal longe da entrada fica fora do
     // Fique de Olho, independente da nota.
     const TREND_CACHE_KEY = 'trade_control_trend_v1';
-    const TREND_TTL_MS = 6 * 60 * 60 * 1000;
+    const TREND_TTL_MS = 24 * 60 * 60 * 1000; // tendencia semanal/diario contra: 1x por dia (26/12/2026)
     let trendCache = (() => {
       try { return JSON.parse(localStorage.getItem(TREND_CACHE_KEY) || '{}') || {}; }
       catch (e) { return {}; }
