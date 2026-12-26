@@ -3868,7 +3868,7 @@
         }
 
         if (checkedCount > 0) {
-          state.dirty = true;
+          markAutoDirty();
           saveCache();
           renderAll();
         }
@@ -4011,8 +4011,7 @@
           if (recordRun) {
             recordVolRunInfo(1, tk);
           }
-          state.dirty = true;
-          saveCache();
+          markAutoDirty();
           if ($('#opModal')?.classList.contains('open')) updateOpModalPreview();
           renderAll();
         }
@@ -4274,7 +4273,7 @@
       });
 
       if (newlyLockedGap.length > 0 || newlyLockedDesc.length > 0) {
-        state.dirty = true;
+        markAutoDirty();
         state.lastUpdate = new Date().toLocaleString('pt-BR');
         saveCache();
         if (newlyLockedGap.length > 0) {
@@ -4335,12 +4334,40 @@
       _saveCacheTimer = setTimeout(_flushSaveCacheNow, 250);
     }
 
+    let manualDirty = false;
+    let autoSaveTimer = null;
+    let autoSaveRunning = false;
     function markDirty() {
+      manualDirty = true;
       state.dirty = true;
       state.lastUpdate = new Date().toLocaleString('pt-BR');
       saveCache();
       renderAll();
     }
+    // Atualizacao automatica (volatilidade, logos, gap/descartada):
+    // marca pendente e agenda salvamento sozinho no Drive. Se houver
+    // edicao manual pendente, nao salva por cima: espera o salvar dele.
+    function markAutoDirty() {
+      state.dirty = true;
+      state.lastUpdate = new Date().toLocaleString('pt-BR');
+      saveCache();
+      scheduleAutoSave();
+    }
+    function scheduleAutoSave() {
+      if (!isCloudApiMode && !isGasEnvironment) return;
+      if (autoSaveTimer) clearTimeout(autoSaveTimer);
+      autoSaveTimer = setTimeout(async () => {
+        autoSaveTimer = null;
+        if (!state.dirty || manualDirty || autoSaveRunning) return;
+        if (typeof window.saveDirectToFile !== 'function') return;
+        autoSaveRunning = true;
+        try { await window.saveDirectToFile(true, '💾 Atualizações automáticas salvas no Drive.'); }
+        catch (e) {}
+        autoSaveRunning = false;
+        if (state.dirty && !manualDirty) scheduleAutoSave();
+      }, 4000);
+    }
+    window.__resetManualDirty = function () { manualDirty = false; };
 
     // =========================================================================
     // CALCULATION ENGINE (100% faithful to Excel formulas)
@@ -10534,6 +10561,7 @@
 
           if (!res || !res.ok) throw new Error('Falha ao gravar na planilha.');
           state.dirty = false;
+          if (typeof window.__resetManualDirty === 'function') window.__resetManualDirty();
           state.lastUpdate = res.savedAt || new Date().toLocaleString('pt-BR');
           saveCache();
           renderAll();
