@@ -2556,6 +2556,8 @@
           </div>
         </div>
 
+        <div id="opFractalAviso" style="display:none;margin-top:14px;padding:10px 13px;border-radius:9px;background:rgba(245,158,11,.10);border:1px solid rgba(217,119,6,.45);color:var(--yellow);font-size:12.5px"></div>
+
         <div class="calc-preview" id="opCalcPreview">
           <div class="op-pv-row op-pv-row-4">
             <div><div class="cp-label">Qtd Ideal Sugerida</div><div class="cp-val" id="pvQtdIdeal">—</div></div>
@@ -6963,6 +6965,30 @@
       return (Math.round(gain2x * 100) / 100).toFixed(2);
     }
 
+    const _fractalCache = {};
+    const _fractalPedido = {};
+    function buscarFractalSePreciso(ticker) {
+      const tk = String(ticker || '').trim().toUpperCase();
+      if (!/^[A-Z.]{1,6}$/.test(tk) || tk in _fractalCache || _fractalPedido[tk]) return;
+      if (typeof window.fetchFractalCloud !== 'function') return;
+      _fractalPedido[tk] = true;
+      window.fetchFractalCloud(tk).then(fr => {
+        _fractalCache[tk] = fr || null;
+        delete _fractalPedido[tk];
+        updateOpModalPreview();
+      }).catch(() => { _fractalCache[tk] = null; delete _fractalPedido[tk]; });
+    }
+    function avisoFractalCadastro(ticker, tipo) {
+      const fr = _fractalCache[String(ticker || '').trim().toUpperCase()];
+      if (!fr) return '';
+      const venda = String(tipo || '').toUpperCase() === 'VENDA';
+      if (venda && fr.vendaOk === false) return '⚠️ <b>Tendência mudando no candle atual:</b> fundos ainda ascendentes ('
+        + fmt(fr.fundoAnterior) + ' → ' + fmt(fr.fundoRegente) + '); venda só valida com fundos descendentes. Você pode salvar mesmo assim.';
+      if (!venda && fr.compraOk === false) return '⚠️ <b>Tendência mudando no candle atual:</b> topos ainda descendentes ('
+        + fmt(fr.topoAnterior) + ' → ' + fmt(fr.topoRegente) + '); compra só valida com topos ascendentes. Você pode salvar mesmo assim.';
+      return '';
+    }
+
     function updateOpModalPreview() {
       const isNew = !$('#opEditId').value;
       const entrada = toNum($('#fEntrada').value);
@@ -7031,6 +7057,11 @@
           pvMarg.className = 'cp-val muted';
         }
       }
+
+      buscarFractalSePreciso(ativoModal);
+      const boxFr = $('#opFractalAviso');
+      if (boxFr) { const txtFr = avisoFractalCadastro(ativoModal, tipoModalU);
+        boxFr.innerHTML = txtFr; boxFr.style.display = txtFr ? 'block' : 'none'; }
 
       const pvViab = $('#pvViabilidade');
       if (pvViab) {
@@ -9987,6 +10018,11 @@
 
       window.fetchTrendBatchCloud = async function (tickers) {
         return gasCall('fetchTrendBatch', tickers);
+      };
+
+      window.fetchFractalCloud = async function (tk) {
+        const res = await gasCall('fetchWeeklyAtr', tk);
+        return (res && res.fractalSequencia) || null;
       };
 
       window.fetchWeeklyAtrCloud = async function (tk) {
