@@ -3439,10 +3439,12 @@
       return _brtNowCacheVal;
     }
 
+    const FERIADOS_NYSE_2027 = new Set(["2027-01-01", "2027-01-18", "2027-02-15", "2027-03-26", "2027-05-31", "2027-07-05", "2027-09-06", "2027-11-25", "2027-12-24"]); // Ano Novo, MLK, Presidents, Sexta Santa, Memorial, Independence (obs.), Labor, Thanksgiving, Natal (obs.)
     function isUSRegularHoursNow() {
       const nowNY = getNowNYParts();
       if (!nowNY) return false;
       if (nowNY.weekday === 'Sat' || nowNY.weekday === 'Sun') return false;
+      if (FERIADOS_NYSE_2027.has(nowNY.date)) return false;
       return nowNY.mins >= 9 * 60 + 30 && nowNY.mins < 16 * 60;
     }
 
@@ -3450,6 +3452,7 @@
       const nowNY = getNowNYParts();
       if (!nowNY) return false;
       if (nowNY.weekday === 'Sat' || nowNY.weekday === 'Sun') return false;
+      if (FERIADOS_NYSE_2027.has(nowNY.date)) return false;
       const nowBRT = getNowBRTParts();
       if (nowBRT && nowBRT.mins >= 18 * 60 + 30) return false;
       // Pregão regular EUA + 30 min após o fechamento (09:30 até 16:30 NY; limite máximo 18:30 BRT)
@@ -3467,7 +3470,7 @@
 
       const openMinsNY = 9 * 60 + 30;
       const closeMinsNY = 16 * 60;
-      const isWeekend = nowNY.weekday === 'Sat' || nowNY.weekday === 'Sun';
+      const isWeekend = nowNY.weekday === 'Sat' || nowNY.weekday === 'Sun' || FERIADOS_NYSE_2027.has(nowNY.date);
       const isOpen = !isWeekend && nowNY.mins >= openMinsNY && nowNY.mins < closeMinsNY;
 
       let openBRStr = '11:30';
@@ -3514,7 +3517,7 @@
       const nowNY = getNowNYParts();
       const nowBRT = getNowBRTParts();
       if (nowNY && nowBRT) {
-        const isWeekend = nowNY.weekday === 'Sat' || nowNY.weekday === 'Sun';
+        const isWeekend = nowNY.weekday === 'Sat' || nowNY.weekday === 'Sun' || FERIADOS_NYSE_2027.has(nowNY.date);
         const openMinsNY = 9 * 60 + 30;
         const closeMinsNY = 16 * 60;
         const isOpenNow = !isWeekend && nowNY.mins >= openMinsNY && nowNY.mins < closeMinsNY;
